@@ -3,6 +3,8 @@ Revision History
 
 Unreleased
 ----------
+- Fixed procedural face rendering failing for lids with negative bend and for eyes with large corner radii, e.g. in
+    the stock animations anim_bored_01 and anim_bored_02.
 - Fixed gap in procedural face eyes with large inner corner radii.
 - Fixed all mypy findings and made mypy checks required in CI. Modernized type hints for Python 3.11+.
 - Fixed animation controller status change handlers failing on every animation status change, which aborted
