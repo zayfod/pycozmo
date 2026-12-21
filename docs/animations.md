@@ -27,6 +27,21 @@ AnimLift (0x94)    duration_ms:u16  height_mm:u8
 The robot moves to the target over the given duration. For example, a head angle of −20° over 1000 ms is
 `93 e8 03 ec`. Animation assets also specify a variability, but it is not sent to the robot.
 
+## Heading
+
+`RecordHeading` (0x91) records the current heading. `TurnToRecordedHeading` (0x92) turns to a heading relative to it:
+
+```text
+TurnToRecordedHeading (0x92)
+    offset_deg:i16            added to the recorded heading
+    speed_deg_per_sec:i16
+    accel_deg_per_sec_2:i16
+    decel_deg_per_sec_2:i16
+    tolerance_deg:u16
+    num_half_revs:u16
+    use_shortest_dir:u8
+```
+
 ## Body motion
 
 ```text

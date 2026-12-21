@@ -3436,17 +3436,115 @@ class RecordHeading(Packet):
 class TurnToRecordedHeading(Packet):
 
     __slots__ = (
+        "_offset_deg",  # int16
+        "_speed_deg_per_sec",  # int16
+        "_accel_deg_per_sec_2",  # int16
+        "_decel_deg_per_sec_2",  # int16
+        "_tolerance_deg",  # uint16
+        "_num_half_revs",  # uint16
+        "_use_shortest_dir",  # bool
     )
 
-    def __init__(self):
+    def __init__(self,
+                 offset_deg=0,
+                 speed_deg_per_sec=0,
+                 accel_deg_per_sec_2=1000,
+                 decel_deg_per_sec_2=1000,
+                 tolerance_deg=2,
+                 num_half_revs=0,
+                 use_shortest_dir=False):
         super().__init__(PacketType.COMMAND, packet_id=0x92)
-        pass
+        self.offset_deg = offset_deg
+        self.speed_deg_per_sec = speed_deg_per_sec
+        self.accel_deg_per_sec_2 = accel_deg_per_sec_2
+        self.decel_deg_per_sec_2 = decel_deg_per_sec_2
+        self.tolerance_deg = tolerance_deg
+        self.num_half_revs = num_half_revs
+        self.use_shortest_dir = use_shortest_dir
+
+    @property
+    def offset_deg(self):
+        return self._offset_deg
+
+    @offset_deg.setter
+    def offset_deg(self, value):
+        self._offset_deg = validate_integer("offset_deg", value, -32768, 32767)
+
+    @property
+    def speed_deg_per_sec(self):
+        return self._speed_deg_per_sec
+
+    @speed_deg_per_sec.setter
+    def speed_deg_per_sec(self, value):
+        self._speed_deg_per_sec = validate_integer("speed_deg_per_sec", value, -32768, 32767)
+
+    @property
+    def accel_deg_per_sec_2(self):
+        return self._accel_deg_per_sec_2
+
+    @accel_deg_per_sec_2.setter
+    def accel_deg_per_sec_2(self, value):
+        self._accel_deg_per_sec_2 = validate_integer("accel_deg_per_sec_2", value, -32768, 32767)
+
+    @property
+    def decel_deg_per_sec_2(self):
+        return self._decel_deg_per_sec_2
+
+    @decel_deg_per_sec_2.setter
+    def decel_deg_per_sec_2(self, value):
+        self._decel_deg_per_sec_2 = validate_integer("decel_deg_per_sec_2", value, -32768, 32767)
+
+    @property
+    def tolerance_deg(self):
+        return self._tolerance_deg
+
+    @tolerance_deg.setter
+    def tolerance_deg(self, value):
+        self._tolerance_deg = validate_integer("tolerance_deg", value, 0, 65535)
+
+    @property
+    def num_half_revs(self):
+        return self._num_half_revs
+
+    @num_half_revs.setter
+    def num_half_revs(self, value):
+        self._num_half_revs = validate_integer("num_half_revs", value, 0, 65535)
+
+    @property
+    def use_shortest_dir(self):
+        return self._use_shortest_dir
+
+    @use_shortest_dir.setter
+    def use_shortest_dir(self, value):
+        self._use_shortest_dir = validate_bool("use_shortest_dir", value)
 
     def __len__(self):
-        return 0
+        return \
+            2 + \
+            2 + \
+            2 + \
+            2 + \
+            2 + \
+            2 + \
+            1
 
     def __repr__(self):
-        return "{type}()".format(type=type(self).__name__)
+        return "{type}(" \
+               "offset_deg={offset_deg}, " \
+               "speed_deg_per_sec={speed_deg_per_sec}, " \
+               "accel_deg_per_sec_2={accel_deg_per_sec_2}, " \
+               "decel_deg_per_sec_2={decel_deg_per_sec_2}, " \
+               "tolerance_deg={tolerance_deg}, " \
+               "num_half_revs={num_half_revs}, " \
+               "use_shortest_dir={use_shortest_dir})".format(
+                type=type(self).__name__,
+                offset_deg=self._offset_deg,
+                speed_deg_per_sec=self._speed_deg_per_sec,
+                accel_deg_per_sec_2=self._accel_deg_per_sec_2,
+                decel_deg_per_sec_2=self._decel_deg_per_sec_2,
+                tolerance_deg=self._tolerance_deg,
+                num_half_revs=self._num_half_revs,
+                use_shortest_dir=self._use_shortest_dir)
 
     def to_bytes(self):
         writer = BinaryWriter()
@@ -3454,7 +3552,13 @@ class TurnToRecordedHeading(Packet):
         return writer.dumps()
 
     def to_writer(self, writer):
-        pass
+        writer.write(self._offset_deg, "h")
+        writer.write(self._speed_deg_per_sec, "h")
+        writer.write(self._accel_deg_per_sec_2, "h")
+        writer.write(self._decel_deg_per_sec_2, "h")
+        writer.write(self._tolerance_deg, "H")
+        writer.write(self._num_half_revs, "H")
+        writer.write(int(self._use_shortest_dir), "b")
 
     @classmethod
     def from_bytes(cls, buffer):
@@ -3464,9 +3568,21 @@ class TurnToRecordedHeading(Packet):
 
     @classmethod
     def from_reader(cls, reader):
-        del reader
+        offset_deg = reader.read("h")
+        speed_deg_per_sec = reader.read("h")
+        accel_deg_per_sec_2 = reader.read("h")
+        decel_deg_per_sec_2 = reader.read("h")
+        tolerance_deg = reader.read("H")
+        num_half_revs = reader.read("H")
+        use_shortest_dir = bool(reader.read("b"))
         return cls(
-            )
+            offset_deg=offset_deg,
+            speed_deg_per_sec=speed_deg_per_sec,
+            accel_deg_per_sec_2=accel_deg_per_sec_2,
+            decel_deg_per_sec_2=decel_deg_per_sec_2,
+            tolerance_deg=tolerance_deg,
+            num_half_revs=num_half_revs,
+            use_shortest_dir=use_shortest_dir)
 
 
 class AnimHead(Packet):

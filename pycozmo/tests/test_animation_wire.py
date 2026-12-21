@@ -26,3 +26,10 @@ class TestAnimationWire(unittest.TestCase):
         ])
         pkts = PreprocessedClip.from_anim_clip(clip).keyframes[0]
         self.assertEqual([pkt.to_bytes() for pkt in pkts], [b"\xe8\x03\xec", b"\xdc\x05\x3c"])
+
+    def test_turn_to_recorded_heading_sends_parameters(self) -> None:
+        keyframe = anim_encoder.AnimTurnToRecordedHeading(
+            offset_deg=-90, speed_deg_per_sec=120, accel_deg_per_sec_2=500, decel_deg_per_sec_2=600,
+            tolerance_deg=3, num_half_revs=2, use_shortest_dir=True)
+        pkt = PreprocessedClip.from_anim_clip(anim_encoder.AnimClip("turn", [keyframe])).keyframes[0][0]
+        self.assertEqual(pkt.to_bytes(), b"\xa6\xff\x78\x00\xf4\x01\x58\x02\x03\x00\x02\x00\x01")

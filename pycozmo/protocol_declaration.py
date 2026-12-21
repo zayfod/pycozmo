@@ -414,7 +414,15 @@ PROTOCOL = Protocol(
         ]),
         Command(0x8f, "OutputSilence", group="audio"),
         Command(0x91, "RecordHeading", group="anim"),
-        Command(0x92, "TurnToRecordedHeading", group="anim"),
+        Command(0x92, "TurnToRecordedHeading", group="anim", arguments=[
+            Int16Argument("offset_deg"),
+            Int16Argument("speed_deg_per_sec"),
+            Int16Argument("accel_deg_per_sec_2", default=1000),
+            Int16Argument("decel_deg_per_sec_2", default=1000),
+            UInt16Argument("tolerance_deg", default=2),
+            UInt16Argument("num_half_revs"),
+            BoolArgument("use_shortest_dir"),
+        ]),
         Command(0x93, "AnimHead", group="anim", arguments=[
             UInt16Argument("duration_ms"),
             Int8Argument("angle_deg"),
