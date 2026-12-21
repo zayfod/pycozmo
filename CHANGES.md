@@ -28,6 +28,7 @@ Unreleased
 - Fixed the sequence number in the header of frames when a batch of packets is split across frames.
 - Fixed audio encoding, which is not u-law, and playback speed. WAVE files are resampled to the 22320 Hz audio rate
     and stereo channels are mixed. audio.u_law_encoding() is replaced by audio.encode_sample().
+- Queued animation frames and audio are now kept while animations are disabled, instead of being dropped.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
