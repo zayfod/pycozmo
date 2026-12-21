@@ -1,4 +1,6 @@
 
+import socket
+import time
 import unittest
 from threading import Event
 
@@ -69,3 +71,43 @@ class TestConnection(unittest.TestCase):
             self.c.send(pycozmo.protocol_encoder.SetRobotVolume(i))
         self.assertTrue(self.s_e.wait(5.0))
         self.assertEqual(counts, list(range(COUNT)))
+
+
+class TestRetransmission(unittest.TestCase):
+
+    def setUp(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(sock.close)
+        self.thread = pycozmo.conn.SendThread(sock, ("127.0.0.1", 5551))
+
+    def test_repeated_ack_does_not_postpone_retransmission(self) -> None:
+        thread = self.thread
+        for _ in range(3):
+            thread.window.put(pycozmo.protocol_encoder.Ping())
+        # The robot acknowledges the first packet, then keeps repeating that acknowledgement while it waits for the
+        # second one.
+        thread.ack(0, 0)
+        first_ack_time = thread.last_ack_time
+        time.sleep(thread.ACK_TIMEOUT * 1.5)
+        thread.ack(0, 1)
+        self.assertEqual(thread.last_ack_time, first_ack_time)
+        resent = thread._resend_messages()
+        self.assertEqual([seq for seq, _ in resent], [1, 2])
+
+    def test_progress_restarts_retransmission_timer(self) -> None:
+        thread = self.thread
+        for _ in range(3):
+            thread.window.put(pycozmo.protocol_encoder.Ping())
+        thread.ack(0, 0)
+        time.sleep(thread.ACK_TIMEOUT * 1.5)
+        thread.ack(1, 1)
+        self.assertEqual(thread._resend_messages(), [])
+
+    def test_ping_bypasses_full_window(self) -> None:
+        thread = self.thread
+        while not thread.window.is_full():
+            thread.window.put(pycozmo.protocol_encoder.Ping())
+        sent_frames = thread.sent_frames
+        thread.send(pycozmo.protocol_encoder.Ping(0.0, 1, 0))
+        self.assertEqual(thread.sent_frames, sent_frames + 1)
+        self.assertTrue(thread.queue.empty())

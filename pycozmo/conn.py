@@ -100,14 +100,11 @@ class SendThread(Thread):
                 # The robot does not expect packets after a disconnect. Sometimes this may lead to reboots or revert
                 #   to factory firmware.  Ensure this does not happen.
                 self.disconnected = True
-            if not self.server and isinstance(pkt, protocol_encoder.Ping):
-                self._send_ping(pkt)
-            else:
-                with self.lock:
-                    seq = self.window.put(pkt)
-                    last_ack = self.last_ack
-                    is_full = self.window.is_full()
-                pkts.append((seq, pkt))
+            with self.lock:
+                seq = self.window.put(pkt)
+                last_ack = self.last_ack
+                is_full = self.window.is_full()
+            pkts.append((seq, pkt))
         return pkts, last_ack
 
     def _resend_messages(self) -> list[tuple[int, Packet]]:
@@ -183,14 +180,25 @@ class SendThread(Thread):
             self.discarded_frames += 1
 
     def send(self, data: Packet) -> None:
+        if not self.server and isinstance(data, protocol_encoder.Ping):
+            # Send pings right away, even when the send window is full. The robot drops the connection when it accepts
+            # no packets for 5 seconds, and pings count.
+            if not self.disconnected:
+                self._send_ping(data)
+            return
         self.queue.put(data)
 
     def ack(self, seq: int, last_ack: int) -> None:
         now = time.perf_counter()
         with self.lock:
+            expected_seq = self.window.expected_seq
             self.window.acknowledge(seq)
             self.last_ack = last_ack
-            self.last_ack_time = now
+            # Restart the retransmission timer only when the acknowledgement makes progress or nothing is outstanding.
+            # The robot keeps sending frames that repeat its last acknowledgement while it waits for a lost packet,
+            # which would otherwise postpone retransmission until the robot gives up on the connection.
+            if self.window.expected_seq != expected_seq or expected_seq == self.window.next_seq:
+                self.last_ack_time = now
 
     def reset(self) -> None:
         with self.lock:
