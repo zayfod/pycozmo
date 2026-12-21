@@ -113,19 +113,21 @@ If you have ideas for other functionality [share them via GitHub](https://github
 Tools
 -----
 
-- [pycozmo_app.py](tools/pycozmo_app.py) - an alternative Cozmo application, implementing off-board functions
+The tools are installed as commands with PyCozmo.
+
+- [pycozmo_app](pycozmo/tools/app.py) - an alternative Cozmo application, implementing off-board functions
     ([video](https://youtu.be/gMEc6RzIm-E)).
-- [pycozmo_dump.py](tools/pycozmo_dump.py) - a command-line application that can read and annotate Cozmo communication
+- [pycozmo_dump](pycozmo/tools/dump.py) - a command-line application that can read and annotate Cozmo communication
     from [pcap files](https://en.wikipedia.org/wiki/Pcap) or capture it live using
     [pypcap](https://github.com/pynetwork/pypcap).
-- [pycozmo_replay.py](tools/pycozmo_replay.py) - a basic command-line application that can replay .pcap files back to
+- [pycozmo_replay](pycozmo/tools/replay.py) - a basic command-line application that can replay .pcap files back to
     Cozmo.
-- [pycozmo_anim.py](tools/pycozmo_anim.py) - a tool for examining and manipulating animation files.
-- [pycozmo_update.py](tools/pycozmo_update.py) - a tool for over-the-air (OTA) updates of Cozmo's firmware.
-- [pycozmo_protocol_generator.py](tools/pycozmo_protocol_generator.py) - a tool for generating Cozmo protocol encoder
-    code.
+- [pycozmo_anim](pycozmo/tools/anim.py) - a tool for examining and manipulating animation files.
+- [pycozmo_update](pycozmo/tools/update.py) - a tool for over-the-air (OTA) updates of Cozmo's firmware.
+- [protocol_generator](pycozmo/tools/protocol_generator.py) - a development tool for generating Cozmo protocol encoder
+    code, run with `python -m pycozmo.tools.protocol_generator`. It is not installed as a command.
 
-**Note**: PyCozmo and `pycozmo_protocol_generator.py` in particular could be used as a base for creating a Cozmo protocol
+**Note**: PyCozmo and its protocol generator in particular could be used as a base for creating a Cozmo protocol
 encoder code generator for languages other than Python (C/C++, Java, etc.).
  
 
@@ -231,7 +233,7 @@ Using pip:
 ```
 pip install pycozmo
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 From source:
@@ -241,7 +243,7 @@ git clone https://github.com/zayfod/pycozmo.git
 cd pycozmo
 pip install .
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 From source, for development (requires pip 25.1 or newer):
@@ -251,7 +253,7 @@ git clone git@github.com:zayfod/pycozmo.git
 cd pycozmo
 pip install -e . --group dev
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 Running the tests and linters:

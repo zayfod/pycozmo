@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 
 Cozmo robot over-the-air (OTA) firmware update application.

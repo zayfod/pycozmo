@@ -83,7 +83,7 @@ Using pip:
 ```
 pip install pycozmo
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 From source:
@@ -93,7 +93,7 @@ git clone https://github.com/zayfod/pycozmo.git
 cd pycozmo
 pip install .
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 From source, for development (requires pip 25.1 or newer):
@@ -103,7 +103,7 @@ git clone git@github.com:zayfod/pycozmo.git
 cd pycozmo
 pip install -e . --group dev
 
-pycozmo_resources.py download
+pycozmo_resources download
 ```
 
 Running the tests and linters:

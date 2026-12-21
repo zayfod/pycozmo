@@ -7,7 +7,7 @@ packed setup header and audio packet headers, and with codebooks that are stored
 rebuilds a standard Ogg Vorbis stream and decodes it with libsndfile, through the soundfile package.
 
 Only the WWise version that Cozmo uses is supported: Vorbis parameters in a 0x42-byte fmt chunk, modified audio
-packets and external aoTuV 6.03 codebooks. The codebooks are downloaded with "pycozmo_resources.py download".
+packets and external aoTuV 6.03 codebooks. The codebooks are downloaded with "pycozmo_resources download".
 
 The rebuild follows ww2ogg:
 
@@ -478,7 +478,7 @@ def decode(fmt: bytes, data: bytes, codebooks: CodebookLibrary | None = None) ->
         codebooks = get_codebooks()
         if codebooks is None:
             raise exception.AudioKineticIOError(
-                "WWise Vorbis codebooks not found in {}. Run \"pycozmo_resources.py download\".".format(
+                "WWise Vorbis codebooks not found in {}. Run \"pycozmo_resources download\".".format(
                     util.get_wwise_codebooks_path()))
     ogg = to_ogg(fmt, data, codebooks)
     try:

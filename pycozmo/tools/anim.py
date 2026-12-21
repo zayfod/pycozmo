@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 
 Cozmo animation manipulation tool.
@@ -7,19 +6,19 @@ Examples:
 
 - view clips and keyframes in an animation file
 
-    pycozmo_anim.py info anim_bored_01.bin
+    pycozmo_anim info anim_bored_01.bin
 
 - convert a FlatBuffers (.bin) animation to JSON format
 
-    pycozmo_anim.py json anim_bored_01.bin
+    pycozmo_anim json anim_bored_01.bin
 
 - convert a JSON animation to FlatBuffers format
 
-    pycozmo_anim.py bin anim_bored_01.json
+    pycozmo_anim bin anim_bored_01.json
 
 - export procedural face images from an animation file
 
-    pycozmo_anim.py images anim_bored_01.bin
+    pycozmo_anim images anim_bored_01.bin
 
 """
 

@@ -1,7 +1,13 @@
-#!/usr/bin/env python
+"""
+
+Cozmo communication dump tool. Reads and annotates Cozmo communication from pcap files or live captures.
+
+"""
 
 import sys
 import os
+import argparse
+
 import dpkt
 try:
     # noinspection PyPackageRequirements
@@ -93,8 +99,15 @@ class DumpApp(object):
         pc.loop(0, self.handle_frame)
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("source", help="pcap file to read, or network interface to capture from")
+    return parser.parse_args()
+
+
 def main():
-    fspec = sys.argv[1]
+    args = parse_args()
+    fspec = args.source
 
     app = DumpApp()
 
