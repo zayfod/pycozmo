@@ -19,6 +19,7 @@ dependencies = [
     "Pillow>=9.1",
     "flatbuffers>=2.0",
     "opencv-python>=4.0.0",
+    "soundfile",
 ]
 keywords = ["ddl", "anki", "cozmo", "robot", "robotics"]
 classifiers = [
@@ -92,6 +93,6 @@ warn_return_any = true
 
 [[tool.mypy.overrides]]
 # Generated FlatBuffers code, libraries without type hints, and optional dependencies of tools and examples.
-module = ["pycozmo.CozmoAnim.*", "flatbuffers.*", "dpkt.*", "evdev.*", "pcap.*"]
+module = ["pycozmo.CozmoAnim.*", "flatbuffers.*", "dpkt.*", "evdev.*", "pcap.*", "soundfile.*"]
 ignore_missing_imports = true
 follow_imports = "skip"

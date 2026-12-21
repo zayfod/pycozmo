@@ -3,7 +3,6 @@
 AudioKinetic WWise WEM file representation and reading.
 
 WEM files are RIFF WAVE files with WWise-specific codecs. Cozmo's sounds use WWise Vorbis and WWise IMA ADPCM.
-Only IMA ADPCM is decoded for now.
 
 """
 
@@ -14,6 +13,7 @@ import numpy as np
 
 from . import chunk
 from . import exception
+from . import vorbis
 
 
 __all__ = [
@@ -48,7 +48,7 @@ class Wem:
     """ WEM file. """
 
     def __init__(self, format_tag: int, channels: int, sample_rate: int, block_align: int, bits_per_sample: int,
-                 data: bytes) -> None:
+                 data: bytes, fmt: bytes = b"") -> None:
         # WAVE format tag.
         self.format_tag = int(format_tag)
         self.channels = int(channels)
@@ -58,11 +58,20 @@ class Wem:
         self.bits_per_sample = int(bits_per_sample)
         # Encoded audio data.
         self.data = bytes(data)
+        # Complete fmt chunk, including codec-specific parameters.
+        self.fmt = bytes(fmt)
 
-    def decode(self) -> np.ndarray:
-        """ Decode to an int16 array of shape (samples, channels). """
+    def decode(self, codebooks: vorbis.CodebookLibrary | None = None) -> np.ndarray:
+        """
+        Decode to an int16 array of shape (samples, channels).
+
+        WWise Vorbis needs codebooks. The downloaded codebooks are used if none are given, and AudioKineticIOError is
+        raised if they are not available.
+        """
         if self.format_tag == FORMAT_IMA:
             return self._decode_ima()
+        if self.format_tag == FORMAT_VORBIS:
+            return vorbis.decode(self.fmt, self.data, codebooks)
         raise exception.AudioKineticFormatError("Unsupported WEM format 0x{:04x}.".format(self.format_tag))
 
     def _decode_ima(self) -> np.ndarray:
@@ -117,4 +126,4 @@ def load(data: bytes) -> Wem:
     if fmt is None or len(fmt) < 16 or audio is None:
         raise exception.AudioKineticFormatError("Missing fmt or data chunk.")
     format_tag, channels, sample_rate, _, block_align, bits_per_sample = struct.unpack_from("<HHIIHH", fmt)
-    return Wem(format_tag, channels, sample_rate, block_align, bits_per_sample, audio)
+    return Wem(format_tag, channels, sample_rate, block_align, bits_per_sample, audio, fmt)
