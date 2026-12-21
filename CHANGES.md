@@ -19,6 +19,7 @@ Unreleased
 - Fixed images displayed with Client.display_image() being replaced by procedural face on the next frame, which
     made the duration parameter ineffective (thanks to Aitor Miguel Blanco / gimait)
 - Renamed BodyColor.DEV to BodyColor.WHITE_v17. Body color 5 is used by Cozmo HW v1.7.
+- Fixed Client.last_image_timestamp always being 0 (thanks to Antoine Debor / ADebor)
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
