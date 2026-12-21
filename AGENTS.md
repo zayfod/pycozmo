@@ -29,16 +29,14 @@ Code layout
 
 - `pycozmo/conn.py`, `frame.py`, `window.py`: UDP transport and reliable delivery.
 - `pycozmo/protocol_declaration.py`: message definitions. `pycozmo/protocol_encoder.py` is generated from it; never
-  edit it by hand. Regenerate it with:
-    ```
-    cd tools
-    python pycozmo_protocol_generator.py
-    ```
+  edit it by hand. Regenerate it with `python -m pycozmo.tools.protocol_generator`.
 - `pycozmo/client.py`: the high-level API. `event.py`: events and dispatching.
 - `pycozmo/anim*.py`, `procedural_face.py`, `audio.py`: animations, faces and audio.
 - `pycozmo/audiokinetic/`: WWise soundbanks and WEM audio decoding.
 - `pycozmo/CozmoAnim/`: generated FlatBuffers code, excluded from linting.
-- `examples/`: runnable scripts. `tools/`: command-line tools.
+- `pycozmo/tools/`: command-line tools, installed as `pycozmo_*` commands through `[project.scripts]` in
+  `pyproject.toml`. `pycozmo/tools/protocol_generator.py` is a development tool and is not installed as a command.
+- `examples/`: runnable scripts.
 - `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs.
 
 Order each module as: module docstring, imports (standard library, third-party, local, separated by blank lines),
@@ -59,7 +57,7 @@ Conventions
 Robot and resources
 -------------------
 
-- `pycozmo_resources.py download` downloads Cozmo's resources (animations, sounds) and the WWise Vorbis codebooks.
+- `pycozmo_resources download` downloads Cozmo's resources (animations, sounds) and the WWise Vorbis codebooks.
   `PYCOZMO_DIR` selects where they are stored.
 - Behavior on the robot should be verified on a robot when possible. Before moving the robot, check that it is not on
   its charger (`Client.robot_on_charger`). Pose and battery readings take 1-2 seconds after connecting.

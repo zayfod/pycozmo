@@ -42,6 +42,10 @@ Unreleased
     exception.
 - Added the MotorAutoEnabled message, sent when the robot disables or re-enables the head or lift motor, and the
     EvtHeadMotorEnabledChange and EvtLiftMotorEnabledChange events (thanks to kellentow).
+- The tools are now in the pycozmo.tools package and are installed as commands without the .py extension, e.g.
+    "pycozmo_resources download" instead of "pycozmo_resources.py download". pycozmo_anim is now installed too.
+- pycozmo_dump and pycozmo_replay now support --help instead of treating it as a file or interface name.
+- The protocol generator is now run with "python -m pycozmo.tools.protocol_generator" from any directory.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------

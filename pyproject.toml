@@ -45,6 +45,14 @@ Repository = "https://github.com/zayfod/pycozmo.git"
 Issues = "https://github.com/zayfod/pycozmo/issues"
 Changelog = "https://github.com/zayfod/pycozmo/blob/master/CHANGES.md"
 
+[project.scripts]
+pycozmo_app = "pycozmo.tools.app:main"
+pycozmo_dump = "pycozmo.tools.dump:main"
+pycozmo_replay = "pycozmo.tools.replay:main"
+pycozmo_anim = "pycozmo.tools.anim:main"
+pycozmo_update = "pycozmo.tools.update:main"
+pycozmo_resources = "pycozmo.tools.resources:main"
+
 [dependency-groups]
 test = ["pytest"]
 lint = ["flake8>=7", "mypy>=1.14"]
@@ -53,15 +61,6 @@ dev = [
     { include-group = "test" },
     { include-group = "lint" },
     { include-group = "docs" },
-]
-
-[tool.setuptools]
-script-files = [
-    "tools/pycozmo_dump.py",
-    "tools/pycozmo_replay.py",
-    "tools/pycozmo_update.py",
-    "tools/pycozmo_resources.py",
-    "tools/pycozmo_app.py",
 ]
 
 [tool.setuptools.dynamic]
@@ -75,7 +74,7 @@ testpaths = ["pycozmo"]
 
 [tool.mypy]
 python_version = "3.11"
-files = ["pycozmo", "tools", "examples"]
+files = ["pycozmo", "examples"]
 exclude = ["^pycozmo/CozmoAnim/"]
 warn_unused_configs = true
 #disallow_any_generics = true

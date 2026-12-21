@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 
 Cozmo resource manager.

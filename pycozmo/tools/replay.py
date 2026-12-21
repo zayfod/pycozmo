@@ -1,6 +1,10 @@
-#!/usr/bin/env python
+"""
 
-import sys
+Cozmo communication replay tool. Replays pcap files back to Cozmo.
+
+"""
+
+import argparse
 import time
 
 import dpkt
@@ -85,8 +89,15 @@ class ReplayApp(object):
         time.sleep(1)
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("pcap_file", help="pcap file to replay")
+    return parser.parse_args()
+
+
 def main():
-    fspec = sys.argv[1]
+    args = parse_args()
+    fspec = args.pcap_file
     log_messages: list[str] = []   # "objects", "audio", "state"]
     replay_messages: list[str] = []    # "lights", "objects"]
 

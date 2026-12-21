@@ -41,7 +41,7 @@ WWise Vorbis is Vorbis without the Ogg container and the identification and comm
 audio packet headers are packed, and the codebooks are not in the files. Cozmo's files use the aoTuV 6.03 codebook set.
 `pycozmo.audiokinetic.vorbis` rebuilds a standard Ogg Vorbis stream, following ww2ogg, and decodes it with libsndfile.
 
-`pycozmo_resources.py download` downloads the codebooks from ww2ogg's repository, pinned to a commit and checked by
+`pycozmo_resources download` downloads the codebooks from ww2ogg's repository, pinned to a commit and checked by
 hash. Without them, WWise Vorbis sounds can't be decoded.
 
 `pycozmo.audiokinetic.wem` decodes both formats.
