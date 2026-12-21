@@ -55,6 +55,8 @@ Conventions
 - Keep public API changes deliberate and listed in CHANGES.md.
 - Never add links to agent sessions (such as Claude Code session URLs or `Claude-Session:` trailers) to pull
   requests or commit messages.
+- Never add "Generated with Claude Code" lines to commit messages or pull requests. Credit an agent only with a
+  `Co-authored-by` trailer in commit messages.
 
 
 Robot and resources
