@@ -44,6 +44,7 @@ Unreleased
     EvtHeadMotorEnabledChange and EvtLiftMotorEnabledChange events (thanks to kellentow).
 - The tools are now in the pycozmo.tools package and are installed as commands without the .py extension, e.g.
     "pycozmo_resources download" instead of "pycozmo_resources.py download". pycozmo_anim is now installed too.
+- The last ObjectConnect argument is now object_id, the connection slot 0-3. It was a connect flag before.
 - pycozmo_dump and pycozmo_replay now support --help instead of treating it as a file or interface name.
 - The protocol generator is now run with "python -m pycozmo.tools.protocol_generator" from any directory.
 

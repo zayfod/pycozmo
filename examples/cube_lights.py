@@ -19,7 +19,7 @@ with pycozmo.connect() as cli:
 
     print("Connecting to cube...")
     pkt: pycozmo.protocol_encoder.Packet = pycozmo.protocol_encoder.ObjectConnect(
-        factory_id=cube_factory_id, connect=True)
+        factory_id=cube_factory_id, object_id=0)
     cli.conn.send(pkt)
     cli.conn.wait_for(pycozmo.protocol_encoder.ObjectConnectionState)
     cube_id = list(cli.connected_objects.keys())[0]

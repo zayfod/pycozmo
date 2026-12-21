@@ -777,15 +777,17 @@ class ObjectConnect(Packet):
 
     __slots__ = (
         "_factory_id",  # uint32
-        "_connect",  # bool
+        "_object_id",  # uint8
     )
 
     def __init__(self,
                  factory_id=0,
-                 connect=False):
+                 object_id=0):
         super().__init__(PacketType.COMMAND, packet_id=0x05)
+        # Factory ID, or 0 to disconnect the slot.
         self.factory_id = factory_id
-        self.connect = connect
+        # Connection slot 0-3.
+        self.object_id = object_id
 
     @property
     def factory_id(self):
@@ -796,12 +798,12 @@ class ObjectConnect(Packet):
         self._factory_id = validate_integer("factory_id", value, 0, 4294967295)
 
     @property
-    def connect(self):
-        return self._connect
+    def object_id(self):
+        return self._object_id
 
-    @connect.setter
-    def connect(self, value):
-        self._connect = validate_bool("connect", value)
+    @object_id.setter
+    def object_id(self, value):
+        self._object_id = validate_integer("object_id", value, 0, 255)
 
     def __len__(self):
         return \
@@ -811,10 +813,10 @@ class ObjectConnect(Packet):
     def __repr__(self):
         return "{type}(" \
                "factory_id={factory_id}, " \
-               "connect={connect})".format(
+               "object_id={object_id})".format(
                 type=type(self).__name__,
                 factory_id=self._factory_id,
-                connect=self._connect)
+                object_id=self._object_id)
 
     def to_bytes(self):
         writer = BinaryWriter()
@@ -823,7 +825,7 @@ class ObjectConnect(Packet):
 
     def to_writer(self, writer):
         writer.write(self._factory_id, "L")
-        writer.write(int(self._connect), "b")
+        writer.write(self._object_id, "B")
 
     @classmethod
     def from_bytes(cls, buffer):
@@ -834,10 +836,10 @@ class ObjectConnect(Packet):
     @classmethod
     def from_reader(cls, reader):
         factory_id = reader.read("L")
-        connect = bool(reader.read("b"))
+        object_id = reader.read("B")
         return cls(
             factory_id=factory_id,
-            connect=connect)
+            object_id=object_id)
 
 
 class StreamObjectAccel(Packet):
