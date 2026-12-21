@@ -1,0 +1,33 @@
+
+import unittest
+from unittest.mock import Mock
+
+from pycozmo import protocol_encoder
+from pycozmo.conn import SendThread
+from pycozmo.frame import Frame
+
+
+class TestSendThread(unittest.TestCase):
+
+    def test_audio_batch_splits_with_actual_last_sequence(self) -> None:
+        sock = Mock()
+        sender = SendThread(sock, ("127.0.0.1", 5551))
+        packets: list[protocol_encoder.Packet] = [
+            protocol_encoder.OutputAudio(samples=bytes([0x10]) * 744),
+            protocol_encoder.SetRobotVolume(level=1234),
+            protocol_encoder.OutputAudio(samples=bytes([0x90]) * 744),
+            protocol_encoder.OutputSilence(),
+            protocol_encoder.OutputAudio(samples=bytes(744)),
+        ]
+        sender._send_packets(list(enumerate(packets)), 42)
+        frames = [Frame.from_bytes(call[0][0]) for call in sock.sendto.call_args_list]
+        self.assertEqual([(f.first_seq, f.seq, f.ack) for f in frames],
+                         [(0, 1, 42), (2, 3, 42), (4, 4, 42)])
+        self.assertEqual([packet.id for frame in frames for packet in frame.pkts],
+                         [packet.id for packet in packets])
+
+    def test_empty_batch_sends_nothing(self) -> None:
+        sock = Mock()
+        sender = SendThread(sock, ("127.0.0.1", 5551))
+        sender._send_packets([], 0)
+        sock.sendto.assert_not_called()

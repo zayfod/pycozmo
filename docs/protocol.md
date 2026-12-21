@@ -60,6 +60,13 @@ ack             2           Peer packet sequence number acknowledgement
 packets         -           0 or more encapsulated packets
 ```
 
+When a batch of packets is split across several UDP frames, `seq` must be the sequence number of the last packet in
+that frame, not of the first packet of the next frame. Audio batches always need splitting, because two 744-byte
+`OutputAudio` packets cannot fit in one frame.
+
+The UDP protocol ends at the ESP8266. See [controller communication](controller_communication.md) for the links
+between the ESP8266, RTIP and body controllers.
+
 Frame types:
 
 ```
