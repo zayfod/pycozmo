@@ -25,6 +25,7 @@ Unreleased
     and robot_charging (thanks to Reakain / reakain)
 - Renamed TurnInPlaceAtSpeed to DriveArc with speed, accel and radius_mm fields, and AnimBody.unknown to radius_mm.
 - Fixed animation body motion turning in place and along arcs.
+- Fixed the sequence number in the header of frames when a batch of packets is split across frames.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
