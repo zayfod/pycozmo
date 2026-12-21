@@ -38,6 +38,8 @@ Unreleased
 - Removed unused code: Client._latest_image, Connection.send_last, AnimationController.num_frames_played,
     SoundBankReader._read_uint8(), Pose._create_from_clad() and Pose._create_default().
 - Renamed the pycozmo.object module to pycozmo.objects, so that it doesn't shadow the built-in object.
+- Robot debug messages with arguments that don't match their format are now logged instead of raising an
+    exception.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------

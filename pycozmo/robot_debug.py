@@ -1659,8 +1659,13 @@ def get_debug_message(name_id: int, format_id: int, args: list[Any]) -> str | No
     fmt = ROBOT_FORMAT_IDS.get(format_id)
     if fmt:
         if fmt[1]:
-            assert fmt[1] == len(args)
-            msg = (fmt[0] % tuple(args))    # noqa
+            try:
+                if fmt[1] != len(args):
+                    raise ValueError("Expected {} arguments.".format(fmt[1]))
+                msg = (fmt[0] % tuple(args))    # noqa
+            except (TypeError, ValueError):
+                # The robot sent arguments that don't match the format.
+                msg = "{} {}".format(fmt[0], list(args))
         else:
             msg = fmt[0]
     else:

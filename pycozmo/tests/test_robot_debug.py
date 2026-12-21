@@ -55,5 +55,6 @@ class TestDebugMessage(unittest.TestCase):
         self.assertEqual(msg, "macaddr.soft_ap: 00:11:22:33:44:55")
 
     def test_name_format_invalid_args(self):
-        with self.assertRaises(AssertionError):
-            get_debug_message(409, 624, [])
+        # Mismatched arguments are reported instead of raising.
+        msg = get_debug_message(409, 624, [1, 2])
+        self.assertEqual(msg, "macaddr.soft_ap: %02x:%02x:%02x:%02x:%02x:%02x [1, 2]")

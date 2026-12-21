@@ -24,6 +24,8 @@ class TestConnection(unittest.TestCase):
     def start(self):
         self.s.start()
         self.c.start()
+        # Stop even if the test fails, so that threads and the port are released.
+        self.addCleanup(self.stop)
 
     def stop(self):
         self.c.stop()
@@ -41,25 +43,23 @@ class TestConnection(unittest.TestCase):
         self.start()
         self.connect()
         self.disconnect()
-        self.stop()
 
     def test_ping(self):
         self.s.add_handler(pycozmo.protocol_encoder.Ping, lambda cli, pkt: self.s_e.set())
         self.c.add_handler(pycozmo.protocol_encoder.Ping, lambda cli, pkt: self.c_e.set())
         self.start()
         self.connect()
-        self.assertTrue(self.c_e.wait(20000.0))
+        # Pings are sent every Connection.PING_INTERVAL seconds.
+        self.assertTrue(self.c_e.wait(2.0))
         self.assertTrue(self.s_e.wait(2.0))
-        self.stop()
 
-    @unittest.skip("Intermittently failing.")
     def test_send_30(self):
         COUNT = 30
         counts = []
 
         def on_set_robot_volume(cli, pkt):
             counts.append(pkt.level)
-            if pkt.level >= COUNT - 2:
+            if pkt.level == COUNT - 1:
                 self.s_e.set()
 
         self.s.add_handler(pycozmo.protocol_encoder.SetRobotVolume, on_set_robot_volume)
@@ -69,4 +69,3 @@ class TestConnection(unittest.TestCase):
             self.c.send(pycozmo.protocol_encoder.SetRobotVolume(i))
         self.assertTrue(self.s_e.wait(5.0))
         self.assertEqual(counts, list(range(COUNT)))
-        self.stop()
