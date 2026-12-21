@@ -64,6 +64,11 @@ When a batch of packets is split across several UDP frames, `seq` must be the se
 that frame, not of the first packet of the next frame. Audio batches always need splitting, because two 744-byte
 `OutputAudio` packets cannot fit in one frame.
 
+The robot accepts reliable packets only in sequence and drops out-of-order ones, so after a lost packet the sender has
+to resend it and every packet after it. The robot resends its own unacknowledged packets every 33 ms and sends a frame
+at least every 33 ms, repeating its last acknowledgement. It drops the connection when it accepts no packet for
+5 seconds. Pings count, so they should be sent even while the send window is full.
+
 The `OutputAudio` sample encoding is described in [audio encoding and playback](audio.md).
 
 The UDP protocol ends at the ESP8266. See [controller communication](controller_communication.md) for the links

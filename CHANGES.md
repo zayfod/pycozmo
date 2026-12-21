@@ -49,6 +49,8 @@ Unreleased
 - The last ObjectConnect argument is now object_id, the connection slot 0-3. It was a connect flag before.
 - pycozmo_dump and pycozmo_replay now support --help instead of treating it as a file or interface name.
 - The protocol generator is now run with "python -m pycozmo.tools.protocol_generator" from any directory.
+- Fixed the robot dropping the connection, e.g. while playing animations. Lost packets were not resent while the robot
+    kept sending frames, and pings were held back while the send window was full.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
