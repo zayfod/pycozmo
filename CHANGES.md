@@ -3,6 +3,7 @@ Revision History
 
 Unreleased
 ----------
+- Fixed gap in procedural face eyes with large inner corner radii.
 - Fixed all mypy findings and made mypy checks required in CI. Modernized type hints for Python 3.11+.
 - Fixed animation controller status change handlers failing on every animation status change, which aborted
     processing of the rest of the robot state update.
