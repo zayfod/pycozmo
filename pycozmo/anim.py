@@ -59,16 +59,12 @@ class PreprocessedClip(object):
         pkt: protocol_encoder.Packet
         for keyframe in clip.keyframes:
             if isinstance(keyframe, anim_encoder.AnimHeadAngle):
-                # FIXME: Why can duration be larger than 255?
-                pkt = protocol_encoder.AnimHead(duration_ms=min(keyframe.duration_ms, 255),
-                                                variability_deg=keyframe.variability_deg,
-                                                angle_deg=keyframe.angle_deg)
+                # Variability is not sent to the robot. The nominal angle is used.
+                pkt = protocol_encoder.AnimHead(duration_ms=keyframe.duration_ms, angle_deg=keyframe.angle_deg)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimLiftHeight):
-                # FIXME: Why can duration be larger than 255?
-                pkt = protocol_encoder.AnimLift(duration_ms=min(keyframe.duration_ms, 255),
-                                                variability_mm=keyframe.variability_mm,
-                                                height_mm=keyframe.height_mm)
+                # Variability is not sent to the robot. The nominal height is used.
+                pkt = protocol_encoder.AnimLift(duration_ms=keyframe.duration_ms, height_mm=keyframe.height_mm)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimRecordHeading):
                 pkt = protocol_encoder.RecordHeading()

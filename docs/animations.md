@@ -1,0 +1,39 @@
+# Animation execution
+
+Animations are not executed as programs on the robot. PyCozmo, like the Cozmo app, converts animation keyframes into
+protocol messages, and the robot executes each message as it arrives.
+
+## Execution path
+
+1. The client sends animation messages, one 30 Hz frame at a time. Each frame contains an `OutputAudio` or
+   `OutputSilence` message, which marks the frame boundary, so silent animations need `OutputSilence` too.
+2. The ESP8266 buffers the animation messages. It waits for several frames, or the end of the animation, before it
+   starts, and pauses when the buffer runs low.
+3. On each frame, the ESP8266 forwards motion targets to the RTIP, face images to the display and backpack lights
+   through the RTIP to the body. Tracks can be enabled and disabled individually.
+4. The RTIP runs the timed head, lift and wheel motions, decodes audio and drives the display. The body runs the
+   motors and LED patterns.
+
+`StartAnimation` reports `AnimationStarted`. `EndAnimation` ends the active tracks and stops body motion.
+`AbortAnimation` clears the ESP8266 animation buffer.
+
+## Head and lift
+
+```text
+AnimHead (0x93)    duration_ms:u16  angle_deg:i8
+AnimLift (0x94)    duration_ms:u16  height_mm:u8
+```
+
+The robot moves to the target over the given duration. For example, a head angle of −20° over 1000 ms is
+`93 e8 03 ec`. Animation assets also specify a variability, but it is not sent to the robot.
+
+## Body motion
+
+```text
+AnimBody (0x99)    speed:i16  radius_mm:i16
+```
+
+A radius of 0 turns in place, with the speed in degrees per second, and 32767 drives straight. Other radii drive
+along an arc, with the speed in mm/s.
+
+See [audio](audio.md) for the audio format.

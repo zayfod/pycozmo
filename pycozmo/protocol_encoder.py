@@ -3472,18 +3472,15 @@ class TurnToRecordedHeading(Packet):
 class AnimHead(Packet):
 
     __slots__ = (
-        "_duration_ms",  # uint8
-        "_variability_deg",  # int8
+        "_duration_ms",  # uint16
         "_angle_deg",  # int8
     )
 
     def __init__(self,
                  duration_ms=0,
-                 variability_deg=0,
                  angle_deg=0):
         super().__init__(PacketType.COMMAND, packet_id=0x93)
         self.duration_ms = duration_ms
-        self.variability_deg = variability_deg
         self.angle_deg = angle_deg
 
     @property
@@ -3492,15 +3489,7 @@ class AnimHead(Packet):
 
     @duration_ms.setter
     def duration_ms(self, value):
-        self._duration_ms = validate_integer("duration_ms", value, 0, 255)
-
-    @property
-    def variability_deg(self):
-        return self._variability_deg
-
-    @variability_deg.setter
-    def variability_deg(self, value):
-        self._variability_deg = validate_integer("variability_deg", value, -128, 127)
+        self._duration_ms = validate_integer("duration_ms", value, 0, 65535)
 
     @property
     def angle_deg(self):
@@ -3512,18 +3501,15 @@ class AnimHead(Packet):
 
     def __len__(self):
         return \
-            1 + \
-            1 + \
+            2 + \
             1
 
     def __repr__(self):
         return "{type}(" \
                "duration_ms={duration_ms}, " \
-               "variability_deg={variability_deg}, " \
                "angle_deg={angle_deg})".format(
                 type=type(self).__name__,
                 duration_ms=self._duration_ms,
-                variability_deg=self._variability_deg,
                 angle_deg=self._angle_deg)
 
     def to_bytes(self):
@@ -3532,8 +3518,7 @@ class AnimHead(Packet):
         return writer.dumps()
 
     def to_writer(self, writer):
-        writer.write(self._duration_ms, "B")
-        writer.write(self._variability_deg, "b")
+        writer.write(self._duration_ms, "H")
         writer.write(self._angle_deg, "b")
 
     @classmethod
@@ -3544,30 +3529,25 @@ class AnimHead(Packet):
 
     @classmethod
     def from_reader(cls, reader):
-        duration_ms = reader.read("B")
-        variability_deg = reader.read("b")
+        duration_ms = reader.read("H")
         angle_deg = reader.read("b")
         return cls(
             duration_ms=duration_ms,
-            variability_deg=variability_deg,
             angle_deg=angle_deg)
 
 
 class AnimLift(Packet):
 
     __slots__ = (
-        "_duration_ms",  # uint8
-        "_variability_mm",  # uint8
+        "_duration_ms",  # uint16
         "_height_mm",  # uint8
     )
 
     def __init__(self,
                  duration_ms=0,
-                 variability_mm=0,
                  height_mm=0):
         super().__init__(PacketType.COMMAND, packet_id=0x94)
         self.duration_ms = duration_ms
-        self.variability_mm = variability_mm
         self.height_mm = height_mm
 
     @property
@@ -3576,15 +3556,7 @@ class AnimLift(Packet):
 
     @duration_ms.setter
     def duration_ms(self, value):
-        self._duration_ms = validate_integer("duration_ms", value, 0, 255)
-
-    @property
-    def variability_mm(self):
-        return self._variability_mm
-
-    @variability_mm.setter
-    def variability_mm(self, value):
-        self._variability_mm = validate_integer("variability_mm", value, 0, 255)
+        self._duration_ms = validate_integer("duration_ms", value, 0, 65535)
 
     @property
     def height_mm(self):
@@ -3596,18 +3568,15 @@ class AnimLift(Packet):
 
     def __len__(self):
         return \
-            1 + \
-            1 + \
+            2 + \
             1
 
     def __repr__(self):
         return "{type}(" \
                "duration_ms={duration_ms}, " \
-               "variability_mm={variability_mm}, " \
                "height_mm={height_mm})".format(
                 type=type(self).__name__,
                 duration_ms=self._duration_ms,
-                variability_mm=self._variability_mm,
                 height_mm=self._height_mm)
 
     def to_bytes(self):
@@ -3616,8 +3585,7 @@ class AnimLift(Packet):
         return writer.dumps()
 
     def to_writer(self, writer):
-        writer.write(self._duration_ms, "B")
-        writer.write(self._variability_mm, "B")
+        writer.write(self._duration_ms, "H")
         writer.write(self._height_mm, "B")
 
     @classmethod
@@ -3628,12 +3596,10 @@ class AnimLift(Packet):
 
     @classmethod
     def from_reader(cls, reader):
-        duration_ms = reader.read("B")
-        variability_mm = reader.read("B")
+        duration_ms = reader.read("H")
         height_mm = reader.read("B")
         return cls(
             duration_ms=duration_ms,
-            variability_mm=variability_mm,
             height_mm=height_mm)
 
 

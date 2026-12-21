@@ -416,13 +416,11 @@ PROTOCOL = Protocol(
         Command(0x91, "RecordHeading", group="anim"),
         Command(0x92, "TurnToRecordedHeading", group="anim"),
         Command(0x93, "AnimHead", group="anim", arguments=[
-            UInt8Argument("duration_ms"),
-            Int8Argument("variability_deg"),
+            UInt16Argument("duration_ms"),
             Int8Argument("angle_deg"),
         ]),
         Command(0x94, "AnimLift", group="anim", arguments=[
-            UInt8Argument("duration_ms"),
-            UInt8Argument("variability_mm"),
+            UInt16Argument("duration_ms"),
             UInt8Argument("height_mm"),
         ]),
         Command(0x97, "DisplayImage", group="display", arguments=[
