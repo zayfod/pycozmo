@@ -40,6 +40,8 @@ Unreleased
 - Renamed the pycozmo.object module to pycozmo.objects, so that it doesn't shadow the built-in object.
 - Robot debug messages with arguments that don't match their format are now logged instead of raising an
     exception.
+- Added the MotorAutoEnabled message, sent when the robot disables or re-enables the head or lift motor, and the
+    EvtHeadMotorEnabledChange and EvtLiftMotorEnabledChange events (thanks to kellentow).
 
 v0.9.0 (Nov 15, 2026)
 ---------------------

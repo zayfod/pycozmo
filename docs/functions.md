@@ -179,6 +179,14 @@ The motor can be stopped using the `StopAllMotors` message.
 The robot measures the angle of the lift, relative to its lowest possible position. It is calibrated similar to the
 head motor.
 
+The robot protects the head and lift motors from burning out. If a motor works against a load for about 2 seconds,
+for example when the lift is held by hand, the robot either recalibrates the motor or disables it, so that it can be
+moved freely. When it disables a motor, it sends a `MotorAutoEnabled` message with `enabled` false, and another one
+with `enabled` true when it re-enables the motor, about 2 seconds after the motor has stopped moving. In tests, the
+lift was disabled and re-enabled, and the head was recalibrated instead. PyCozmo reports these messages with the
+`EvtHeadMotorEnabledChange` and `EvtLiftMotorEnabledChange` events and the `head_motor_enabled` and
+`lift_motor_enabled` client attributes.
+
 See `examples/extremes.py` for example usage.
 
 

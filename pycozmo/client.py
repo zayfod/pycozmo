@@ -86,6 +86,9 @@ class Client(event.Dispatcher):
         self.robot_moving = False
         self.robot_on_charger = False
         self.robot_charging = False
+        # Whether the head and lift motors are enabled. The robot disables them when they are forced out of position.
+        self.head_motor_enabled = True
+        self.lift_motor_enabled = True
         # Animation state
         self.num_anim_bytes_played = 0
         self.num_audio_frames_played = 0
@@ -121,6 +124,7 @@ class Client(event.Dispatcher):
         self.add_handler(protocol_encoder.ObjectConnectionState, self._on_object_connection_state)
         self.add_handler(protocol_encoder.DebugData, self._on_debug_data)
         self.add_handler(protocol_encoder.NvStorageOpResult, self._on_nv_storage_op_result)
+        self.add_handler(protocol_encoder.MotorAutoEnabled, self._on_motor_auto_enabled)
         self.add_handler(event.EvtRobotPickedUpChange, self._on_robot_picked_up)
         self.add_handler(event.EvtRobotWheelsMovingChange, self._on_robot_moving)
         self.add_handler(event.EvtRobotOnChargerChange, self._on_robot_on_charger)
@@ -349,6 +353,15 @@ class Client(event.Dispatcher):
     def _on_robot_charging(self, cli: Any, state: bool) -> None:
         del cli
         self.robot_charging = state
+
+    def _on_motor_auto_enabled(self, cli: Any, pkt: protocol_encoder.MotorAutoEnabled) -> None:
+        del cli
+        if pkt.motor_id == protocol_encoder.MotorID.MOTOR_HEAD:
+            self.head_motor_enabled = pkt.enabled
+            self.dispatch(event.EvtHeadMotorEnabledChange, self, pkt.enabled)
+        elif pkt.motor_id == protocol_encoder.MotorID.MOTOR_LIFT:
+            self.lift_motor_enabled = pkt.enabled
+            self.dispatch(event.EvtLiftMotorEnabledChange, self, pkt.enabled)
 
     def _on_animation_state(self, cli: Any, pkt: protocol_encoder.AnimationState) -> None:
         del cli

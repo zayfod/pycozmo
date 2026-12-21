@@ -70,6 +70,27 @@ class TestClientMotion(unittest.TestCase):
         self.assertFalse(self.cli.robot_charging)
 
 
+class TestMotorAutoEnabled(unittest.TestCase):
+
+    def test_decode(self) -> None:
+        pkt = protocol_encoder.MotorAutoEnabled.from_bytes(b"\x02\x00")
+        self.assertEqual(pkt.motor_id, protocol_encoder.MotorID.MOTOR_LIFT)
+        self.assertFalse(pkt.enabled)
+        self.assertEqual(protocol_encoder.PACKETS_BY_ID[0xd8], protocol_encoder.MotorAutoEnabled)
+
+    def test_client_state_and_events(self) -> None:
+        cli = pycozmo.Client()
+        self.addCleanup(cli.conn.sock.close)
+        changes = []
+        cli.add_handler(event.EvtLiftMotorEnabledChange, lambda _, state: changes.append(("lift", state)))
+        cli.add_handler(event.EvtHeadMotorEnabledChange, lambda _, state: changes.append(("head", state)))
+        for data in (b"\x02\x00", b"\x02\x01", b"\x03\x00"):
+            cli._on_motor_auto_enabled(cli, protocol_encoder.MotorAutoEnabled.from_bytes(data))
+        self.assertTrue(cli.lift_motor_enabled)
+        self.assertFalse(cli.head_motor_enabled)
+        self.assertEqual(changes, [("lift", False), ("lift", True), ("head", False)])
+
+
 class TestAnimBodyMotion(unittest.TestCase):
 
     def _body_pkt(self, radius_mm: float | str, speed: int) -> protocol_encoder.AnimBody:
