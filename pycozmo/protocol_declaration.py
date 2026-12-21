@@ -261,8 +261,8 @@ PROTOCOL = Protocol(
             FArrayArgument("states", data_type=LIGHT_STATE, length=4)
         ]),
         Command(0x05, "ObjectConnect", group="objects", arguments=[
-            UInt32Argument("factory_id"),
-            BoolArgument("connect"),
+            UInt32Argument("factory_id", description="Factory ID, or 0 to disconnect the slot."),
+            UInt8Argument("object_id", description="Connection slot 0-3."),
         ]),
         Command(0x08, "StreamObjectAccel", group="objects", arguments=[
             UInt32Argument("object_id"),

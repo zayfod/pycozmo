@@ -76,7 +76,7 @@ Actuators:
 
 On-board functions (see [docs/functions.md](docs/functions.md) for details:
 - [x] Wi-Fi AP
-- [x] Bluetooth LE
+- [x] Cube and charging platform radio
 - [x] Localization
 - [x] Path tracking
 - [x] NV RAM storage
