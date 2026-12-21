@@ -158,11 +158,6 @@ class SoundBankReader:
         self.soundbankinfo = soundbankinfo
 
     @staticmethod
-    def _read_uint8(chunk: Chunk) -> int:
-        """ Read uint8 value from chunk. """
-        return int(struct.unpack('B', chunk.read(1))[0])
-
-    @staticmethod
     def _read_uint32(chunk: Chunk) -> int:
         """ Read uint32 value from chunk. """
         return int(struct.unpack('<L', chunk.read(4))[0])
