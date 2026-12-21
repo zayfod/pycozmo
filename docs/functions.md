@@ -202,8 +202,8 @@ See `examples/display_image.py` and `examples/display_lines.py` for example usag
 Speaker
 -------
 
-The `OutputAudio` message can be used to transmit 744 audio samples at a time.
-The samples are 8-bit and [u-law](https://en.wikipedia.org/wiki/%CE%9C-law_algorithm) encoded.
+The `OutputAudio` message transmits 744 mono samples at a time, at 22,320 samples per second (30 packets per second).
+The samples are 8-bit, with a custom encoding similar to u-law. See [audio encoding and playback](audio.md).
 
 Speaker volume can be adjusted with the `SetRobotVolume` message.
  

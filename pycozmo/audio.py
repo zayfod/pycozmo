@@ -1,10 +1,6 @@
 """
 
-Cozmo audio encoding.
-
-References:
-    - https://en.wikipedia.org/wiki/%CE%9C-law_algorithm
-    - http://dystopiancode.blogspot.com/2012/02/pcm-law-and-u-law-companding-algorithms.html
+Cozmo audio encoding. See docs/audio.md for the sample format and rate.
 
 """
 
@@ -12,73 +8,114 @@ import struct
 import wave
 import time
 
+import numpy as np
+
 from .logger import logger
 from . import protocol_encoder
 
 
 __all__ = [
+    "SAMPLES_PER_FRAME",
+    "SAMPLE_RATE",
+
     "load_wav",
+    "encode_sample",
 ]
 
 
-MULAW_MAX = 0x7FFF
-MULAW_BIAS = 132
+#: Number of samples in an OutputAudio packet.
+SAMPLES_PER_FRAME = 744
+#: Audio sample rate - one OutputAudio packet per 30 Hz animation frame.
+SAMPLE_RATE = 22320
 
 
 def load_wav(filename: str) -> list[protocol_encoder.OutputAudio]:
-    """ Load a WAVE file into a list of OutputAudio packets. """
+    """ Load a 16-bit WAVE file into a list of OutputAudio packets, mixing channels and resampling as needed. """
 
     start_time = time.perf_counter()
 
     with wave.open(filename, "r") as w:
         sampwidth = w.getsampwidth()
         framerate = w.getframerate()
-        if sampwidth != 2 or (framerate != 22050 and framerate != 48000):
+        if sampwidth != 2 or framerate not in (22050, SAMPLE_RATE, 48000):
             raise ValueError('Invalid audio format, only 16 bit samples are supported, ' +
-                             'with 22050Hz or 48000Hz frame rates.')
+                             'with 22050Hz, 22320Hz or 48000Hz frame rates.')
 
-        ratediv = 2 if framerate == 48000 else 1
         channels = w.getnchannels()
-        pkts = []
+        # WAVE PCM is little-endian. Mix channels in floating point, so that adding them cannot overflow.
+        samples = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2")
+        mixed = samples.reshape(-1, channels).mean(axis=1)
+        mixed = _resample(mixed, framerate)
+        pcm = np.clip(np.rint(mixed), -32768, 32767).astype("<i2")
 
-        while True:
-            frame_in = w.readframes(744 * ratediv)
-            if not frame_in:
-                break
-            frame_out = bytes_to_cozmo(frame_in, ratediv, channels)
-            pkt = protocol_encoder.OutputAudio(samples=frame_out)
-            pkts.append(pkt)
+    pkts = []
+    for offset in range(0, len(pcm), SAMPLES_PER_FRAME):
+        frame_out = bytes_to_cozmo(pcm[offset:offset + SAMPLES_PER_FRAME].tobytes(), 1, 1)
+        pkts.append(protocol_encoder.OutputAudio(samples=frame_out))
 
     logger.debug("Loaded WAVE file in {:.02f} s.".format(time.perf_counter() - start_time))
 
     return pkts
 
 
+def _resample(samples: np.ndarray, source_rate: int) -> np.ndarray:
+    """
+    Resample mono PCM to SAMPLE_RATE with a windowed sinc low-pass filter.
+
+    A single time base is kept across the whole file, so packet boundaries do not introduce discontinuities.
+    Blocks bound the filter memory.
+    """
+    if not len(samples) or source_rate == SAMPLE_RATE:
+        return samples
+    count = (len(samples) * SAMPLE_RATE + source_rate - 1) // source_rate
+    output = np.empty(count)
+    radius = 32
+    cutoff = min(1.0, SAMPLE_RATE / source_rate)
+    taps = np.arange(-radius + 1, radius + 1)
+    for start in range(0, count, 4096):
+        end = min(start + 4096, count)
+        positions = np.arange(start, end) * (source_rate / SAMPLE_RATE)
+        indices = np.floor(positions).astype(np.int64)[:, None] + taps
+        distances = positions[:, None] - indices
+        window = 0.5 + 0.5 * np.cos(np.pi * distances / radius)
+        weights = cutoff * np.sinc(cutoff * distances) * window
+        weights /= weights.sum(axis=1)[:, None]
+        values = samples[np.clip(indices, 0, len(samples) - 1)]
+        output[start:end] = (values * weights).sum(axis=1)
+    return output
+
+
 def bytes_to_cozmo(byte_string: bytes, rate_correction: int, channels: int) -> bytearray:
-    """ Convert a 744 sample, 16-bit audio frame into a U-law encoded frame. """
-    out = bytearray(744)
-    n = channels * rate_correction
-    bs = struct.unpack('{}h'.format(int(len(byte_string) / 2)), byte_string)[0::n]
-    for i, s in enumerate(bs):
-        out[i] = u_law_encoding(s)
+    """
+    Encode up to 744 little-endian 16-bit PCM frames into an OutputAudio payload, padding with silence.
+
+    Channels are mixed and every rate_correction-th frame is kept, without filtering. Use load_wav() for proper
+    resampling.
+    """
+    if channels < 1 or rate_correction < 1:
+        raise ValueError("channels and rate_correction must be positive.")
+    if len(byte_string) % (2 * channels):
+        raise ValueError("Incomplete PCM frame.")
+    pcm = struct.unpack("<{}h".format(len(byte_string) // 2), byte_string)
+    stride = channels * rate_correction
+    if (len(pcm) + stride - 1) // stride > SAMPLES_PER_FRAME:
+        raise ValueError("Too many samples for one OutputAudio packet.")
+    out = bytearray(SAMPLES_PER_FRAME)  # 0x00 is silence.
+    for i, offset in enumerate(range(0, len(pcm), stride)):
+        sample = int(sum(pcm[offset:offset + channels]) / channels)
+        out[i] = encode_sample(sample)
     return out
 
 
-def u_law_encoding(sample: int) -> int:
-    """ U-law encode a 16-bit PCM sample. """
-    mask = 0x4000
-    position = 14
-    sign = 0
-    if sample < 0:
-        sample = -sample
-        sign = 0x80
-    sample += MULAW_BIAS
-    if sample > MULAW_MAX:
-        sample = MULAW_MAX
+def encode_sample(sample: int) -> int:
+    """
+    Encode a signed 16-bit PCM sample for Cozmo's 12-bit DAC.
 
-    while (sample & mask) != mask and position >= 7:
-        mask >>= 1
-        position -= 1
-
-    lsb = (sample >> (position - 4)) & 0x0f
-    return -(~(sign | ((position - 7) << 4) | lsb))
+    The encoded byte has a sign bit, 3 exponent bits and 4 mantissa bits. Unlike G.711 u-law, there is no bias or
+    complement. The magnitude is truncated toward zero.
+    """
+    magnitude = min(abs(int(sample)), 32767) >> 4
+    exponent = max(0, magnitude.bit_length() - 4)
+    mantissa = (magnitude >> max(0, exponent - 1)) & 0x0f
+    sign = 0x80 if sample < 0 and magnitude else 0
+    return sign | (exponent << 4) | mantissa
