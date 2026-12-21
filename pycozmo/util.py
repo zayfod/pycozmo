@@ -55,7 +55,8 @@ class Angle:
 
         if degrees is not None:
             radians = degrees * math.pi / 180
-        self._radians = float(radians)  # type: ignore
+        assert radians is not None
+        self._radians = float(radians)
 
     def __repr__(self):
         return "<%s %.2f radians (%.2f degrees)>" % (self.__class__.__name__, self.radians, self.degrees)
@@ -145,7 +146,8 @@ class Distance:
 
         if inches is not None:
             mm = inches * 25.4
-        self._mm = mm   # type: float   # type: ignore
+        assert mm is not None
+        self._mm: float = mm
 
     def __repr__(self):
         return "<%s %.2f mm (%.2f inches)>" % (self.__class__.__name__, self.mm, self.inches)
@@ -540,10 +542,11 @@ class Quaternion:
                 raise TypeError("Unsupported type for angle_z expected Angle")
             q0, q1, q2, q3 = angle_z_to_quaternion(angle_z)
 
-        self._q0 = q0   # type: float   # type: ignore
-        self._q1 = q1   # type: float   # type: ignore
-        self._q2 = q2   # type: float   # type: ignore
-        self._q3 = q3   # type: float   # type: ignore
+        assert q0 is not None and q1 is not None and q2 is not None and q3 is not None
+        self._q0: float = q0
+        self._q1: float = q1
+        self._q2: float = q2
+        self._q3: float = q3
 
     def __repr__(self):
         return ("<%s q0: %.2f q1: %.2f q2: %.2f q3: %.2f (angle_z: %s)>" %

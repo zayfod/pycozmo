@@ -32,7 +32,7 @@ class BehaviorChooser:
 
     def __init__(self,
                  choice_type: str,
-                 behaviors: list) -> None:
+                 behaviors: list[dict[str, Any]]) -> None:
 
         self.choice_type = str(choice_type)
         self.behaviors = behaviors
@@ -428,7 +428,7 @@ class NeedsActivity(Activity):
             strategy=data['activityStrategy']['type'])
 
 
-def from_dict(info: dict) -> Activity:
+def from_dict(info: dict[str, Any]) -> Activity:
     if info['activityType'] == 'VoiceCommand':
         return VoiceCommandActivity.from_json(info)
 

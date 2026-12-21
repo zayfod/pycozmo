@@ -520,7 +520,7 @@ class {name}(Packet):
             if pkt.id:
                 packet_map[pkt.id] = pkt.name
 
-        self.f.write('\n\nPACKETS_BY_ID = {\n')
+        self.f.write('\n\nPACKETS_BY_ID: dict[int, type[Packet]] = {\n')
         for k, v in sorted(packet_map.items()):
             self.f.write('    0x{id:02x}: {name},  # {id}\n'.format(id=k, name=v))
         self.f.write('}\n')
@@ -553,7 +553,7 @@ Do not modify.
 import enum
 
 from .protocol_ast import PacketType
-from .protocol_base import Struct, Packet
+from .protocol_base import Struct, Packet as Packet
 from .protocol_utils import \
     validate_float, validate_bool, validate_integer, validate_object, \
     validate_farray, validate_varray, validate_string, \

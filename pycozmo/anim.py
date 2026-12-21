@@ -149,8 +149,8 @@ class LightAnimation:
     ]
 
     def __init__(self,
-                 on_colors: list[list],
-                 off_colors: list[list],
+                 on_colors: list[list[float]],
+                 off_colors: list[list[float]],
                  on_period: list[int],
                  off_period: list[int],
                  transition_on_period: list[int],

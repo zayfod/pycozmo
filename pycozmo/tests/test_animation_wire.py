@@ -40,7 +40,7 @@ class TestAnimationWire(unittest.TestCase):
 class FakeAnimationController:
 
     def __init__(self) -> None:
-        self.frames: list[tuple] = []
+        self.frames: list[tuple[Any, Any, Any]] = []
 
     def play_anim_frame(self, audio_pkt: Any, image_pkt: Any, pkts: Any) -> None:
         self.frames.append((audio_pkt, image_pkt, pkts))
