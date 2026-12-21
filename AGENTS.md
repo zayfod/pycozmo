@@ -12,7 +12,7 @@ Setup and checks
 
 ```
 pip install -e . --group dev
-flake8
+ruff check
 mypy
 pytest
 ```

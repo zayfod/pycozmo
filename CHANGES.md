@@ -1,6 +1,10 @@
 Revision History
 ================
 
+Unreleased
+----------
+- Replaced flake8 with ruff for linting.
+
 v0.10.0 (Dec 21, 2026)
 ----------------------
 

@@ -36,12 +36,10 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -e . --group test --group lint
-    - name: Lint with flake8
+    - name: Lint with ruff
       run: |
-        flake8 --version
-        # stop the build if there are Python syntax errors or undefined names
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        flake8 . --count --statistics
+        ruff --version
+        ruff check --output-format=github
     - name: Analyze with mypy
       run: |
         mypy --version

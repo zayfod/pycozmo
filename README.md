@@ -259,7 +259,7 @@ pycozmo_resources download
 Running the tests and linters:
 
 ```
-flake8
+ruff check
 mypy
 pytest
 ```
