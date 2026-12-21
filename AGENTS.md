@@ -52,6 +52,8 @@ Conventions
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.
 - Keep public API changes deliberate and listed in CHANGES.md.
+- Never add links to agent sessions (such as Claude Code session URLs or `Claude-Session:` trailers) to pull
+  requests or commit messages.
 
 
 Robot and resources
