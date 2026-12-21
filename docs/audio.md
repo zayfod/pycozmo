@@ -27,6 +27,18 @@ The last packet is padded with `0x00`.
 `Client.play_audio()` accepts 16-bit WAVE files at 22,050, 22,320 or 48,000 Hz. Channels are mixed to mono, and the
 audio is resampled to 22,320 Hz with a windowed sinc filter before it is split into packets.
 
+## Animation sounds
+
+Animation sounds are AudioKinetic WWise sounds from Cozmo's resources: soundbanks (`.bnk`) and WEM files (`.wem`),
+which are RIFF WAVE files with WWise codecs. Cozmo uses two:
+
+- WWise Vorbis (format `0xffff`), for most sounds.
+- WWise IMA ADPCM (format `0x0002`). Each channel has 36-byte blocks: the first sample (int16), a step index, a
+  reserved byte and 32 bytes of nibbles, low nibble first. Blocks give 64 samples; the last nibble is not used.
+  Channels are interleaved by block.
+
+`pycozmo.audiokinetic.wem` decodes IMA ADPCM.
+
 ## Playback
 
 Audio is sent only while animations are enabled. While they are disabled, queued audio is kept.

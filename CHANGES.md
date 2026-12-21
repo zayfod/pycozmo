@@ -33,6 +33,7 @@ Unreleased
     variability field.
 - Fixed animation TurnToRecordedHeading keyframes being sent without their offset and motion parameters.
 - Fixed the end of animations cutting short motions that start at the last keyframe.
+- Added WWise IMA ADPCM decoding of WEM files, a first step towards animation sounds.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
