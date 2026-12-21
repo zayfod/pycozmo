@@ -1,56 +1,74 @@
 Revision History
 ================
 
-Unreleased
-----------
-- Fixed procedural face rendering failing for lids with negative bend and for eyes with large corner radii, e.g. in
-    the stock animations anim_bored_01 and anim_bored_02.
-- Fixed gap in procedural face eyes with large inner corner radii.
-- Fixed all mypy findings and made mypy checks required in CI. Modernized type hints for Python 3.11+.
-- Fixed animation controller status change handlers failing on every animation status change, which aborted
-    processing of the rest of the robot state update.
-- Fixed AnimLiftHeight.from_dict() failing when the height variability is not specified.
-- Fixed the default name of unnamed lights.Color objects.
-- Fixed the maximum number of random completions of activity objectives and StrictPriority behavior choosers failing
-    before a reset.
-- Animation group members with null head angle limits no longer fail to load.
-- Malformed SoundbanksInfo.xml files now raise AudioKineticFormatError.
-- pycozmo_resources.py no longer disables TLS certificate verification for downloads.
-- Pillow 9.1 or newer is now required.
-- Fixed event handlers not being removed when Dispatcher.del_handler() is given the handler function.
-- Fixed event handlers being skipped when they follow a one-shot handler, e.g. one registered by wait_for().
-- Fixed images displayed with Client.display_image() being replaced by procedural face on the next frame, which
-    made the duration parameter ineffective (thanks to Aitor Miguel Blanco / gimait)
-- Renamed BodyColor.DEV to BodyColor.WHITE_v17. Body color 5 is used by Cozmo HW v1.7.
-- Fixed Client.last_image_timestamp always being 0 (thanks to Antoine Debor / ADebor)
+v0.10.0 (Dec 21, 2026)
+----------------------
+
+### Connection and protocol
+
+- Fixed the robot dropping the connection, e.g. while playing animations. Lost packets were not resent while the robot
+    kept sending frames, and pings were held back while the send window was full.
+- Fixed the sequence number in the header of frames when a batch of packets is split across frames.
+- Added the MotorAutoEnabled message, sent when the robot disables or re-enables the head or lift motor, and the
+    EvtHeadMotorEnabledChange and EvtLiftMotorEnabledChange events (thanks to kellentow).
+- The last ObjectConnect argument is now object_id, the connection slot 0-3. It was a connect flag before.
+- Renamed TurnInPlaceAtSpeed to DriveArc with speed, accel and radius_mm fields, and AnimBody.unknown to radius_mm.
+- Robot debug messages with arguments that don't match their format are now logged instead of raising an
+    exception.
+
+### Client API and events
+
 - Added Client.drive_straight(), drive_arc(), turn_in_place(), turn_in_place_at_speed() and Client.robot_on_charger
     and robot_charging (thanks to Reakain / reakain)
-- Renamed TurnInPlaceAtSpeed to DriveArc with speed, accel and radius_mm fields, and AnimBody.unknown to radius_mm.
+- Fixed images displayed with Client.display_image() being replaced by procedural face on the next frame, which
+    made the duration parameter ineffective (thanks to Aitor Miguel Blanco / gimait)
+- Fixed Client.last_image_timestamp always being 0 (thanks to Antoine Debor / ADebor)
+- Fixed event handlers not being removed when Dispatcher.del_handler() is given the handler function.
+- Fixed event handlers being skipped when they follow a one-shot handler, e.g. one registered by wait_for().
+- Renamed BodyColor.DEV to BodyColor.WHITE_v17. Body color 5 is used by Cozmo HW v1.7.
+- Fixed the default name of unnamed lights.Color objects.
+
+### Animations and faces
+
 - Fixed animation body motion turning in place and along arcs.
-- Fixed the sequence number in the header of frames when a batch of packets is split across frames.
-- Fixed audio encoding, which is not u-law, and playback speed. WAVE files are resampled to the 22320 Hz audio rate
-    and stereo channels are mixed. audio.u_law_encoding() is replaced by audio.encode_sample().
-- Queued animation frames and audio are now kept while animations are disabled, instead of being dropped.
 - Fixed animation head and lift moves longer than 255 ms. AnimHead and AnimLift have a 16-bit duration and no
     variability field.
 - Fixed animation TurnToRecordedHeading keyframes being sent without their offset and motion parameters.
 - Fixed the end of animations cutting short motions that start at the last keyframe.
+- Queued animation frames and audio are now kept while animations are disabled, instead of being dropped.
+- Fixed animation controller status change handlers failing on every animation status change, which aborted
+    processing of the rest of the robot state update.
+- Fixed procedural face rendering failing for lids with negative bend and for eyes with large corner radii, e.g. in
+    the stock animations anim_bored_01 and anim_bored_02.
+- Fixed gap in procedural face eyes with large inner corner radii.
+- Fixed AnimLiftHeight.from_dict() failing when the height variability is not specified.
+- Animation group members with null head angle limits no longer fail to load.
+- Fixed the maximum number of random completions of activity objectives and StrictPriority behavior choosers failing
+    before a reset.
+
+### Audio
+
+- Fixed audio encoding, which is not u-law, and playback speed. WAVE files are resampled to the 22320 Hz audio rate
+    and stereo channels are mixed. audio.u_law_encoding() is replaced by audio.encode_sample().
 - Added WWise IMA ADPCM decoding of WEM files, a first step towards animation sounds.
 - Added WWise Vorbis decoding of WEM files. soundfile is a new dependency.
-- Removed unused code: Client._latest_image, Connection.send_last, AnimationController.num_frames_played,
-    SoundBankReader._read_uint8(), Pose._create_from_clad() and Pose._create_default().
-- Renamed the pycozmo.object module to pycozmo.objects, so that it doesn't shadow the built-in object.
-- Robot debug messages with arguments that don't match their format are now logged instead of raising an
-    exception.
-- Added the MotorAutoEnabled message, sent when the robot disables or re-enables the head or lift motor, and the
-    EvtHeadMotorEnabledChange and EvtLiftMotorEnabledChange events (thanks to kellentow).
+- Malformed SoundbanksInfo.xml files now raise AudioKineticFormatError.
+
+### Tools
+
 - The tools are now in the pycozmo.tools package and are installed as commands without the .py extension, e.g.
     "pycozmo_resources download" instead of "pycozmo_resources.py download". pycozmo_anim is now installed too.
-- The last ObjectConnect argument is now object_id, the connection slot 0-3. It was a connect flag before.
 - pycozmo_dump and pycozmo_replay now support --help instead of treating it as a file or interface name.
 - The protocol generator is now run with "python -m pycozmo.tools.protocol_generator" from any directory.
-- Fixed the robot dropping the connection, e.g. while playing animations. Lost packets were not resent while the robot
-    kept sending frames, and pings were held back while the send window was full.
+- pycozmo_resources.py no longer disables TLS certificate verification for downloads.
+
+### Other
+
+- Renamed the pycozmo.object module to pycozmo.objects, so that it doesn't shadow the built-in object.
+- Removed unused code: Client._latest_image, Connection.send_last, AnimationController.num_frames_played,
+    SoundBankReader._read_uint8(), Pose._create_from_clad() and Pose._create_default().
+- Pillow 9.1 or newer is now required.
+- Fixed all mypy findings and made mypy checks required in CI. Modernized type hints for Python 3.11+.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
