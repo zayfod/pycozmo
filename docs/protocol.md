@@ -64,6 +64,8 @@ When a batch of packets is split across several UDP frames, `seq` must be the se
 that frame, not of the first packet of the next frame. Audio batches always need splitting, because two 744-byte
 `OutputAudio` packets cannot fit in one frame.
 
+The `OutputAudio` sample encoding is described in [audio encoding and playback](audio.md).
+
 The UDP protocol ends at the ESP8266. See [controller communication](controller_communication.md) for the links
 between the ESP8266, RTIP and body controllers.
 

@@ -16,6 +16,7 @@ PyCozmo
    external/hardware_versions.md
    external/esp8266.md
    external/controller_communication.md
+   external/audio.md
 
 .. toctree::
    :maxdepth: 2
