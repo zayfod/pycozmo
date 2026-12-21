@@ -537,6 +537,10 @@ PROTOCOL = Protocol(
             UInt32Argument("object_id"),
             EnumArgument("axis", UP_AXIS, data_type=UInt8Argument(), default=7),
         ]),
+        Command(0xd8, "MotorAutoEnabled", group="motors", arguments=[
+            EnumArgument("motor_id", MOTOR_ID, data_type=UInt8Argument()),
+            BoolArgument("enabled"),
+        ]),
         Command(0xdb, "ButtonPressed", group="system", arguments=[
             BoolArgument("pressed"),
         ]),

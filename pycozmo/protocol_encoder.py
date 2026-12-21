@@ -5579,6 +5579,74 @@ class ObjectUpAxisChanged(Packet):
             axis=axis)
 
 
+class MotorAutoEnabled(Packet):
+
+    __slots__ = (
+        "_motor_id",  # MotorID
+        "_enabled",  # bool
+    )
+
+    def __init__(self,
+                 motor_id=0,
+                 enabled=False):
+        super().__init__(PacketType.COMMAND, packet_id=0xd8)
+        self.motor_id = MotorID(motor_id)
+        self.enabled = enabled
+
+    @property
+    def motor_id(self) -> MotorID:
+        return self._motor_id
+
+    @motor_id.setter
+    def motor_id(self, value: MotorID) -> None:
+        self._motor_id = value
+        validate_integer("motor_id", value.value, 0, 255)
+
+    @property
+    def enabled(self):
+        return self._enabled
+
+    @enabled.setter
+    def enabled(self, value):
+        self._enabled = validate_bool("enabled", value)
+
+    def __len__(self):
+        return \
+            1 + \
+            1
+
+    def __repr__(self):
+        return "{type}(" \
+               "motor_id={motor_id}, " \
+               "enabled={enabled})".format(
+                type=type(self).__name__,
+                motor_id=self._motor_id,
+                enabled=self._enabled)
+
+    def to_bytes(self):
+        writer = BinaryWriter()
+        self.to_writer(writer)
+        return writer.dumps()
+
+    def to_writer(self, writer):
+        writer.write(self._motor_id.value, "B")
+        writer.write(int(self._enabled), "b")
+
+    @classmethod
+    def from_bytes(cls, buffer):
+        reader = BinaryReader(buffer)
+        obj = cls.from_reader(reader)
+        return obj
+
+    @classmethod
+    def from_reader(cls, reader):
+        motor_id = reader.read("B")
+        enabled = bool(reader.read("b"))
+        return cls(
+            motor_id=motor_id,
+            enabled=enabled)
+
+
 class ButtonPressed(Packet):
 
     __slots__ = (
@@ -7139,6 +7207,7 @@ PACKETS_BY_ID = {
     0xd0: ObjectConnectionState,  # 208
     0xd1: MotorCalibration,  # 209
     0xd7: ObjectUpAxisChanged,  # 215
+    0xd8: MotorAutoEnabled,  # 216
     0xdb: ButtonPressed,  # 219
     0xdd: FallingStarted,  # 221
     0xde: FallingStopped,  # 222
@@ -7220,6 +7289,7 @@ PACKETS_BY_GROUP = {
         0xc4,  # AcknowledgeAction
         0xc6,  # PathFollowingEvent
         0xd1,  # MotorCalibration
+        0xd8,  # MotorAutoEnabled
     },
     "nv": {
         0x81,  # NvStorageOp
