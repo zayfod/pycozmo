@@ -20,7 +20,7 @@ Pull Requests
 - To run the linters and tests locally, install the development dependencies (requires pip 25.1 or newer) and run:
     ```
     pip install -e . --group dev
-    flake8
+    ruff check
     mypy
     pytest
     ```
