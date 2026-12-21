@@ -693,18 +693,6 @@ class Pose:
         self._origin_id = origin_id
         self._is_accurate = is_accurate
 
-    @classmethod
-    def _create_from_clad(cls, pose):
-        return cls(pose.x, pose.y, pose.z,
-                   q0=pose.q0, q1=pose.q1, q2=pose.q2, q3=pose.q3,
-                   origin_id=pose.originID)
-
-    @classmethod
-    def _create_default(cls):
-        return cls(0.0, 0.0, 0.0,
-                   q0=1.0, q1=0.0, q2=0.0, q3=0.0,
-                   origin_id=-1)
-
     def __repr__(self):
         return "<%s %s %s origin_id=%d>" % (self.__class__.__name__, self.position, self.rotation, self.origin_id)
 

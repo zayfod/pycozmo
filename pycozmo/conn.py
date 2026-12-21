@@ -382,7 +382,6 @@ class Connection(Thread, event.Dispatcher):
         self.recv_thread = ReceiveThread(
             self.sock, self.send_thread, None if server else self.robot_addr, self._on_packet)
         self.stop_flag = False
-        self.send_last = 0.0
         self.ping_last = 0.0
         self.stats_last = 0.0
         self.ping_counter = 0
@@ -451,7 +450,6 @@ class Connection(Thread, event.Dispatcher):
             pass
 
     def send(self, pkt: Packet) -> None:
-        self.send_last = time.perf_counter()
         self.send_thread.send(pkt)
         if not self.packet_type_filter.filter(pkt.type.value) and not self.packet_id_filter.filter(pkt.id):
             logger_protocol.debug("Sent %s", pkt)

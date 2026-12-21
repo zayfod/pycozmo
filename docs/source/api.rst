@@ -29,7 +29,7 @@ pycozmo package
     pycozmo.image_encoder
     pycozmo.lights
     pycozmo.logger
-    pycozmo.object
+    pycozmo.objects
     pycozmo.procedural_face
     pycozmo.protocol_ast
     pycozmo.protocol_base

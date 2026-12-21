@@ -35,6 +35,9 @@ Unreleased
 - Fixed the end of animations cutting short motions that start at the last keyframe.
 - Added WWise IMA ADPCM decoding of WEM files, a first step towards animation sounds.
 - Added WWise Vorbis decoding of WEM files. soundfile is a new dependency.
+- Removed unused code: Client._latest_image, Connection.send_last, AnimationController.num_frames_played,
+    SoundBankReader._read_uint8(), Pose._create_from_clad() and Pose._create_default().
+- Renamed the pycozmo.object module to pycozmo.objects, so that it doesn't shadow the built-in object.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------

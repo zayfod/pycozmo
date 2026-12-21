@@ -93,7 +93,6 @@ class AnimationController:
         self.thread: Thread | None = None
         self.stop_flag = False
         self.queue = AnimationQueue()
-        self.num_frames_played = -1
         self.playing_audio = False
         self.playing_animation = False
         # Whether an image, displayed with display_image(), is shown. Procedural face is paused while it is.

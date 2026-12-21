@@ -19,7 +19,7 @@ from . import protocol_encoder
 from . import protocol_utils
 from . import event
 from . import camera
-from . import object
+from . import objects
 from . import util
 from . import robot
 from . import exception
@@ -95,7 +95,7 @@ class Client(event.Dispatcher):
         # Camera state
         self.last_image_timestamp: int | None = None
         # Object state
-        self.available_objects: dict[int, object.Object] = dict()
+        self.available_objects: dict[int, objects.Object] = dict()
         self.connected_objects: dict[int, dict[str, Any]] = dict()
         # Filters
         self.packet_type_filter = filter.Filter()
@@ -288,7 +288,6 @@ class Client(event.Dispatcher):
             size = camera.RESOLUTIONS[self._partial_image_resolution]
             image = image.resize(size)
 
-        self._latest_image = image
         self.last_image_timestamp = self._partial_image_timestamp
         self.dispatch(event.EvtNewRawCameraImage, self, image)
 
@@ -363,7 +362,7 @@ class Client(event.Dispatcher):
         del cli
         factory_id = pkt.factory_id
         object_type = protocol_encoder.ObjectType(pkt.object_type)
-        obj = object.Object(factory_id=factory_id, object_type=object_type)
+        obj = objects.Object(factory_id=factory_id, object_type=object_type)
         if factory_id not in self.available_objects:
             self.available_objects[factory_id] = obj
             logger.debug("Object of type %s with S/N 0x%08x available.", str(obj.object_type), obj.factory_id)

@@ -12,7 +12,7 @@ __all__ = [
 ]
 
 
-class Object(object):
+class Object:
     """ Object representation. """
 
     def __init__(self, factory_id: int, object_type: protocol_encoder.ObjectType) -> None:

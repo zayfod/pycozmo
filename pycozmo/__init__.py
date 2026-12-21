@@ -25,7 +25,7 @@ from . import protocol_encoder
 from . import protocol_utils
 from . import lights
 from . import camera
-from . import object
+from . import objects
 from . import filter
 from . import anim
 from . import anim_encoder
