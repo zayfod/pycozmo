@@ -172,10 +172,11 @@ class AnimationController:
 
     def _run_frame(self) -> None:
         """ Send the audio, image, and animation packets for a single frame. """
-        audio_pkt, image_pkt, pkts = self.queue.get()
-
         if not self.animations_enabled:
+            # Keep queued frames until animations are enabled.
             return
+
+        audio_pkt, image_pkt, pkts = self.queue.get()
 
         audio_out: protocol_encoder.Packet
         if audio_pkt:

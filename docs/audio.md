@@ -29,6 +29,8 @@ audio is resampled to 22,320 Hz with a windowed sinc filter before it is split i
 
 ## Playback
 
+Audio is sent only while animations are enabled. While they are disabled, queued audio is kept.
+
 `EvtAudioCompleted` means that the local audio queue has drained, not that the robot has finished playing. The robot
 buffers several frames before it starts playing, so some latency is expected.
 

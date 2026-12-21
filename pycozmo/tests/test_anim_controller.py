@@ -93,6 +93,18 @@ class TestAnimationControllerImages(unittest.TestCase):
         self.controller._run_frame()
         self.assertEqual(self.cli.conn.sent, [])
 
+    def test_animations_disabled_keeps_queue(self) -> None:
+        self.controller.enable_animations(False)
+        audio = protocol_encoder.OutputAudio(samples=bytes(744))
+        image = protocol_encoder.DisplayImage(image=b"image")
+        action = protocol_encoder.SetRobotVolume(level=1234)
+        self.controller.play_anim_frame(audio, image, [action])
+        self.controller._run_frame()
+        self.assertEqual(self.cli.conn.sent, [])
+        self.controller.enable_animations(True)
+        self.controller._run_frame()
+        self.assertEqual(self.cli.conn.sent, [audio, image, action])
+
 
 class TestClientDisplayImage(unittest.TestCase):
 
