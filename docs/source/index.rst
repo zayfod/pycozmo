@@ -18,7 +18,7 @@ PyCozmo
    external/controller_communication.md
    external/audio.md
    external/animations.md
-   external/cube_radio.md
+   external/object_radio.md
 
 .. toctree::
    :maxdepth: 2

@@ -58,7 +58,7 @@ Cubes are communicated with over a proprietary Nordic radio protocol (not Blueto
 Some charging platforms (aka "pads") can be communicated with in the same way. They contain 3 RGB LEDs that can be
 controlled, similar to cube LEDs.
 
-See [Cube Radio](cube_radio.md) for details.
+See [Object Radio](object_radio.md) for details.
 
 The following sections provide more details on the use of each function.
 
@@ -362,8 +362,8 @@ data set to all-zeros. The robot confirms firmware update completion by sending 
 repeats the last chunk ID and has a `status` field set to 10.
 
 
-Cube Radio
-----------
+Object Radio
+------------
 
 "Objects", that can be connected to over radio announce their availability with an `ObjectAvailable` message
 periodically. The `ObjectAvailable` message contains the object type (e.g. light cube 1, 2, 3 or charging pad) and
