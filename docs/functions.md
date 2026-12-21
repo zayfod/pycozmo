@@ -410,5 +410,6 @@ Animations are controlled with the `StartAnimation`, `EndAnimation`, and `AbortA
 
 Keyframes are transferred with the `AnimHead`, `AnimLift`, `AnimBody`, `AnimBackpackLights`, `RecordHeading`,
 `TurnToRecordedHeading`, and `OutputAudio` messages.
+See [animation execution](animations.md) for how the robot executes them.
    
 See `examples/anim.py` for example usage.

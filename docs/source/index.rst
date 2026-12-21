@@ -17,6 +17,7 @@ PyCozmo
    external/esp8266.md
    external/controller_communication.md
    external/audio.md
+   external/animations.md
 
 .. toctree::
    :maxdepth: 2
