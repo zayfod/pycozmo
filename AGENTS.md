@@ -17,7 +17,8 @@ mypy
 pytest
 ```
 
-All three must pass. CI runs them on Linux, Windows and macOS with Python 3.11 to 3.15.
+All three must pass. CI runs them with Python 3.11 to 3.15 on Linux, and a subset of these versions on Windows
+and macOS.
 
 - Lines are at most 120 characters.
 - Type hints use Python 3.11+ syntax (`list[int]`, `X | None`).
