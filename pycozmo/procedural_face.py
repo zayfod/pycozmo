@@ -137,7 +137,12 @@ class ProceduralLid(ProceduralBase):
         y3 = self.height - 1 + lid_height - bend_height
         x4 = self.width + self.scale_factor_lid_bend
         y4 = self.height - 1 + lid_height + bend_height
-        draw.chord(((x3, y3), (x4, y4)), 0, 180, fill=1)
+        if bend_height >= 0:
+            # Lid edge bulges down into the eye.
+            draw.chord(((x3, y3), (x4, y4)), 0, 180, fill=1)
+        else:
+            # Negative bend: lid edge curves up, so cut the upper half-ellipse out of the lid.
+            draw.chord(((x3, y4), (x4, y3)), 180, 360, fill=0)
 
         # Rotate
         lid = lid.rotate(self.angle + self.angle_offset, resample=RESAMPLE, expand=0)
@@ -275,40 +280,47 @@ class ProceduralEye(ProceduralBase):
     def upper_outer_radius_y(self, value: float) -> None:
         self.params[self.offset + 12] = value
 
+    @staticmethod
+    def _draw_rect(draw: ImageDraw.ImageDraw, x3: float, y3: float, x4: float, y4: float) -> None:
+        # Large corner radii make the corners overlap and invert the box of the rectangle between them, which
+        # Pillow rejects. There is nothing to fill between the corners then.
+        if x4 >= x3 and y4 >= y3:
+            draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+
     def _render_inner_rect(self, draw: ImageDraw.ImageDraw, y1: float, x2: float, y2: float) -> None:
         x3 = x2 - int(self.corner_radius * max(self.upper_inner_radius_x, self.lower_inner_radius_x))
         y3 = y1 + int(self.corner_radius * self.upper_inner_radius_y)
         x4 = x2
         y4 = y2 - int(self.corner_radius * self.lower_inner_radius_y)
-        draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+        self._draw_rect(draw, x3, y3, x4, y4)
 
     def _render_upper_rect(self, draw: ImageDraw.ImageDraw, x1: float, y1: float, x2: float) -> None:
         x3 = x1 + int(self.corner_radius * self.upper_outer_radius_x)
         y3 = y1
         x4 = x2 - int(self.corner_radius * self.upper_inner_radius_x)
         y4 = y1 + int(self.corner_radius * max(self.upper_outer_radius_y, self.upper_inner_radius_y))
-        draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+        self._draw_rect(draw, x3, y3, x4, y4)
 
     def _render_outer_rect(self, draw: ImageDraw.ImageDraw, x1: float, y1: float, y2: float) -> None:
         x3 = x1
         y3 = y1 + int(self.corner_radius * self.upper_outer_radius_y)
         x4 = x1 + int(self.corner_radius * max(self.upper_outer_radius_x, self.lower_outer_radius_x))
         y4 = y2 - int(self.corner_radius * self.lower_outer_radius_y)
-        draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+        self._draw_rect(draw, x3, y3, x4, y4)
 
     def _render_lower_rect(self, draw: ImageDraw.ImageDraw, x1: float, x2: float, y2: float) -> None:
         x3 = x1 + int(self.corner_radius * self.lower_outer_radius_x)
         y3 = y2 - int(self.corner_radius * max(self.lower_outer_radius_y, self.lower_inner_radius_y))
         x4 = x2 - int(self.corner_radius * self.lower_inner_radius_x)
         y4 = y2
-        draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+        self._draw_rect(draw, x3, y3, x4, y4)
 
     def _render_center_rect(self, draw: ImageDraw.ImageDraw, x1: float, y1: float, x2: float, y2: float) -> None:
         x3 = x1 + int(self.corner_radius * max(self.upper_outer_radius_x, self.lower_outer_radius_x)) - 2
         y3 = y1 + int(self.corner_radius * max(self.upper_outer_radius_y, self.upper_inner_radius_y)) - 1
         x4 = x2 - int(self.corner_radius * max(self.upper_inner_radius_x, self.lower_inner_radius_x)) + 2
         y4 = y2 - int(self.corner_radius * max(self.lower_outer_radius_y, self.lower_inner_radius_y)) + 1
-        draw.rectangle(((x3, y3), (x4, y4)), fill=1)
+        self._draw_rect(draw, x3, y3, x4, y4)
 
     def _render_lower_inner_pie(self, draw: ImageDraw.ImageDraw, x2: float, y2: float) -> None:
         x3 = x2 - 2 * int(self.corner_radius * self.lower_inner_radius_x)
