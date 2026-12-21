@@ -7,6 +7,7 @@ Cozmo resource manager.
 
 import sys
 import os
+import hashlib
 import urllib.request
 import zipfile
 import argparse
@@ -19,10 +20,15 @@ import pycozmo
 OBB_URL = "https://media.githubusercontent.com/media/cristobalraya/cozmo-archive/" \
           "master/applications/com.anki.cozmo_3.4.0-1204_plus_OBB.zip"
 
+# WWise Vorbis codebooks from ww2ogg, pinned to a commit and checked by hash.
+CODEBOOKS_URL = "https://raw.githubusercontent.com/hcs64/ww2ogg/f06705cb6f5af57e85759ceec10f8cf48457b17f/" \
+                "packed_codebooks_aoTuV_603.bin"
+CODEBOOKS_SHA256 = "00a93eab267d281401b1efd54e888a2e183299b9e6c446c48d09f701a89d9d27"
 
-def download(fspec: pathlib.Path) -> bool:
+
+def download(fspec: pathlib.Path, url: str = OBB_URL) -> bool:
     try:
-        with urllib.request.urlopen(OBB_URL) as response, open(fspec, "wb") as f:
+        with urllib.request.urlopen(url) as response, open(fspec, "wb") as f:
             while True:
                 data = response.read(8192)
                 if not data:
@@ -47,9 +53,29 @@ def extract(fspec: pathlib.Path, dspec: pathlib.Path) -> bool:
         return False
 
 
+def download_codebooks(fspec: pathlib.Path) -> bool:
+    """ Download the WWise Vorbis codebooks and check their hash. """
+    os.makedirs(fspec.parent, exist_ok=True)
+    tmp_fspec = fspec.with_suffix(".tmp")
+    if not download(tmp_fspec, CODEBOOKS_URL):
+        return False
+    with open(tmp_fspec, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    if digest != CODEBOOKS_SHA256:
+        os.remove(tmp_fspec)
+        return False
+    os.replace(tmp_fspec, fspec)
+    return True
+
+
 def do_status() -> None:
     """ Check whether resources are available. """
     asset_dir = pycozmo.util.get_cozmo_asset_dir()
+    codebooks = pycozmo.util.get_wwise_codebooks_path()
+    if os.path.exists(codebooks):
+        print(f"WWise Vorbis codebooks found in {codebooks}")
+    else:
+        print(f"WWise Vorbis codebooks NOT found in {codebooks}. Most animation sounds will not play.")
     if os.path.exists(asset_dir / "resources.txt"):
         print(f"Resources found in {asset_dir}")
     else:
@@ -58,15 +84,32 @@ def do_status() -> None:
 
 
 def do_download() -> None:
-    """ Download and extract resources. """
+    """ Download and extract resources and the WWise Vorbis codebooks. """
 
     asset_dir = pycozmo.util.get_cozmo_asset_dir()
-    resource_file = asset_dir / "obb.zip"
+    codebooks = pycozmo.util.get_wwise_codebooks_path()
+    resources_available = os.path.exists(asset_dir / "resources.txt")
+    codebooks_available = os.path.exists(codebooks)
 
-    # Check whether resources have already been downloaded.
-    if os.path.exists(asset_dir / "resources.txt"):
+    if resources_available and codebooks_available:
         print(f"Resources already available in {asset_dir}")
         sys.exit(1)
+
+    if not resources_available:
+        download_resources(asset_dir)
+
+    if not codebooks_available:
+        print("Downloading WWise Vorbis codebooks...")
+        if not download_codebooks(codebooks):
+            print("ERROR: Codebook download failed.")
+            sys.exit(6)
+        print(f"WWise Vorbis codebooks downloaded successfully in {codebooks}")
+
+
+def download_resources(asset_dir: pathlib.Path) -> None:
+    """ Download and extract Cozmo resources. """
+
+    resource_file = asset_dir / "obb.zip"
 
     # Create directory structure.
     try:

@@ -857,6 +857,12 @@ def get_cozmo_asset_dir() -> pathlib.Path:
     return path
 
 
+def get_wwise_codebooks_path() -> pathlib.Path:
+    """ Get the path of the WWise Vorbis codebook library. """
+    path = get_cozmo_asset_dir() / "wwise" / "packed_codebooks_aoTuV_603.bin"
+    return path
+
+
 def check_assets() -> None:
     """ Check whether Cozmo assets are available. """
     asset_dir = get_cozmo_asset_dir()
