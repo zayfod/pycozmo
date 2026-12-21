@@ -164,12 +164,21 @@ Advanced:
 PyCozmo In The Wild
 -------------------
 
-- [Expressive Eyes](https://git.brl.ac.uk/ca2-chambers/expressive-eyes) - rendering various facial expressions using
+- [Expressive Eyes](https://github.com/CatherineChambers/Expressive-Eyes) - rendering various facial expressions using
     PyCozmo's procedural_face module
 - an [application](https://github.com/paulbaumgarten/paulbaumgarten/blob/6d9025ec715e0b5f133ce9b7e39e74a5389c5334/myp/cozmo/assets/02-camera.py)
     that recognizes [ArUco markers](https://docs.opencv.org/master/d5/dae/tutorial_aruco_detection.html), using OpenCV
 - a [ROS2 driver](https://github.com/solosito/cozmo_ros2_ws/)
 - another [ROS2 driver](https://github.com/brean/cozmo_ros)
+- [sim-to-real reinforcement learning](https://github.com/kapoorkrish/cozmo-rl), with policies trained in simulation
+    and run on Cozmo
+- [SmartCozmo](https://github.com/sun4git/SmartCozmo) - an LLM brain with voice chat
+- [cozmo-oss](https://github.com/qaemu/cozmo-oss) - a GPT voice assistant on a Raspberry Pi
+- [cozmo-direct-control](https://github.com/3D-aslan/cozmo-direct-control) - direct control with LLM voice chat
+- [cozmo-companion](https://github.com/vicorio27/cozmo-companion) - controls Cozmo without the official app
+- a Cozmo [controller](https://github.com/feagi/embodiment-controllers) for the FEAGI framework
+- [sobotify](https://github.com/hhuebert/sobotify) - a framework for turning robots into social robots, with Cozmo
+    support
 
 
 Connecting to Cozmo over Wi-Fi
