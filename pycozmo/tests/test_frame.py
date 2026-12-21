@@ -1,6 +1,7 @@
 
 import unittest
 
+from pycozmo import protocol_encoder
 from pycozmo.frame import Frame
 
 
@@ -17,7 +18,19 @@ class TestFrame(unittest.TestCase):
         self.assertEqual(f.first_seq, 2716)
         self.assertEqual(f.seq, 2719)
         self.assertEqual(f.ack, 142)
-        self.assertEqual(len(f.pkts), 4)
+        self.assertEqual([type(pkt) for pkt in f.pkts], [
+            protocol_encoder.OutputSilence,
+            protocol_encoder.DisplayImage,
+            protocol_encoder.LightStateCenter,
+            protocol_encoder.LightStateSide,
+        ])
+        image = f.pkts[1]
+        assert isinstance(image, protocol_encoder.DisplayImage)
+        self.assertEqual(bytes(image.image),
+                         b'\x15\xb0\xaa\x9c\xac\xb2@\xa8\xba^\xac\xb2@\x02\xb4\xa2\xa0\xb0\xaa@\xac\xb2`\xb0\xaa\x1b')
+        lights = f.pkts[2]
+        assert isinstance(lights, protocol_encoder.LightStateCenter)
+        self.assertEqual([state.on_color for state in lights.states], [0x801f] * 3)
 
     def test_encode_decode(self):
         expected = \
@@ -35,4 +48,7 @@ class TestFrame(unittest.TestCase):
         f = Frame.from_bytes(
             b'COZ\x03RE\x01\t\x00\x00\x00\x00\x13\x00\x0b\x11\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00'
             b'\x00\x00\x00\x00\x00\x00\x00\x05\x0f\x00\xf1y\x8bJO$\x00\x00\x00\x06\x00\x00\x00\xff\x00')
-        assert len(f.pkts) == 1
+        self.assertEqual(len(f.pkts), 1)
+        ping = f.pkts[0]
+        assert isinstance(ping, protocol_encoder.Ping)
+        self.assertEqual(ping.counter, 1)
