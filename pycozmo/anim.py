@@ -70,7 +70,14 @@ class PreprocessedClip(object):
                 pkt = protocol_encoder.RecordHeading()
                 keyframes[keyframe.trigger_time_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimTurnToRecordedHeading):
-                pkt = protocol_encoder.TurnToRecordedHeading()
+                pkt = protocol_encoder.TurnToRecordedHeading(
+                    offset_deg=keyframe.offset_deg,
+                    speed_deg_per_sec=keyframe.speed_deg_per_sec,
+                    accel_deg_per_sec_2=keyframe.accel_deg_per_sec_2,
+                    decel_deg_per_sec_2=keyframe.decel_deg_per_sec_2,
+                    tolerance_deg=keyframe.tolerance_deg,
+                    num_half_revs=keyframe.num_half_revs,
+                    use_shortest_dir=keyframe.use_shortest_dir)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimBodyMotion):
                 # Speed is in mm/s, or in deg/s when turning in place.
