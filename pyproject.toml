@@ -52,6 +52,7 @@ pycozmo_replay = "pycozmo.tools.replay:main"
 pycozmo_anim = "pycozmo.tools.anim:main"
 pycozmo_update = "pycozmo.tools.update:main"
 pycozmo_resources = "pycozmo.tools.resources:main"
+pycozmo_render = "pycozmo.tools.render:main"
 
 [dependency-groups]
 test = ["pytest"]

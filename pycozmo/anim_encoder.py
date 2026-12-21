@@ -882,6 +882,10 @@ class AnimProceduralFace(AnimKeyframe):
         self.right_eye = list(right_eye)  # [float]
         assert len(self.right_eye) == 19
 
+    def face_params(self) -> list[float]:
+        """ Face parameters in the order that procedural_face.ProceduralFace expects. """
+        return [self.center_x, self.center_y, self.scale_x, self.scale_y, self.angle] + self.left_eye + self.right_eye
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
