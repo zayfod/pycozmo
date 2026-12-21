@@ -113,7 +113,7 @@ ID                 Min     Max      Name
 0x11	     	    21	    21		LightStateSide                
 0x25	     	     0	     0		Enable                        
 0x32	     	    16	    16		DriveWheels                   
-0x33	     	    10	    10		TurnInPlaceAtSpeed                   
+0x33	     	    10	    10		DriveArc                   
 0x34	     	     4	     4		DriveLift                     
 0x35	     	     4	     4		DriveHead                     
 0x36	     	    17	    17		SetLiftHeight                 

@@ -21,6 +21,10 @@ Unreleased
     made the duration parameter ineffective (thanks to Aitor Miguel Blanco / gimait)
 - Renamed BodyColor.DEV to BodyColor.WHITE_v17. Body color 5 is used by Cozmo HW v1.7.
 - Fixed Client.last_image_timestamp always being 0 (thanks to Antoine Debor / ADebor)
+- Added Client.drive_straight(), drive_arc(), turn_in_place(), turn_in_place_at_speed() and Client.robot_on_charger
+    and robot_charging (thanks to Reakain / reakain)
+- Renamed TurnInPlaceAtSpeed to DriveArc with speed, accel and radius_mm fields, and AnimBody.unknown to radius_mm.
+- Fixed animation body motion turning in place and along arcs.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------

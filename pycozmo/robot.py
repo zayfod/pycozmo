@@ -21,6 +21,9 @@ __all__ = [
     "MAX_LIFT_ANGLE",
     "MAX_WHEEL_SPEED",
     "TRACK_WIDTH",
+    "MAX_TURN_SPEED",
+    "RADIUS_STRAIGHT",
+    "RADIUS_TURN_IN_PLACE",
     "FRAME_RATE",
 
     "RobotStatusFlag",
@@ -55,6 +58,15 @@ MAX_WHEEL_SPEED = util.Speed(mmps=200.0)
 
 #: Track width.
 TRACK_WIDTH = util.Distance(mm=45.0)
+
+#: Maximum turn in place speed (per second). The robot limits higher speeds to it.
+MAX_TURN_SPEED = util.Angle(degrees=300.0)
+
+#: Turning radius for driving straight with DriveArc and AnimBody.
+RADIUS_STRAIGHT = 32767
+
+#: Turning radius for turning in place with DriveArc and AnimBody.
+RADIUS_TURN_IN_PLACE = 0
 
 #: Number of frames per second for animations.
 FRAME_RATE = 30

@@ -290,10 +290,10 @@ PROTOCOL = Protocol(
             FloatArgument("lwheel_accel_mmps2"),
             FloatArgument("rwheel_accel_mmps2"),
         ]),
-        Command(0x33, "TurnInPlaceAtSpeed", group="motors", arguments=[
-            FloatArgument("wheel_speed_mmps"),
-            FloatArgument("wheel_accel_mmps2"),
-            Int16Argument("direction"),
+        Command(0x33, "DriveArc", group="motors", arguments=[
+            FloatArgument("speed"),
+            FloatArgument("accel"),
+            Int16Argument("radius_mm"),
         ]),
         Command(0x34, "MoveLift", group="motors", arguments=[
             FloatArgument("speed_rad_per_sec"),
@@ -434,7 +434,7 @@ PROTOCOL = Protocol(
         ]),
         Command(0x99, "AnimBody", group="anim", arguments=[
             Int16Argument("speed"),
-            Int16Argument("unknown"),
+            Int16Argument("radius_mm"),
         ]),
         Command(0x9a, "EndAnimation", group="anim"),
         Command(0x9b, "StartAnimation", group="anim", arguments=[
