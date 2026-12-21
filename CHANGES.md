@@ -1,8 +1,8 @@
 Revision History
 ================
 
-Unreleased
-----------
+v0.10.0 (Dec 21, 2026)
+----------------------
 - Fixed procedural face rendering failing for lids with negative bend and for eyes with large corner radii, e.g. in
     the stock animations anim_bored_01 and anim_bored_02.
 - Fixed gap in procedural face eyes with large inner corner radii.
