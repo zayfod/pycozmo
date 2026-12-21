@@ -32,6 +32,7 @@ Unreleased
 - Fixed animation head and lift moves longer than 255 ms. AnimHead and AnimLift have a 16-bit duration and no
     variability field.
 - Fixed animation TurnToRecordedHeading keyframes being sent without their offset and motion parameters.
+- Fixed the end of animations cutting short motions that start at the last keyframe.
 
 v0.9.0 (Nov 15, 2026)
 ---------------------
