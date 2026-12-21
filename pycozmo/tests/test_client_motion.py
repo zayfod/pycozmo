@@ -1,0 +1,93 @@
+
+import unittest
+from unittest import mock
+
+import pycozmo
+from pycozmo import anim, anim_encoder, event, protocol_encoder, robot
+
+
+class FakeConnection:
+    """ Records sent packets instead of sending them to a robot. """
+
+    def __init__(self) -> None:
+        self.sent: list[protocol_encoder.Packet] = []
+
+    def send(self, pkt: protocol_encoder.Packet) -> None:
+        self.sent.append(pkt)
+
+
+class TestClientMotion(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.cli = pycozmo.Client()
+        self.conn = FakeConnection()
+        self.cli.conn = self.conn  # type: ignore[assignment]
+
+    def test_turn_in_place_at_speed(self) -> None:
+        self.cli.turn_in_place_at_speed(-1.5)
+        pkt = self.conn.sent[0]
+        assert isinstance(pkt, protocol_encoder.DriveArc)
+        self.assertEqual(pkt.radius_mm, robot.RADIUS_TURN_IN_PLACE)
+        self.assertAlmostEqual(pkt.speed, -1.5)
+
+    def test_drive_arc(self) -> None:
+        self.cli.drive_arc(50.0, -100)
+        pkt = self.conn.sent[0]
+        assert isinstance(pkt, protocol_encoder.DriveArc)
+        self.assertEqual(pkt.radius_mm, -100)
+        with self.assertRaises(ValueError):
+            self.cli.drive_arc(50.0, robot.RADIUS_TURN_IN_PLACE)
+
+    def test_turn_in_place_default_speed_within_limit(self) -> None:
+        self.cli.turn_in_place(1.0)
+        pkt = self.conn.sent[0]
+        assert isinstance(pkt, protocol_encoder.TurnInPlace)
+        self.assertLessEqual(pkt.speed_rad_per_sec, robot.MAX_TURN_SPEED.radians)
+        self.assertAlmostEqual(pkt.angle_rad, 1.0)
+
+    def test_drive_straight(self) -> None:
+        with mock.patch("time.sleep") as sleep:
+            self.cli.drive_straight(-100.0, 50.0)
+        sleep.assert_called_once_with(2.0)
+        pkt = self.conn.sent[0]
+        assert isinstance(pkt, protocol_encoder.DriveWheels)
+        self.assertAlmostEqual(pkt.lwheel_speed_mmps, -50.0)
+        self.assertAlmostEqual(pkt.rwheel_speed_mmps, -50.0)
+        self.assertIsInstance(self.conn.sent[1], protocol_encoder.StopAllMotors)
+        for speed in (0.0, -50.0):
+            with self.assertRaises(ValueError):
+                self.cli.drive_straight(100.0, speed)
+
+    def test_charger_state(self) -> None:
+        self.cli.add_handler(event.EvtRobotOnChargerChange, self.cli._on_robot_on_charger)
+        self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
+        status = robot.RobotStatusFlag.IS_ON_CHARGER | robot.RobotStatusFlag.IS_CHARGING
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
+        self.assertTrue(self.cli.robot_on_charger)
+        self.assertTrue(self.cli.robot_charging)
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
+        self.assertFalse(self.cli.robot_on_charger)
+        self.assertFalse(self.cli.robot_charging)
+
+
+class TestAnimBodyMotion(unittest.TestCase):
+
+    def _body_pkt(self, radius_mm: float | str, speed: int) -> protocol_encoder.AnimBody:
+        kf = anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=100, radius_mm=radius_mm, speed=speed)
+        ppclip = anim.PreprocessedClip.from_anim_clip(anim_encoder.AnimClip("test", [kf]))
+        pkt = ppclip.keyframes[0][0]
+        assert isinstance(pkt, protocol_encoder.AnimBody)
+        return pkt
+
+    def test_turn_in_place(self) -> None:
+        pkt = self._body_pkt("TURN_IN_PLACE", -90)
+        self.assertEqual(pkt.radius_mm, robot.RADIUS_TURN_IN_PLACE)
+        self.assertEqual(pkt.speed, -90)
+
+    def test_straight(self) -> None:
+        self.assertEqual(self._body_pkt("STRAIGHT", 50).radius_mm, robot.RADIUS_STRAIGHT)
+
+    def test_arc(self) -> None:
+        self.assertEqual(self._body_pkt(150.0, 50).radius_mm, 150)
+        self.assertEqual(self._body_pkt(0.4, 50).radius_mm, 1)
+        self.assertEqual(self._body_pkt(1e6, 50).radius_mm, 32766)

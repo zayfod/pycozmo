@@ -7,6 +7,7 @@ Cozmo protocol client and high-level API.
 from threading import Event
 from typing import Any
 import json
+import math
 import time
 import io
 
@@ -83,6 +84,8 @@ class Client(event.Dispatcher):
         self.robot_orientation = robot.RobotOrientation.ON_THREADS
         self.robot_picked_up = False
         self.robot_moving = False
+        self.robot_on_charger = False
+        self.robot_charging = False
         # Animation state
         self.num_anim_bytes_played = 0
         self.num_audio_frames_played = 0
@@ -120,6 +123,8 @@ class Client(event.Dispatcher):
         self.add_handler(protocol_encoder.NvStorageOpResult, self._on_nv_storage_op_result)
         self.add_handler(event.EvtRobotPickedUpChange, self._on_robot_picked_up)
         self.add_handler(event.EvtRobotWheelsMovingChange, self._on_robot_moving)
+        self.add_handler(event.EvtRobotOnChargerChange, self._on_robot_on_charger)
+        self.add_handler(event.EvtRobotChargingChange, self._on_robot_charging)
         self.conn.start()
 
     def stop(self) -> None:
@@ -338,6 +343,14 @@ class Client(event.Dispatcher):
     def _on_robot_moving(self, cli: Any, state: bool) -> None:
         self.robot_moving = state
 
+    def _on_robot_on_charger(self, cli: Any, state: bool) -> None:
+        del cli
+        self.robot_on_charger = state
+
+    def _on_robot_charging(self, cli: Any, state: bool) -> None:
+        del cli
+        self.robot_charging = state
+
     def _on_animation_state(self, cli: Any, pkt: protocol_encoder.AnimationState) -> None:
         del cli
         self.num_anim_bytes_played = pkt.num_anim_bytes_played
@@ -425,6 +438,52 @@ class Client(event.Dispatcher):
         if duration is not None:
             time.sleep(duration)
             self.stop_all_motors()
+
+    def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
+        """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """
+        if speed_mmps <= 0.0:
+            raise ValueError("Speed must be positive.")
+        speed = speed_mmps if distance_mm >= 0.0 else -speed_mmps
+        self.drive_wheels(speed, speed, duration=abs(distance_mm) / speed_mmps)
+
+    def drive_arc(self, speed_mmps: float, radius_mm: int, accel_mmps2: float = 0.0,
+                  duration: float | None = None) -> None:
+        """
+        Drive along an arc with the given turning radius (positive to turn left, negative to turn right).
+        Use robot.RADIUS_STRAIGHT to drive straight. If duration is given, stop after it.
+        """
+        if radius_mm == robot.RADIUS_TURN_IN_PLACE:
+            raise ValueError("Use turn_in_place_at_speed() to turn in place.")
+        pkt = protocol_encoder.DriveArc(speed=speed_mmps, accel=accel_mmps2, radius_mm=radius_mm)
+        self.conn.send(pkt)
+        if duration is not None:
+            time.sleep(duration)
+            self.stop_all_motors()
+
+    def turn_in_place_at_speed(self, speed_rad_per_sec: float, accel_rad_per_sec2: float = 50.0,
+                               duration: float | None = None) -> None:
+        """
+        Turn in place at a speed (positive to turn left, negative to turn right), up to robot.MAX_TURN_SPEED.
+        If duration is given, stop after it.
+        """
+        pkt = protocol_encoder.DriveArc(speed=speed_rad_per_sec, accel=accel_rad_per_sec2,
+                                        radius_mm=robot.RADIUS_TURN_IN_PLACE)
+        self.conn.send(pkt)
+        if duration is not None:
+            time.sleep(duration)
+            self.stop_all_motors()
+
+    def turn_in_place(self, angle_rad: float, speed_rad_per_sec: float = math.radians(100.0),
+                      accel_rad_per_sec2: float = 50.0, angle_tolerance_rad: float = math.radians(2.0),
+                      is_absolute: bool = False) -> None:
+        """
+        Turn in place by an angle (positive to turn left), or to an absolute heading.
+        The speed is limited to robot.MAX_TURN_SPEED.
+        """
+        pkt = protocol_encoder.TurnInPlace(angle_rad=angle_rad, speed_rad_per_sec=speed_rad_per_sec,
+                                           accel_rad_per_sec2=accel_rad_per_sec2,
+                                           angle_tolerance_rad=angle_tolerance_rad, is_absolute=is_absolute)
+        self.conn.send(pkt)
 
     def stop_all_motors(self) -> None:
         pkt = protocol_encoder.StopAllMotors()

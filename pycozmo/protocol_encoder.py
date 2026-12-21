@@ -1280,46 +1280,46 @@ class DriveWheels(Packet):
             rwheel_accel_mmps2=rwheel_accel_mmps2)
 
 
-class TurnInPlaceAtSpeed(Packet):
+class DriveArc(Packet):
 
     __slots__ = (
-        "_wheel_speed_mmps",  # float
-        "_wheel_accel_mmps2",  # float
-        "_direction",  # int16
+        "_speed",  # float
+        "_accel",  # float
+        "_radius_mm",  # int16
     )
 
     def __init__(self,
-                 wheel_speed_mmps=0.0,
-                 wheel_accel_mmps2=0.0,
-                 direction=0):
+                 speed=0.0,
+                 accel=0.0,
+                 radius_mm=0):
         super().__init__(PacketType.COMMAND, packet_id=0x33)
-        self.wheel_speed_mmps = wheel_speed_mmps
-        self.wheel_accel_mmps2 = wheel_accel_mmps2
-        self.direction = direction
+        self.speed = speed
+        self.accel = accel
+        self.radius_mm = radius_mm
 
     @property
-    def wheel_speed_mmps(self):
-        return self._wheel_speed_mmps
+    def speed(self):
+        return self._speed
 
-    @wheel_speed_mmps.setter
-    def wheel_speed_mmps(self, value):
-        self._wheel_speed_mmps = validate_float("wheel_speed_mmps", value)
-
-    @property
-    def wheel_accel_mmps2(self):
-        return self._wheel_accel_mmps2
-
-    @wheel_accel_mmps2.setter
-    def wheel_accel_mmps2(self, value):
-        self._wheel_accel_mmps2 = validate_float("wheel_accel_mmps2", value)
+    @speed.setter
+    def speed(self, value):
+        self._speed = validate_float("speed", value)
 
     @property
-    def direction(self):
-        return self._direction
+    def accel(self):
+        return self._accel
 
-    @direction.setter
-    def direction(self, value):
-        self._direction = validate_integer("direction", value, -32768, 32767)
+    @accel.setter
+    def accel(self, value):
+        self._accel = validate_float("accel", value)
+
+    @property
+    def radius_mm(self):
+        return self._radius_mm
+
+    @radius_mm.setter
+    def radius_mm(self, value):
+        self._radius_mm = validate_integer("radius_mm", value, -32768, 32767)
 
     def __len__(self):
         return \
@@ -1329,13 +1329,13 @@ class TurnInPlaceAtSpeed(Packet):
 
     def __repr__(self):
         return "{type}(" \
-               "wheel_speed_mmps={wheel_speed_mmps}, " \
-               "wheel_accel_mmps2={wheel_accel_mmps2}, " \
-               "direction={direction})".format(
+               "speed={speed}, " \
+               "accel={accel}, " \
+               "radius_mm={radius_mm})".format(
                 type=type(self).__name__,
-                wheel_speed_mmps=self._wheel_speed_mmps,
-                wheel_accel_mmps2=self._wheel_accel_mmps2,
-                direction=self._direction)
+                speed=self._speed,
+                accel=self._accel,
+                radius_mm=self._radius_mm)
 
     def to_bytes(self):
         writer = BinaryWriter()
@@ -1343,9 +1343,9 @@ class TurnInPlaceAtSpeed(Packet):
         return writer.dumps()
 
     def to_writer(self, writer):
-        writer.write(self._wheel_speed_mmps, "f")
-        writer.write(self._wheel_accel_mmps2, "f")
-        writer.write(self._direction, "h")
+        writer.write(self._speed, "f")
+        writer.write(self._accel, "f")
+        writer.write(self._radius_mm, "h")
 
     @classmethod
     def from_bytes(cls, buffer):
@@ -1355,13 +1355,13 @@ class TurnInPlaceAtSpeed(Packet):
 
     @classmethod
     def from_reader(cls, reader):
-        wheel_speed_mmps = reader.read("f")
-        wheel_accel_mmps2 = reader.read("f")
-        direction = reader.read("h")
+        speed = reader.read("f")
+        accel = reader.read("f")
+        radius_mm = reader.read("h")
         return cls(
-            wheel_speed_mmps=wheel_speed_mmps,
-            wheel_accel_mmps2=wheel_accel_mmps2,
-            direction=direction)
+            speed=speed,
+            accel=accel,
+            radius_mm=radius_mm)
 
 
 class MoveLift(Packet):
@@ -3744,15 +3744,15 @@ class AnimBody(Packet):
 
     __slots__ = (
         "_speed",  # int16
-        "_unknown",  # int16
+        "_radius_mm",  # int16
     )
 
     def __init__(self,
                  speed=0,
-                 unknown=0):
+                 radius_mm=0):
         super().__init__(PacketType.COMMAND, packet_id=0x99)
         self.speed = speed
-        self.unknown = unknown
+        self.radius_mm = radius_mm
 
     @property
     def speed(self):
@@ -3763,12 +3763,12 @@ class AnimBody(Packet):
         self._speed = validate_integer("speed", value, -32768, 32767)
 
     @property
-    def unknown(self):
-        return self._unknown
+    def radius_mm(self):
+        return self._radius_mm
 
-    @unknown.setter
-    def unknown(self, value):
-        self._unknown = validate_integer("unknown", value, -32768, 32767)
+    @radius_mm.setter
+    def radius_mm(self, value):
+        self._radius_mm = validate_integer("radius_mm", value, -32768, 32767)
 
     def __len__(self):
         return \
@@ -3778,10 +3778,10 @@ class AnimBody(Packet):
     def __repr__(self):
         return "{type}(" \
                "speed={speed}, " \
-               "unknown={unknown})".format(
+               "radius_mm={radius_mm})".format(
                 type=type(self).__name__,
                 speed=self._speed,
-                unknown=self._unknown)
+                radius_mm=self._radius_mm)
 
     def to_bytes(self):
         writer = BinaryWriter()
@@ -3790,7 +3790,7 @@ class AnimBody(Packet):
 
     def to_writer(self, writer):
         writer.write(self._speed, "h")
-        writer.write(self._unknown, "h")
+        writer.write(self._radius_mm, "h")
 
     @classmethod
     def from_bytes(cls, buffer):
@@ -3801,10 +3801,10 @@ class AnimBody(Packet):
     @classmethod
     def from_reader(cls, reader):
         speed = reader.read("h")
-        unknown = reader.read("h")
+        radius_mm = reader.read("h")
         return cls(
             speed=speed,
-            unknown=unknown)
+            radius_mm=radius_mm)
 
 
 class EndAnimation(Packet):
@@ -7002,7 +7002,7 @@ PACKETS_BY_ID = {
     0x11: LightStateSide,  # 17
     0x25: Enable,  # 37
     0x32: DriveWheels,  # 50
-    0x33: TurnInPlaceAtSpeed,  # 51
+    0x33: DriveArc,  # 51
     0x34: MoveLift,  # 52
     0x35: MoveHead,  # 53
     0x36: SetLiftHeight,  # 54
@@ -7120,7 +7120,7 @@ PACKETS_BY_GROUP = {
     },
     "motors": {
         0x32,  # DriveWheels
-        0x33,  # TurnInPlaceAtSpeed
+        0x33,  # DriveArc
         0x34,  # MoveLift
         0x35,  # MoveHead
         0x36,  # SetLiftHeight

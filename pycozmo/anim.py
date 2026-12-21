@@ -77,16 +77,18 @@ class PreprocessedClip(object):
                 pkt = protocol_encoder.TurnToRecordedHeading()
                 keyframes[keyframe.trigger_time_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimBodyMotion):
+                # Speed is in mm/s, or in deg/s when turning in place.
                 if keyframe.radius_mm == "STRAIGHT":
-                    pkt = protocol_encoder.AnimBody(speed=keyframe.speed, unknown=32767)
+                    radius_mm = robot.RADIUS_STRAIGHT
                 elif keyframe.radius_mm == "TURN_IN_PLACE":
-                    pkt = protocol_encoder.TurnInPlaceAtSpeed(wheel_speed_mmps=keyframe.speed,
-                                                              direction=math.copysign(1.0, keyframe.speed))
+                    radius_mm = robot.RADIUS_TURN_IN_PLACE
                 else:
                     assert isinstance(keyframe.radius_mm, float)
-                    vl = keyframe.speed * (keyframe.radius_mm - robot.TRACK_WIDTH.mm / 2.0)
-                    vr = keyframe.speed * (keyframe.radius_mm + robot.TRACK_WIDTH.mm / 2.0)
-                    pkt = protocol_encoder.DriveWheels(lwheel_speed_mmps=vl, rwheel_speed_mmps=vr)
+                    # Values outside the int16 range would be taken as straight anyway.
+                    radius_mm = int(min(max(keyframe.radius_mm, -32767), 32766))
+                    if radius_mm == 0:
+                        radius_mm = 1 if keyframe.radius_mm > 0 else -1
+                pkt = protocol_encoder.AnimBody(speed=keyframe.speed, radius_mm=radius_mm)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
                 pkt = protocol_encoder.DriveWheels()
                 keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)

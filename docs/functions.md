@@ -102,13 +102,15 @@ See `examples/events.py` for example usage.
 Wheels
 ------
 
-The left and the right motor speeds can be controlled directly using the `DriveWheels` and `TurnInPlaceAtSpeed`
-messages. The motors can be stopped using the `StopAllMotors` message.
+The left and the right motor speeds can be controlled directly using the `DriveWheels` message. The `DriveArc`
+message drives along an arc with a given speed and turning radius. A radius of 32767 drives straight and a radius of 0
+turns in place, in which case the speed is in radians per second. The motors can be stopped using the `StopAllMotors`
+message.
 
 The actual speed of wheels is measured with Hall magnetic sensors. The values for each wheel can be
 read through the `lwheel_speed_mmps` and `rwheel_speed_mmps` fields of the `RobotState` message.
 
-In addition, the and `TurnInPlace` message can be used to turn to a specific angle.
+In addition, the `TurnInPlace` message can be used to turn to a specific angle.
 
 
 Localization
