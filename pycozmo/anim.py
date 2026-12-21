@@ -38,8 +38,11 @@ __all__ = [
 class PreprocessedClip(object):
     """ Preprocessed animation clip that can be played back. """
 
-    def __init__(self, keyframes: dict[int, list[protocol_encoder.Packet]] | None = None) -> None:
+    def __init__(self, keyframes: dict[int, list[protocol_encoder.Packet]] | None = None,
+                 duration_ms: int = 0) -> None:
         self.keyframes = keyframes or defaultdict(list)
+        # Clip duration, including the duration of the last keyframes.
+        self.duration_ms = duration_ms
 
     @classmethod
     def keyframe_to_im(cls, keyframe: anim_encoder.AnimProceduralFace) -> Image.Image:
@@ -127,7 +130,9 @@ class PreprocessedClip(object):
                 pass
             else:
                 raise RuntimeError("Unexpected keyframe type '{}'".format(type(keyframe)))
-        ppclip = cls(keyframes=keyframes)
+        duration_ms = max((getattr(keyframe, "trigger_time_ms", 0) + getattr(keyframe, "duration_ms", 0)
+                           for keyframe in clip.keyframes), default=0)
+        ppclip = cls(keyframes=keyframes, duration_ms=duration_ms)
         return ppclip
 
 

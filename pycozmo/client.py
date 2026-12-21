@@ -622,6 +622,13 @@ class Client(event.Dispatcher):
                     self.anim_controller.play_anim_frame(None, None, None)
                     time_ms += 33
 
+        # Let the last keyframes finish before ending the animation.
+        tail_ms = ppclip.duration_ms - (frames[-1] if frames else 0)
+        elapsed_ms = 33
+        while elapsed_ms < tail_ms:
+            self.anim_controller.play_anim_frame(None, None, None)
+            elapsed_ms += 33
+
         # End animation.
         pkt = protocol_encoder.EndAnimation()
         self.anim_controller.play_anim_frame(None, None, (pkt, ))

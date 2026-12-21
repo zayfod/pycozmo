@@ -1,6 +1,8 @@
 
 import unittest
+from typing import Any
 
+import pycozmo
 from pycozmo import anim_encoder, protocol_encoder
 from pycozmo.anim import PreprocessedClip
 
@@ -33,3 +35,37 @@ class TestAnimationWire(unittest.TestCase):
             tolerance_deg=3, num_half_revs=2, use_shortest_dir=True)
         pkt = PreprocessedClip.from_anim_clip(anim_encoder.AnimClip("turn", [keyframe])).keyframes[0][0]
         self.assertEqual(pkt.to_bytes(), b"\xa6\xff\x78\x00\xf4\x01\x58\x02\x03\x00\x02\x00\x01")
+
+
+class FakeAnimationController:
+
+    def __init__(self) -> None:
+        self.frames: list[tuple] = []
+
+    def play_anim_frame(self, audio_pkt: Any, image_pkt: Any, pkts: Any) -> None:
+        self.frames.append((audio_pkt, image_pkt, pkts))
+
+    def cancel_anim(self) -> None:
+        pass
+
+
+class TestPlayAnimEnd(unittest.TestCase):
+
+    def test_last_keyframe_finishes_before_end(self) -> None:
+        clip = anim_encoder.AnimClip("end", [
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=0),
+            anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=990, angle_deg=-20),
+        ])
+        ppclip = PreprocessedClip.from_anim_clip(clip)
+        self.assertEqual(ppclip.duration_ms, 1320)
+
+        cli = pycozmo.Client()
+        cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
+        cli.play_anim_ppclip(ppclip)
+        frames = cli.anim_controller.frames  # type: ignore[attr-defined]
+        pkts = [pkt for _, _, pkts in frames for pkt in pkts or ()]
+        self.assertIsInstance(pkts[-1], protocol_encoder.EndAnimation)
+        # Frames from the last head keyframe up to, but not including, EndAnimation must cover its 990 ms.
+        last_head = max(i for i, (_, _, pkts) in enumerate(frames)
+                        if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ()))
+        self.assertGreaterEqual((len(frames) - 1 - last_head) * 33, 990)
