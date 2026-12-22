@@ -1,4 +1,8 @@
-from pycozmo.image_encoder import ImageDecoder, image_to_str
+import random
+
+import pytest
+
+from pycozmo.image_encoder import ImageDecoder, ImageEncoder, image_to_str, str_to_image
 from pycozmo.util import hex_load
 
 from tests.image_encoder_fixtures import FIXTURES
@@ -218,3 +222,27 @@ class TestImageDecoder:
         expected = fixture["image"]
         decoder = self._decode(seq)
         self.assert_same_image(expected, decoder)
+
+    @pytest.mark.parametrize("name", FIXTURES)
+    def test_ends_at_last_column(self, name: str) -> None:
+        decoder = self._decode(FIXTURES[name]["seq"])
+        # A partly drawn last column is not finished.
+        assert 128 == decoder.x + (1 if decoder.y else 0)
+
+    @pytest.mark.parametrize("column", [
+        "1" * 20 + "." * 12,    # Extended draw, column not finished.
+        "." * 31 + "1",         # Draw to the end of the column.
+    ])
+    def test_blank_column_after_draw(self, column: str) -> None:
+        sim = "\n".join(pixel + "." + pixel + "." * 125 for pixel in column)
+        decoder = ImageDecoder(ImageEncoder(str_to_image(sim)).encode())
+        decoder.decode()
+        self.assert_same_image(sim, decoder)
+
+    @pytest.mark.parametrize("density", [0.05, 0.25, 0.5, 0.75, 0.95])
+    def test_random_image(self, density: float) -> None:
+        rng = random.Random(1)
+        sim = "\n".join("".join("1" if rng.random() < density else "." for _ in range(128)) for _ in range(32))
+        decoder = ImageDecoder(ImageEncoder(str_to_image(sim)).encode())
+        decoder.decode()
+        self.assert_same_image(sim, decoder)

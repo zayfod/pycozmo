@@ -73,8 +73,6 @@ class ImageDecoder(object):
         self.image = bytearray(128 * 32)
         self.x = 0
         self.y = 0
-        self.last_draw = False
-        self.repeat_column_shift = False
         self.debug = False
 
     def _draw(self, x: int, y: int, color: int = 1) -> None:
@@ -84,6 +82,12 @@ class ImageDecoder(object):
         if y < 32 and x < 128:
             self.image[y * 128 + x] = color
 
+    def _finish_column(self) -> None:
+        """ Move to the next column, if the current one is partly drawn. """
+        if self.y > 0:
+            self.x += 1
+            self.y = 0
+
     def _execute(self, b: int) -> None:
         cmd = (b & 0xc0) >> 6
         cnt = b & 0x3f
@@ -91,27 +95,19 @@ class ImageDecoder(object):
             cnt += 1
             if self.debug:
                 print("Skip column {}".format(cnt))
-            if self.last_draw:
-                self.x += 1
+            self._finish_column()
             self.x += cnt
-            self.y = 0
-            self.last_draw = False
-            self.repeat_column_shift = False
         elif cmd == 1:      # Repeat column
             cnt += 1
             if self.debug:
                 print("Repeat column {}".format(cnt))
-            if not self.repeat_column_shift:
-                self.x += 1
+            self._finish_column()
             for _ in range(cnt):
                 i = self.x
                 for _ in range(32):
                     self.image[i] = self.image[i - 1]
                     i += 128
                 self.x += 1
-            self.y = 0
-            self.last_draw = False
-            self.repeat_column_shift = True
         elif cmd == 2:      # Draw / Skip
             draw = cnt & 0x01
             cnt >>= 1
@@ -129,12 +125,8 @@ class ImageDecoder(object):
                     print("Skip {}".format(cnt))
                 self.y += cnt
             if self.y > 31:
-                self.repeat_column_shift = True
                 self.x += 1
                 self.y -= 32
-            else:
-                self.repeat_column_shift = False
-            self.last_draw = True
         else:               # Draw extended / Skip extended
             draw = cnt & 0x01
             cnt >>= 1
@@ -153,12 +145,8 @@ class ImageDecoder(object):
                     print("Skip extended {}".format(cnt))
                 self.y += cnt
             if self.y > 31:
-                self.repeat_column_shift = True
                 self.x += 1
                 self.y -= 32
-            else:
-                self.repeat_column_shift = False
-            self.last_draw = False
 
     def decode(self) -> bytearray:
         """ Decode the image to 128x32 bytes, one per pixel. """
