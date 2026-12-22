@@ -1,9 +1,9 @@
-
 import threading
 import time
-import unittest
 from collections.abc import Callable
 from typing import Any
+
+import pytest
 
 from pycozmo import event, exception, robot
 
@@ -34,43 +34,43 @@ class Recorder:
         return [name for name, _, _ in self.calls]
 
 
-class TestDispatch(unittest.TestCase):
+class TestDispatch:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.d = event.Dispatcher()
         self.r = Recorder()
 
     def test_dispatch_args(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
         self.d.dispatch(EvtTest, 1, 2, key="value")
-        self.assertEqual(self.r.calls, [("a", (1, 2), {"key": "value"})])
+        assert self.r.calls == [("a", (1, 2), {"key": "value"})]
 
     def test_dispatch_order(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
         self.d.add_handler(EvtTest, self.r.handler("b"))
         self.d.add_handler(EvtTest, self.r.handler("c"))
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a", "b", "c"])
+        assert self.r.names() == ["a", "b", "c"]
 
     def test_dispatch_other_event(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
         self.d.dispatch(EvtOther)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
 
     def test_dispatch_to_children(self) -> None:
         child = event.Dispatcher()
         self.d.add_child_dispatcher(child)
         child.add_handler(EvtTest, self.r.handler("child"))
         self.d.dispatch(EvtTest, 1)
-        self.assertEqual(self.r.calls, [("child", (1,), {})])
+        assert self.r.calls == [("child", (1,), {})]
         self.d.del_child_dispatcher(child)
         self.d.dispatch(EvtTest, 2)
-        self.assertEqual(len(self.r.calls), 1)
+        assert len(self.r.calls) == 1
 
 
-class TestOneShot(unittest.TestCase):
+class TestOneShot:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.d = event.Dispatcher()
         self.r = Recorder()
 
@@ -78,26 +78,26 @@ class TestOneShot(unittest.TestCase):
         self.d.add_handler(EvtTest, self.r.handler("a"), one_shot=True)
         self.d.dispatch(EvtTest)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a"])
+        assert self.r.names() == ["a"]
 
     def test_handler_after_one_shot(self) -> None:
         # A regular handler that follows a one-shot handler must not be skipped.
         self.d.add_handler(EvtTest, self.r.handler("one_shot"), one_shot=True)
         self.d.add_handler(EvtTest, self.r.handler("regular"))
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["one_shot", "regular"])
+        assert self.r.names() == ["one_shot", "regular"]
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["one_shot", "regular", "regular"])
+        assert self.r.names() == ["one_shot", "regular", "regular"]
 
     def test_consecutive_one_shots(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"), one_shot=True)
         self.d.add_handler(EvtTest, self.r.handler("b"), one_shot=True)
         self.d.add_handler(EvtTest, self.r.handler("c"), one_shot=True)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a", "b", "c"])
+        assert self.r.names() == ["a", "b", "c"]
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a", "b", "c"])
-        self.assertEqual(self.d.dispatch_handlers[EvtTest], [])
+        assert self.r.names() == ["a", "b", "c"]
+        assert self.d.dispatch_handlers[EvtTest] == []
 
     def test_mixed_handlers(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
@@ -106,9 +106,9 @@ class TestOneShot(unittest.TestCase):
         self.d.add_handler(EvtTest, self.r.handler("d"), one_shot=True)
         self.d.add_handler(EvtTest, self.r.handler("e"))
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a", "b", "c", "d", "e"])
+        assert self.r.names() == ["a", "b", "c", "d", "e"]
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a", "b", "c", "d", "e", "a", "c", "e"])
+        assert self.r.names() == ["a", "b", "c", "d", "e", "a", "c", "e"]
 
     def test_handler_added_during_dispatch(self) -> None:
         # Handlers added by a handler take effect from the next dispatch.
@@ -116,14 +116,14 @@ class TestOneShot(unittest.TestCase):
             self.d.add_handler(EvtTest, self.r.handler("added"))
         self.d.add_handler(EvtTest, add_more, one_shot=True)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["added"])
+        assert self.r.names() == ["added"]
 
 
-class TestDelHandler(unittest.TestCase):
+class TestDelHandler:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.d = event.Dispatcher()
         self.r = Recorder()
 
@@ -131,21 +131,21 @@ class TestDelHandler(unittest.TestCase):
         handler = self.d.add_handler(EvtTest, self.r.handler("a"))
         self.d.del_handler(EvtTest, handler)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
 
     def test_del_by_function(self) -> None:
         f = self.r.handler("a")
         self.d.add_handler(EvtTest, f)
         self.d.del_handler(EvtTest, f)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
 
     def test_del_by_bound_method(self) -> None:
         # Each attribute access creates a new bound method object, equal to the previous ones.
         self.d.add_handler(EvtTest, self.r.method)
         self.d.del_handler(EvtTest, self.r.method)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
 
     def test_del_keeps_other_handlers(self) -> None:
         f = self.r.handler("a")
@@ -155,7 +155,7 @@ class TestDelHandler(unittest.TestCase):
         self.d.del_handler(EvtTest, f)
         self.d.dispatch(EvtTest)
         self.d.dispatch(EvtOther)
-        self.assertEqual(self.r.names(), ["b", "a"])
+        assert self.r.names() == ["b", "a"]
 
     def test_del_during_dispatch(self) -> None:
         # A handler can remove itself while being dispatched, as Client._on_nv_storage_op_result does.
@@ -166,14 +166,14 @@ class TestDelHandler(unittest.TestCase):
         self.d.add_handler(EvtTest, self.r.handler("b"))
         self.d.dispatch(EvtTest)
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["f", "b", "b"])
+        assert self.r.names() == ["f", "b", "b"]
 
     def test_del_unknown(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
         self.d.del_handler(EvtTest, self.r.handler("other"))
         self.d.del_handler(EvtOther, self.r.handler("a"))
         self.d.dispatch(EvtTest)
-        self.assertEqual(self.r.names(), ["a"])
+        assert self.r.names() == ["a"]
 
     def test_del_all(self) -> None:
         self.d.add_handler(EvtTest, self.r.handler("a"))
@@ -181,12 +181,12 @@ class TestDelHandler(unittest.TestCase):
         self.d.del_all_handlers()
         self.d.dispatch(EvtTest)
         self.d.dispatch(EvtOther)
-        self.assertEqual(self.r.names(), [])
+        assert self.r.names() == []
 
 
-class TestWaitFor(unittest.TestCase):
+class TestWaitFor:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.d = event.Dispatcher()
         self.waiter = threading.Thread(target=self.d.wait_for, args=(EvtTest, 5.0))
 
@@ -196,17 +196,17 @@ class TestWaitFor(unittest.TestCase):
         deadline = time.monotonic() + 5.0
         while not self.d.dispatch_handlers[EvtTest] and time.monotonic() < deadline:
             time.sleep(0.001)
-        self.assertTrue(self.d.dispatch_handlers[EvtTest])
+        assert self.d.dispatch_handlers[EvtTest]
 
     def test_wait_for(self) -> None:
         self.start_waiter()
         self.d.dispatch(EvtTest, 1)
         self.waiter.join(timeout=5.0)
-        self.assertFalse(self.waiter.is_alive())
-        self.assertEqual(self.d.dispatch_handlers[EvtTest], [])
+        assert not self.waiter.is_alive()
+        assert self.d.dispatch_handlers[EvtTest] == []
 
     def test_wait_for_timeout(self) -> None:
-        with self.assertRaises(exception.Timeout):
+        with pytest.raises(exception.Timeout):
             self.d.wait_for(EvtTest, timeout=0.01)
 
     def test_wait_for_keeps_other_handlers(self) -> None:
@@ -216,15 +216,15 @@ class TestWaitFor(unittest.TestCase):
         self.d.add_handler(EvtTest, r.handler("b"))
         self.d.dispatch(EvtTest)
         self.waiter.join(timeout=5.0)
-        self.assertFalse(self.waiter.is_alive())
-        self.assertEqual(r.names(), ["b"])
+        assert not self.waiter.is_alive()
+        assert r.names() == ["b"]
 
 
-class TestStatusEvents(unittest.TestCase):
+class TestStatusEvents:
 
     def test_status_events_are_unique(self) -> None:
         # Each status flag must have its own event, or flag changes are reported as other flags.
-        self.assertEqual(len(set(event.STATUS_EVENTS.values())), len(event.STATUS_EVENTS))
+        assert len(set(event.STATUS_EVENTS.values())) == len(event.STATUS_EVENTS)
 
     def test_animating_idle(self) -> None:
-        self.assertIs(event.STATUS_EVENTS[robot.RobotStatusFlag.IS_ANIMATING_IDLE], event.EvtRobotAnimatingIdleChange)
+        assert event.STATUS_EVENTS[robot.RobotStatusFlag.IS_ANIMATING_IDLE] is event.EvtRobotAnimatingIdleChange

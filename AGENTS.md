@@ -39,6 +39,7 @@ Code layout
 - `pycozmo/tools/`: command-line tools, installed as `pycozmo_*` commands through `[project.scripts]` in
   `pyproject.toml`. `pycozmo/tools/protocol_generator.py` is a development tool and is not installed as a command.
 - `examples/`: runnable scripts.
+- `tests/`: pytest tests, laid out like the package. Shared test helpers are modules in `tests/`.
 - `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs.
 
 Order each module as: module docstring, imports (standard library, third-party, local, separated by blank lines),
@@ -53,6 +54,8 @@ Conventions
 - Documentation for a change goes in the same pull request. Keep docs high-level and short.
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.
+- Write tests in pytest style: plain `assert` statements, `pytest.raises()`, `pytest.approx()` and fixtures, not
+  `unittest.TestCase`.
 - Keep public API changes deliberate and listed in CHANGES.md.
 - Don't use nested functions. Use methods or module-level functions instead.
 - Never add links to agent sessions (such as Claude Code session URLs or `Claude-Session:` trailers) to pull

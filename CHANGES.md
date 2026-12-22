@@ -33,6 +33,8 @@ Unreleased
 - The brain enables stopping at cliffs and drives off the charger at start, with the DriveOffCharger behavior. Added
     Client.enable_stop_on_cliff().
 - Moved behaviors to the pycozmo.behavior package, with a module for each behavior class.
+- Converted the tests from unittest to pytest style and moved them to a top-level tests directory, so that they
+    are no longer installed with the package.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

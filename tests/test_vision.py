@@ -1,22 +1,24 @@
 import math
 import threading
 import time
-import unittest
 from unittest import mock
+
+import pytest
 
 import pycozmo
 from pycozmo import event, robot
 from pycozmo.motion_detector import Motion, PeripheralMotion
-from pycozmo.tests.test_motion_detector import make_image
 from pycozmo.vision import get_image_point_angles
+
+from tests.images import make_image
 
 
 STILL = robot.RobotStatusFlag.HEAD_IN_POS | robot.RobotStatusFlag.LIFT_IN_POS
 
 
-class TestVision(unittest.TestCase):
+class TestVision:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.cli = pycozmo.Client()
         self.cli.robot_status = STILL
         self.cli.vision.settle_time = 0.0
@@ -33,7 +35,7 @@ class TestVision(unittest.TestCase):
     def on_peripheral(self, cli: pycozmo.Client, motion: PeripheralMotion) -> None:
         self.peripheral.append(motion)
 
-    def tearDown(self) -> None:
+    def teardown_method(self) -> None:
         self.cli.vision.stop()
 
     def send(self, *images: object) -> None:
@@ -49,14 +51,14 @@ class TestVision(unittest.TestCase):
     def test_motion_event(self) -> None:
         self.cli.vision.enable_motion_detection()
         self.send(make_image(), make_image(square=(140, 100)))
-        self.assertTrue(self.received.wait(2.0))
-        self.assertAlmostEqual(self.motions[0].centroid[0], 160, delta=4)
+        assert self.received.wait(2.0)
+        assert self.motions[0].centroid[0] == pytest.approx(160, abs=4)
 
     def test_disabled(self) -> None:
         self.cli.vision.enable_motion_detection()
         self.cli.vision.enable_motion_detection(False)
         self.send(make_image(), make_image(square=(140, 100)))
-        self.assertFalse(self.received.wait(0.2))
+        assert not self.received.wait(0.2)
 
     def test_no_motion_while_moving(self) -> None:
         self.cli.vision.enable_motion_detection()
@@ -66,9 +68,9 @@ class TestVision(unittest.TestCase):
         # The first image after moving only sets the reference.
         self.cli.robot_status = STILL
         self.send(make_image(square=(140, 100)))
-        self.assertFalse(self.received.wait(0.2))
+        assert not self.received.wait(0.2)
         self.send(make_image())
-        self.assertTrue(self.received.wait(2.0))
+        assert self.received.wait(2.0)
 
     def test_settle_time(self) -> None:
         self.cli.vision.settle_time = 0.3
@@ -78,10 +80,10 @@ class TestVision(unittest.TestCase):
         # Images that arrive right after the movement still show it.
         self.cli.robot_status = STILL
         self.send(make_image(square=(140, 100)), make_image())
-        self.assertFalse(self.received.wait(0.2))
+        assert not self.received.wait(0.2)
         time.sleep(0.2)
         self.send(make_image(), make_image(square=(140, 100)))
-        self.assertTrue(self.received.wait(2.0))
+        assert self.received.wait(2.0)
 
     def test_peripheral_motion_event(self) -> None:
         self.cli.vision.enable_motion_detection()
@@ -89,8 +91,8 @@ class TestVision(unittest.TestCase):
         for i in range(10):
             self.send(make_image(square=(16, 100 + (i % 2) * 48), size=16))
         self.cli.vision.stop()
-        self.assertTrue(self.peripheral)
-        self.assertEqual(self.peripheral[0].region, "left")
+        assert self.peripheral
+        assert self.peripheral[0].region == "left"
 
     def test_client_stop(self) -> None:
         self.cli.vision.enable_motion_detection()
@@ -99,18 +101,18 @@ class TestVision(unittest.TestCase):
         # The connection and animation threads were not started.
         with mock.patch.object(self.cli.conn, "stop"), mock.patch.object(self.cli.anim_controller, "stop"):
             self.cli.stop()
-        self.assertFalse(thread.is_alive())
+        assert not thread.is_alive()
 
 
-class TestImagePointAngles(unittest.TestCase):
+class TestImagePointAngles:
 
     def test_center(self) -> None:
         cli = pycozmo.Client()
-        self.assertEqual(get_image_point_angles(cli, 160, 120), (0.0, 0.0))
+        assert get_image_point_angles(cli, 160, 120) == (0.0, 0.0)
 
     def test_directions(self) -> None:
         cli = pycozmo.Client()
         turn, head = get_image_point_angles(cli, 0, 0)
         # Top left: turn left and raise the head.
-        self.assertAlmostEqual(math.degrees(turn), 28.9, delta=0.1)
-        self.assertAlmostEqual(math.degrees(head), 22.5, delta=0.1)
+        assert math.degrees(turn) == pytest.approx(28.9, abs=0.1)
+        assert math.degrees(head) == pytest.approx(22.5, abs=0.1)

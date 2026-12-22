@@ -1,20 +1,18 @@
-
 import socket
 import time
-import unittest
 from threading import Event
 from typing import Any
 
 import pycozmo
 
 
-class TestConnection(unittest.TestCase):
+class TestConnection:
 
     @classmethod
-    def setUpClass(cls) -> None:
+    def setup_class(cls) -> None:
         pycozmo.setup_basic_logging(log_level="DEBUG", protocol_log_level="DEBUG")
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.s_conn_e = Event()
         self.c_conn_e = Event()
         self.s_e = Event()
@@ -23,12 +21,17 @@ class TestConnection(unittest.TestCase):
         self.s.add_handler(pycozmo.protocol_encoder.Connect, lambda cli, pkt: self.s_conn_e.set())
         self.c = pycozmo.conn.Connection(("127.0.0.1", 5551))
         self.c.add_handler(pycozmo.protocol_encoder.Connect, lambda cli, pkt: self.c_conn_e.set())
+        self.started = False
+
+    def teardown_method(self) -> None:
+        # Stop even if the test fails, so that threads and the port are released.
+        if self.started:
+            self.stop()
 
     def start(self) -> None:
         self.s.start()
         self.c.start()
-        # Stop even if the test fails, so that threads and the port are released.
-        self.addCleanup(self.stop)
+        self.started = True
 
     def stop(self) -> None:
         self.c.stop()
@@ -36,8 +39,8 @@ class TestConnection(unittest.TestCase):
 
     def connect(self) -> None:
         self.c.connect()
-        self.assertTrue(self.s_conn_e.wait(2.0))
-        self.assertTrue(self.c_conn_e.wait(2.0))
+        assert self.s_conn_e.wait(2.0)
+        assert self.c_conn_e.wait(2.0)
 
     def disconnect(self) -> None:
         self.c.disconnect()
@@ -53,8 +56,8 @@ class TestConnection(unittest.TestCase):
         self.start()
         self.connect()
         # Pings are sent every Connection.PING_INTERVAL seconds.
-        self.assertTrue(self.c_e.wait(2.0))
-        self.assertTrue(self.s_e.wait(2.0))
+        assert self.c_e.wait(2.0)
+        assert self.s_e.wait(2.0)
 
     def test_send_30(self) -> None:
         COUNT = 30
@@ -70,16 +73,18 @@ class TestConnection(unittest.TestCase):
         self.connect()
         for i in range(COUNT):
             self.c.send(pycozmo.protocol_encoder.SetRobotVolume(i))
-        self.assertTrue(self.s_e.wait(5.0))
-        self.assertEqual(counts, list(range(COUNT)))
+        assert self.s_e.wait(5.0)
+        assert counts == list(range(COUNT))
 
 
-class TestRetransmission(unittest.TestCase):
+class TestRetransmission:
 
-    def setUp(self) -> None:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.addCleanup(sock.close)
-        self.thread = pycozmo.conn.SendThread(sock, ("127.0.0.1", 5551))
+    def setup_method(self) -> None:
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.thread = pycozmo.conn.SendThread(self.sock, ("127.0.0.1", 5551))
+
+    def teardown_method(self) -> None:
+        self.sock.close()
 
     def test_repeated_ack_does_not_postpone_retransmission(self) -> None:
         thread = self.thread
@@ -91,9 +96,9 @@ class TestRetransmission(unittest.TestCase):
         first_ack_time = thread.last_ack_time
         time.sleep(thread.ACK_TIMEOUT * 1.5)
         thread.ack(0, 1)
-        self.assertEqual(thread.last_ack_time, first_ack_time)
+        assert thread.last_ack_time == first_ack_time
         resent = thread._resend_messages()
-        self.assertEqual([seq for seq, _ in resent], [1, 2])
+        assert [seq for seq, _ in resent] == [1, 2]
 
     def test_progress_restarts_retransmission_timer(self) -> None:
         thread = self.thread
@@ -102,7 +107,7 @@ class TestRetransmission(unittest.TestCase):
         thread.ack(0, 0)
         time.sleep(thread.ACK_TIMEOUT * 1.5)
         thread.ack(1, 1)
-        self.assertEqual(thread._resend_messages(), [])
+        assert thread._resend_messages() == []
 
     def test_ping_bypasses_full_window(self) -> None:
         thread = self.thread
@@ -110,5 +115,5 @@ class TestRetransmission(unittest.TestCase):
             thread.window.put(pycozmo.protocol_encoder.Ping())
         sent_frames = thread.sent_frames
         thread.send(pycozmo.protocol_encoder.Ping(0.0, 1, 0))
-        self.assertEqual(thread.sent_frames, sent_frames + 1)
-        self.assertTrue(thread.queue.empty())
+        assert thread.sent_frames == sent_frames + 1
+        assert thread.queue.empty()

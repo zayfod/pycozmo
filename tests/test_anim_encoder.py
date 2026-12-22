@@ -1,7 +1,5 @@
-
 import json
 import io
-import unittest
 
 from pycozmo.anim_encoder import (
     AnimClips,
@@ -18,7 +16,7 @@ from pycozmo.anim_encoder import (
 )
 
 
-class TestClips(unittest.TestCase):
+class TestClips:
 
     def test_no_clips(self) -> None:
         data = json.loads("""
@@ -28,7 +26,7 @@ class TestClips(unittest.TestCase):
         """)
         # Load from JSON
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips), 0)
+        assert len(clips.clips) == 0
 
         # Save to FB
         f = io.BytesIO()
@@ -37,14 +35,14 @@ class TestClips(unittest.TestCase):
 
         # Load from FB
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips), 0)
+        assert len(clips.clips) == 0
 
         # Save to JSON
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestClip(unittest.TestCase):
+class TestClip:
 
     def test_empty_clip(self) -> None:
         data = json.loads("""
@@ -69,24 +67,24 @@ class TestClip(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips), 1)
-        self.assertEqual(clips.clips[0].name, "test")
-        self.assertEqual(len(clips.clips[0].keyframes), 0)
+        assert len(clips.clips) == 1
+        assert clips.clips[0].name == "test"
+        assert len(clips.clips[0].keyframes) == 0
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips), 1)
-        self.assertEqual(clips.clips[0].name, "test")
-        self.assertEqual(len(clips.clips[0].keyframes), 0)
+        assert len(clips.clips) == 1
+        assert clips.clips[0].name == "test"
+        assert len(clips.clips[0].keyframes) == 0
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestHeadAngle(unittest.TestCase):
+class TestHeadAngle:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -118,32 +116,32 @@ class TestHeadAngle(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimHeadAngle)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.angle_deg, 3)
-        self.assertEqual(keyframe.variability_deg, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.angle_deg == 3
+        assert keyframe.variability_deg == 4
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimHeadAngle)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.angle_deg, 3)
-        self.assertEqual(keyframe.variability_deg, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.angle_deg == 3
+        assert keyframe.variability_deg == 4
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestLiftHeight(unittest.TestCase):
+class TestLiftHeight:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -175,32 +173,32 @@ class TestLiftHeight(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimLiftHeight)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.height_mm, 3)
-        self.assertEqual(keyframe.variability_mm, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.height_mm == 3
+        assert keyframe.variability_mm == 4
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimLiftHeight)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.height_mm, 3)
-        self.assertEqual(keyframe.variability_mm, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.height_mm == 3
+        assert keyframe.variability_mm == 4
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestRecordHeading(unittest.TestCase):
+class TestRecordHeading:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -229,26 +227,26 @@ class TestRecordHeading(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimRecordHeading)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
+        assert keyframe.trigger_time_ms == 1
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimRecordHeading)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
+        assert keyframe.trigger_time_ms == 1
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestBodyMotion(unittest.TestCase):
+class TestBodyMotion:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -280,32 +278,32 @@ class TestBodyMotion(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimBodyMotion)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.radius_mm, 3)
-        self.assertEqual(keyframe.speed, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.radius_mm == 3
+        assert keyframe.speed == 4
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimBodyMotion)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.radius_mm, 3)
-        self.assertEqual(keyframe.speed, 4)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.radius_mm == 3
+        assert keyframe.speed == 4
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestBackpackLights(unittest.TestCase):
+class TestBackpackLights:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -365,38 +363,38 @@ class TestBackpackLights(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimBackpackLights)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
         for led in (keyframe.left, keyframe.front, keyframe.middle, keyframe.back, keyframe.right):
-            self.assertEqual(led.red, 1)
-            self.assertEqual(led.green, 2)
-            self.assertEqual(led.blue, 3)
-            self.assertEqual(led.ir, 4)
+            assert led.red == 1
+            assert led.green == 2
+            assert led.blue == 3
+            assert led.ir == 4
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimBackpackLights)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
         for led in (keyframe.left, keyframe.front, keyframe.middle, keyframe.back, keyframe.right):
-            self.assertEqual(led.red, 1)
-            self.assertEqual(led.green, 2)
-            self.assertEqual(led.blue, 3)
-            self.assertEqual(led.ir, 4)
+            assert led.red == 1
+            assert led.green == 2
+            assert led.blue == 3
+            assert led.ir == 4
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestTurnToRecordedHeading(unittest.TestCase):
+class TestTurnToRecordedHeading:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -433,42 +431,42 @@ class TestTurnToRecordedHeading(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimTurnToRecordedHeading)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.offset_deg, 3)
-        self.assertEqual(keyframe.speed_deg_per_sec, 4)
-        self.assertEqual(keyframe.accel_deg_per_sec_2, 5)
-        self.assertEqual(keyframe.decel_deg_per_sec_2, 6)
-        self.assertEqual(keyframe.tolerance_deg, 7)
-        self.assertEqual(keyframe.num_half_revs, 8)
-        self.assertTrue(keyframe.use_shortest_dir)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.offset_deg == 3
+        assert keyframe.speed_deg_per_sec == 4
+        assert keyframe.accel_deg_per_sec_2 == 5
+        assert keyframe.decel_deg_per_sec_2 == 6
+        assert keyframe.tolerance_deg == 7
+        assert keyframe.num_half_revs == 8
+        assert keyframe.use_shortest_dir
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimTurnToRecordedHeading)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.duration_ms, 2)
-        self.assertEqual(keyframe.offset_deg, 3)
-        self.assertEqual(keyframe.speed_deg_per_sec, 4)
-        self.assertEqual(keyframe.accel_deg_per_sec_2, 5)
-        self.assertEqual(keyframe.decel_deg_per_sec_2, 6)
-        self.assertEqual(keyframe.tolerance_deg, 7)
-        self.assertEqual(keyframe.num_half_revs, 8)
-        self.assertTrue(keyframe.use_shortest_dir)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.duration_ms == 2
+        assert keyframe.offset_deg == 3
+        assert keyframe.speed_deg_per_sec == 4
+        assert keyframe.accel_deg_per_sec_2 == 5
+        assert keyframe.decel_deg_per_sec_2 == 6
+        assert keyframe.tolerance_deg == 7
+        assert keyframe.num_half_revs == 8
+        assert keyframe.use_shortest_dir
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestFaceAnimation(unittest.TestCase):
+class TestFaceAnimation:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -498,28 +496,28 @@ class TestFaceAnimation(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimFaceAnimation)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.anim_name, "test")
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.anim_name == "test"
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimFaceAnimation)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.anim_name, "test")
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.anim_name == "test"
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestProceduralFace(unittest.TestCase):
+class TestProceduralFace:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -595,42 +593,42 @@ class TestProceduralFace(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimProceduralFace)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.angle, 2.0)
-        self.assertEqual(keyframe.center_x, 3.0)
-        self.assertEqual(keyframe.center_y, 4.0)
-        self.assertEqual(keyframe.scale_x, 5.0)
-        self.assertEqual(keyframe.scale_y, 6.0)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.angle == 2.0
+        assert keyframe.center_x == 3.0
+        assert keyframe.center_y == 4.0
+        assert keyframe.scale_x == 5.0
+        assert keyframe.scale_y == 6.0
         for eye in (keyframe.left_eye, keyframe.right_eye):
             for i in range(19):
-                self.assertEqual(eye[i], float(i + 1))
+                assert eye[i] == float(i + 1)
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimProceduralFace)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.angle, 2.0)
-        self.assertEqual(keyframe.center_x, 3.0)
-        self.assertEqual(keyframe.center_y, 4.0)
-        self.assertEqual(keyframe.scale_x, 5.0)
-        self.assertEqual(keyframe.scale_y, 6.0)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.angle == 2.0
+        assert keyframe.center_x == 3.0
+        assert keyframe.center_y == 4.0
+        assert keyframe.scale_x == 5.0
+        assert keyframe.scale_y == 6.0
         for eye in (keyframe.left_eye, keyframe.right_eye):
             for i in range(19):
-                self.assertEqual(eye[i], float(i + 1))
+                assert eye[i] == float(i + 1)
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestRobotAudio(unittest.TestCase):
+class TestRobotAudio:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -667,34 +665,34 @@ class TestRobotAudio(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimRobotAudio)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.audio_event_ids[0], 2)
-        self.assertEqual(keyframe.volume, 3.0)
-        self.assertEqual(keyframe.probabilities[0], 4.0)
-        self.assertTrue(keyframe.has_alts)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.audio_event_ids[0] == 2
+        assert keyframe.volume == 3.0
+        assert keyframe.probabilities[0] == 4.0
+        assert keyframe.has_alts
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimRobotAudio)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.audio_event_ids[0], 2)
-        self.assertEqual(keyframe.volume, 3.0)
-        self.assertEqual(keyframe.probabilities[0], 4.0)
-        self.assertTrue(keyframe.has_alts)
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.audio_event_ids[0] == 2
+        assert keyframe.volume == 3.0
+        assert keyframe.probabilities[0] == 4.0
+        assert keyframe.has_alts
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2
 
 
-class TestEvent(unittest.TestCase):
+class TestEvent:
 
     def test_single(self) -> None:
         data = json.loads("""
@@ -724,22 +722,22 @@ class TestEvent(unittest.TestCase):
 }
         """)
         clips = AnimClips.from_dict(data)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimEvent)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.event_id, "test")
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.event_id == "test"
 
         f = io.BytesIO()
         clips.to_fb_stream(f)
         f.seek(0, io.SEEK_SET)
 
         clips = clips.from_fb_stream(f)
-        self.assertEqual(len(clips.clips[0].keyframes), 1)
+        assert len(clips.clips[0].keyframes) == 1
         keyframe = clips.clips[0].keyframes[0]
         assert isinstance(keyframe, AnimEvent)
-        self.assertEqual(keyframe.trigger_time_ms, 1)
-        self.assertEqual(keyframe.event_id, "test")
+        assert keyframe.trigger_time_ms == 1
+        assert keyframe.event_id == "test"
 
         data2 = clips.to_dict()
-        self.assertEqual(data, data2)
+        assert data == data2

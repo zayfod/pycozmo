@@ -1,0 +1,63 @@
+"""
+
+Fake client for behavior tests.
+
+"""
+
+import threading
+from typing import Any
+
+from pycozmo import event, robot
+from pycozmo.behavior import Behavior
+
+
+class FakeVision:
+
+    def is_robot_moving(self) -> bool:
+        return False
+
+
+class FakeConn:
+
+    def __init__(self) -> None:
+        self.events: list[Any] = []
+        self.done = threading.Event()
+
+    def post_event(self, evt: Any, *args: Any) -> None:
+        self.events.append(evt)
+        if evt is event.EvtBehaviorDone:
+            self.done.set()
+
+
+class FakeClient:
+    """ Records robot commands. Animations complete immediately. """
+
+    def __init__(self) -> None:
+        self.conn = FakeConn()
+        self.vision = FakeVision()
+        self.camera_config = None
+        self.lift_position = robot.LiftPosition(height=robot.MIN_LIFT_HEIGHT)
+        self.behavior: Behavior | None = None
+        self.anims: list[str] = []
+        self.turns: list[float] = []
+        self.drives: list[float] = []
+
+    def play_anim_group(self, name: str) -> None:
+        self.anims.append(name)
+        assert self.behavior is not None
+        self.behavior.dispatch(event.EvtAnimationCompleted, self)
+
+    def set_head_angle(self, angle: float) -> None:
+        pass
+
+    def set_lift_height(self, height: float) -> None:
+        pass
+
+    def cancel_anim(self) -> None:
+        pass
+
+    def turn_in_place(self, angle: float) -> None:
+        self.turns.append(angle)
+
+    def drive_straight(self, distance: float, speed: float) -> None:
+        self.drives.append(distance)
