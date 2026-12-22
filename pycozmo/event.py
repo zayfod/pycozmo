@@ -168,7 +168,7 @@ STATUS_EVENTS = {
     robot.RobotStatusFlag.LIFT_IN_POS: EvtRobotLiftInPositionChange,
     robot.RobotStatusFlag.HEAD_IN_POS: EvtRobotHeadInPositionChange,
     robot.RobotStatusFlag.IS_ANIM_BUFFER_FULL: EvtRobotAnimBufferFullChange,
-    robot.RobotStatusFlag.IS_ANIMATING_IDLE: EvtRobotAnimatingChange,
+    robot.RobotStatusFlag.IS_ANIMATING_IDLE: EvtRobotAnimatingIdleChange,
     robot.RobotStatusFlag.IS_ON_CHARGER: EvtRobotOnChargerChange,
     robot.RobotStatusFlag.IS_CHARGING: EvtRobotChargingChange,
     robot.RobotStatusFlag.CLIFF_DETECTED: EvtCliffDetectedChange,
