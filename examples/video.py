@@ -8,7 +8,7 @@ import pycozmo
 last_im = None
 
 
-def on_camera_image(cli, new_im):
+def on_camera_image(cli: pycozmo.Client, new_im: Image.Image) -> None:
     """ Handle new images, coming from the robot. """
     global last_im
     last_im = new_im

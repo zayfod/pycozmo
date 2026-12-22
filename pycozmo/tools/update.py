@@ -147,7 +147,7 @@ def verify_safe(fspec: str, signature: bool) -> None:
         print("Updating to version {}...".format(sig["version"]))
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     """ Parse command-line arguments. """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="verbose")
@@ -157,7 +157,7 @@ def parse_args():
     return args
 
 
-def main():
+def main() -> None:
     global safe_file
     global verbose
 

@@ -140,8 +140,9 @@ class LiftPosition(object):
 
     __slots__ = ('_height', )
 
-    def __init__(self, height=None, ratio=None, angle=None):
-        def _count_arg(arg):
+    def __init__(self, height: util.Distance | None = None, ratio: float | None = None,
+                 angle: util.Angle | None = None) -> None:
+        def _count_arg(arg: object) -> int:
             # return 1 if argument is set (not None), 0 otherwise
             return 0 if (arg is None) else 1
         num_provided_args = _count_arg(height) + _count_arg(ratio) + _count_arg(angle)
@@ -161,7 +162,7 @@ class LiftPosition(object):
             height_mm = (math.sin(angle.radians) * LIFT_ARM_LENGTH.mm) + LIFT_PIVOT_HEIGHT.mm
             self._height = util.Distance(mm=height_mm)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "<%s height=%s ratio=%s angle=%s>" % (self.__class__.__name__, self._height, self.ratio, self.angle)
 
     @property

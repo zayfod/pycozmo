@@ -24,7 +24,7 @@ class ReplayApp(object):
             for i in replay_messages:
                 self.packet_id_filter.deny_ids(pycozmo.protocol_encoder.PACKETS_BY_GROUP[i])
 
-    def load_engine_pkts(self, fspec):
+    def load_engine_pkts(self, fspec: str) -> None:
         self.pkts = []
 
         self.frame_count = 0
@@ -61,7 +61,7 @@ class ReplayApp(object):
         print("Loaded {} engine packets from {} frames.".format(
             len(self.pkts), self.frame_count))
 
-    def replay(self, fspec):
+    def replay(self, fspec: str) -> None:
         self.load_engine_pkts(fspec)
 
         pycozmo.setup_basic_logging(log_level="DEBUG", protocol_log_level="DEBUG")
@@ -95,7 +95,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main():
+def main() -> None:
     args = parse_args()
     fspec = args.pcap_file
     log_messages: list[str] = []   # "objects", "audio", "state"]

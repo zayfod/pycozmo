@@ -5,7 +5,7 @@ Cozmo procedural face rendering.
 """
 
 from functools import lru_cache
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
 import random
 
 from PIL import Image, ImageDraw
@@ -115,7 +115,7 @@ class ProceduralLid(ProceduralBase):
 
     @classmethod
     @lru_cache(maxsize=3)
-    def get_black(cls, width, height):
+    def get_black(cls, width: int, height: int) -> Image.Image:
         return Image.new("1", (width, height), color=0)
 
     def render(self, im: Image.Image) -> None:
@@ -538,10 +538,10 @@ class ProceduralFaceGenerator:
     BLINK_SCALE_Y = 0.01
     BLINK_STEPS = robot.FRAME_RATE // 6
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.current_face = ProceduralFace()
 
-    def _blink(self):
+    def _blink(self) -> Iterator[Image.Image]:
         """ Generate blink animation. """
 
         # Create blink face at the position of the current face.
@@ -570,7 +570,7 @@ class ProceduralFaceGenerator:
             im2 = Image.fromarray(np_im2)
             yield im2
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Image.Image | None]:
         """ Generate eye animation. """
 
         while True:

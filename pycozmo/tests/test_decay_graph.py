@@ -6,7 +6,7 @@ from pycozmo.emotions import DecayGraph, Node
 
 class TestDecayGraph(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.graph = DecayGraph([
             Node(x=0, y=1),
             Node(x=10, y=1),
@@ -14,7 +14,7 @@ class TestDecayGraph(unittest.TestCase):
             Node(x=100, y=0),
         ])
 
-    def test_increment_calculation(self):
+    def test_increment_calculation(self) -> None:
         # negative values
         self.assertAlmostEqual(self.graph.evaluate(-1), 1.0)
         # value between nodes

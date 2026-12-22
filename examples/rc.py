@@ -6,7 +6,9 @@ import argparse
 import logging
 import time
 import threading
+from collections.abc import Callable
 from struct import unpack
+from typing import IO, Any
 from select import select
 
 if sys.platform != "linux":
@@ -38,13 +40,13 @@ class XboxController(object):
     ID_VENDOR_LOGITECH = 0x046d
     ID_PRODUCT_GAMEPAD_F310 = -15843
 
-    def __init__(self, event_device=None):
+    def __init__(self, event_device: str | None = None) -> None:
         if not event_device:
             event_device = self.discover_event_device()
         self.event_device = event_device
 
     @classmethod
-    def get_deviceid(cls, f):
+    def get_deviceid(cls, f: IO[str]) -> tuple[int, int, int, int]:
         # Read device identity and capabilities
         buf = b"\0" * 8
         try:
@@ -56,7 +58,7 @@ class XboxController(object):
         return bus, vendor, product, version
 
     @classmethod
-    def discover_event_device(cls):
+    def discover_event_device(cls) -> str | None:
         res = None
         # Look for event devices.
         path = "/dev/input"
@@ -85,26 +87,26 @@ class XboxController(object):
 class InputThread(object):
     """ Thread for reading input. """
 
-    def __init__(self, controller, handler):
+    def __init__(self, controller: XboxController, handler: Callable[[Any], None]) -> None:
         self._stop = False
         self._thread: threading.Thread | None = None
         self._controller = controller
         self._handler = handler
 
-    def start(self):
+    def start(self) -> None:
         self._stop = False
         self._thread = threading.Thread(target=self.run, name="InputThread")
         self._thread.daemon = True
         self._thread.start()
 
-    def stop(self):
+    def stop(self) -> None:
         logging.debug("Input thread stopping...")
         self._stop = True
         if self._thread:
             self._thread.join()
         logging.debug("Input thread joined.")
 
-    def run(self):
+    def run(self) -> None:
         logging.debug("Input thread started.")
         dev = InputDevice(self._controller.event_device)
         fds = {dev.fd: dev}
@@ -126,7 +128,7 @@ class InputThread(object):
 class RCApp(object):
     """ Application class. """
 
-    def __init__(self, event_device=None):
+    def __init__(self, event_device: str | None = None) -> None:
         logging.info("Initializing...")
         self._stop = False
         self.controller = XboxController(event_device)
@@ -138,7 +140,7 @@ class RCApp(object):
         self.speed_right = 0.0  # 0 - 1.0
         self.lift = True
 
-    def init(self):
+    def init(self) -> bool:
         """ Initialize application. """
         self._stop = False
         # Check event device.
@@ -156,7 +158,7 @@ class RCApp(object):
         time.sleep(0.5)
         return True
 
-    def term(self):
+    def term(self) -> None:
         """ Terminate application. """
         logging.info("Terminating...")
 
@@ -164,7 +166,7 @@ class RCApp(object):
         self.cli.disconnect()
         self.cli.stop()
 
-    def run(self):
+    def run(self) -> None:
         """ Main loop. """
         logging.info("Starting...")
 
@@ -180,17 +182,17 @@ class RCApp(object):
 
         logging.info("Done.")
 
-    def stop(self):
+    def stop(self) -> None:
         logging.debug("Stopping...")
         self._stop = True
 
-    def _drive_lift(self, speed):
+    def _drive_lift(self, speed: float) -> None:
         if self.lift:
             self.cli.move_lift(speed)
         else:
             self.cli.move_head(speed)
 
-    def _drive_wheels(self, speed_left, speed_right):
+    def _drive_wheels(self, speed_left: float, speed_right: float) -> None:
         lw = int(speed_left * pycozmo.MAX_WHEEL_SPEED.mmps)
         rw = int(speed_right * pycozmo.MAX_WHEEL_SPEED.mmps)
         self.cli.drive_wheels(lwheel_speed=lw, rwheel_speed=rw)
@@ -221,7 +223,7 @@ class RCApp(object):
         else:
             return v_a, -v_b
 
-    def _handle_input(self, e):     # noqa: C901
+    def _handle_input(self, e: Any) -> None:
         update = False
         update2 = False
 
@@ -323,7 +325,7 @@ class RCApp(object):
             self._drive_wheels(self.speed_left, self.speed_right)
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     """ Parse command-line arguments. """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('-v', '--verbose', action='store_true', help='verbose')
@@ -332,7 +334,7 @@ def parse_args():
     return args
 
 
-def main():
+def main() -> None:
     # Parse command-line.
     args = parse_args()
 

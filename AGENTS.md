@@ -21,7 +21,8 @@ All three must pass. CI runs them with Python 3.11 to 3.15 on Linux, and a subse
 and macOS.
 
 - Lines are at most 120 characters.
-- Type hints use Python 3.11+ syntax (`list[int]`, `X | None`).
+- Type hints use Python 3.11+ syntax (`list[int]`, `X | None`). mypy runs in strict mode, so every function needs
+  type hints.
 - Remove stale `__pycache__` directories if tests behave unexpectedly after switching branches.
 
 

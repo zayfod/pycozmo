@@ -7,19 +7,19 @@ import pycozmo
 
 class TestLoadSoundBank(unittest.TestCase):
 
-    def test_invalid(self):
+    def test_invalid(self) -> None:
         f = io.BytesIO(b"")
         reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
         with self.assertRaises(pycozmo.audiokinetic.exception.AudioKineticIOError):
             reader.load_file(f, "test")
 
-    def test_invalid2(self):
+    def test_invalid2(self) -> None:
         f = io.BytesIO(b"ZZZZZZZZ")
         reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
         with self.assertRaises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
             reader.load_file(f, "test")
 
-    def test_empty(self):
+    def test_empty(self) -> None:
         f = io.BytesIO(b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0")
         reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
         soundbank = reader.load_file(f, "test")
@@ -30,7 +30,7 @@ class TestLoadSoundBank(unittest.TestCase):
         self.assertEqual(soundbank.data_offset, -1)
         self.assertEqual(len(soundbank.objs), 0)
 
-    def test_data_section(self):
+    def test_data_section(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"DATA\0\0\0\0")
@@ -38,7 +38,7 @@ class TestLoadSoundBank(unittest.TestCase):
         soundbank = reader.load_file(f, "test")
         self.assertEqual(soundbank.data_offset, f.tell())
 
-    def test_data_index_empty(self):
+    def test_data_index_empty(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"DIDX\0\0\0\0")
@@ -46,7 +46,7 @@ class TestLoadSoundBank(unittest.TestCase):
         soundbank = reader.load_file(f, "test")
         self.assertEqual(len(soundbank.objs), 0)
 
-    def test_data_index_invalid(self):
+    def test_data_index_invalid(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"DIDX\xff\0\0\0")
@@ -54,7 +54,7 @@ class TestLoadSoundBank(unittest.TestCase):
         with self.assertRaises(pycozmo.audiokinetic.exception.AudioKineticIOError):
             reader.load_file(f, "test")
 
-    def test_data_index(self):
+    def test_data_index(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"DIDX\x0c\0\0\0\x01\0\0\0\x02\0\0\0\x03\0\0\0")
@@ -68,7 +68,7 @@ class TestLoadSoundBank(unittest.TestCase):
         self.assertEqual(file.offset, 2)
         self.assertEqual(file.length, 3)
 
-    def test_hirc_empty(self):
+    def test_hirc_empty(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"HIRC\x04\0\0\0\0\0\0\0")
@@ -76,7 +76,7 @@ class TestLoadSoundBank(unittest.TestCase):
         soundbank = reader.load_file(f, "test")
         self.assertEqual(len(soundbank.objs), 0)
 
-    def test_hirc_invalid(self):
+    def test_hirc_invalid(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"HIRC\xff\0\0\0\xff\0\0\0")
@@ -84,7 +84,7 @@ class TestLoadSoundBank(unittest.TestCase):
         with self.assertRaises(pycozmo.audiokinetic.exception.AudioKineticIOError):
             reader.load_file(f, "test")
 
-    def test_event(self):
+    def test_event(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"HIRC\x15\0\0\0\x01\0\0\0\x04\x0c\0\0\0\x01\0\0\0\x01\0\0\0\x02\0\0\0")
@@ -99,7 +99,7 @@ class TestLoadSoundBank(unittest.TestCase):
         self.assertEqual(len(event.action_ids), 1)
         self.assertEqual(event.action_ids[0], 2)
 
-    def test_event_action(self):
+    def test_event_action(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"HIRC\x14\0\0\0\x01\0\0\0\x03\x0b\0\0\0\x01\0\0\0\x03\x04\xdd\xcc\xbb\xaa\0")
@@ -114,7 +114,7 @@ class TestLoadSoundBank(unittest.TestCase):
         self.assertEqual(event_action.type, 4)
         self.assertEqual(event_action.reference_id, 0xaabbccdd)
 
-    def test_sfx(self):
+    def test_sfx(self) -> None:
         f = io.BytesIO(
             b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
             b"HIRC\x1e\0\0\0\x01\0\0\0\x02\x15\0\0\0\x01\0\0\0\x01\0\0\0\x02\x03\0\0\0\x04\0\0\0\x01\0\0\0")

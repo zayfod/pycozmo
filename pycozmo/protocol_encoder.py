@@ -9,6 +9,8 @@ Do not modify.
 """
 
 import enum
+from collections.abc import Sequence
+from typing import Self
 
 from .protocol_ast import PacketType
 from .protocol_base import Struct, Packet as Packet
@@ -219,14 +221,22 @@ class LightState(Struct):
         "_offset",  # int16
     )
 
+    _on_color: int
+    _off_color: int
+    _on_frames: int
+    _off_frames: int
+    _transition_on_frames: int
+    _transition_off_frames: int
+    _offset: int
+
     def __init__(self,
-                 on_color=0,
-                 off_color=0,
-                 on_frames=0,
-                 off_frames=0,
-                 transition_on_frames=0,
-                 transition_off_frames=0,
-                 offset=0):
+                 on_color: int = 0,
+                 off_color: int = 0,
+                 on_frames: int = 0,
+                 off_frames: int = 0,
+                 transition_on_frames: int = 0,
+                 transition_off_frames: int = 0,
+                 offset: int = 0) -> None:
         self.on_color = on_color
         self.off_color = off_color
         self.on_frames = on_frames
@@ -236,62 +246,62 @@ class LightState(Struct):
         self.offset = offset
 
     @property
-    def on_color(self):
+    def on_color(self) -> int:
         return self._on_color
 
     @on_color.setter
-    def on_color(self, value):
+    def on_color(self, value: int) -> None:
         self._on_color = validate_integer("on_color", value, 0, 65535)
 
     @property
-    def off_color(self):
+    def off_color(self) -> int:
         return self._off_color
 
     @off_color.setter
-    def off_color(self, value):
+    def off_color(self, value: int) -> None:
         self._off_color = validate_integer("off_color", value, 0, 65535)
 
     @property
-    def on_frames(self):
+    def on_frames(self) -> int:
         return self._on_frames
 
     @on_frames.setter
-    def on_frames(self, value):
+    def on_frames(self, value: int) -> None:
         self._on_frames = validate_integer("on_frames", value, 0, 255)
 
     @property
-    def off_frames(self):
+    def off_frames(self) -> int:
         return self._off_frames
 
     @off_frames.setter
-    def off_frames(self, value):
+    def off_frames(self, value: int) -> None:
         self._off_frames = validate_integer("off_frames", value, 0, 255)
 
     @property
-    def transition_on_frames(self):
+    def transition_on_frames(self) -> int:
         return self._transition_on_frames
 
     @transition_on_frames.setter
-    def transition_on_frames(self, value):
+    def transition_on_frames(self, value: int) -> None:
         self._transition_on_frames = validate_integer("transition_on_frames", value, 0, 255)
 
     @property
-    def transition_off_frames(self):
+    def transition_off_frames(self) -> int:
         return self._transition_off_frames
 
     @transition_off_frames.setter
-    def transition_off_frames(self, value):
+    def transition_off_frames(self, value: int) -> None:
         self._transition_off_frames = validate_integer("transition_off_frames", value, 0, 255)
 
     @property
-    def offset(self):
+    def offset(self) -> int:
         return self._offset
 
     @offset.setter
-    def offset(self, value):
+    def offset(self, value: int) -> None:
         self._offset = validate_integer("offset", value, -32768, 32767)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             2 + \
@@ -301,7 +311,7 @@ class LightState(Struct):
             1 + \
             2
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "on_color={on_color}, " \
                "off_color={off_color}, " \
@@ -319,12 +329,12 @@ class LightState(Struct):
                 transition_off_frames=self._transition_off_frames,
                 offset=self._offset)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._on_color, "H")
         writer.write(self._off_color, "H")
         writer.write(self._on_frames, "B")
@@ -334,13 +344,13 @@ class LightState(Struct):
         writer.write(self._offset, "h")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         on_color = reader.read("H")
         off_color = reader.read("H")
         on_frames = reader.read("B")
@@ -366,10 +376,14 @@ class PathSegmentSpeed(Struct):
         "_decel_mmps2",  # float
     )
 
+    _speed_mmps: float
+    _accel_mmps2: float
+    _decel_mmps2: float
+
     def __init__(self,
-                 speed_mmps=0.0,
-                 accel_mmps2=0.0,
-                 decel_mmps2=0.0):
+                 speed_mmps: float = 0.0,
+                 accel_mmps2: float = 0.0,
+                 decel_mmps2: float = 0.0) -> None:
         # Speed in millimeters per second.
         self.speed_mmps = speed_mmps
         # Acceleration in millimeters per second squared.
@@ -378,36 +392,36 @@ class PathSegmentSpeed(Struct):
         self.decel_mmps2 = decel_mmps2
 
     @property
-    def speed_mmps(self):
+    def speed_mmps(self) -> float:
         return self._speed_mmps
 
     @speed_mmps.setter
-    def speed_mmps(self, value):
+    def speed_mmps(self, value: float) -> None:
         self._speed_mmps = validate_float("speed_mmps", value)
 
     @property
-    def accel_mmps2(self):
+    def accel_mmps2(self) -> float:
         return self._accel_mmps2
 
     @accel_mmps2.setter
-    def accel_mmps2(self, value):
+    def accel_mmps2(self, value: float) -> None:
         self._accel_mmps2 = validate_float("accel_mmps2", value)
 
     @property
-    def decel_mmps2(self):
+    def decel_mmps2(self) -> float:
         return self._decel_mmps2
 
     @decel_mmps2.setter
-    def decel_mmps2(self, value):
+    def decel_mmps2(self, value: float) -> None:
         self._decel_mmps2 = validate_float("decel_mmps2", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "speed_mmps={speed_mmps}, " \
                "accel_mmps2={accel_mmps2}, " \
@@ -417,24 +431,24 @@ class PathSegmentSpeed(Struct):
                 accel_mmps2=self._accel_mmps2,
                 decel_mmps2=self._decel_mmps2)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._speed_mmps, "f")
         writer.write(self._accel_mmps2, "f")
         writer.write(self._decel_mmps2, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         speed_mmps = reader.read("f")
         accel_mmps2 = reader.read("f")
         decel_mmps2 = reader.read("f")
@@ -449,32 +463,32 @@ class Connect(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.CONNECT, packet_id=None)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -485,32 +499,32 @@ class Disconnect(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.DISCONNECT, packet_id=None)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -525,11 +539,16 @@ class Ping(Packet):
         "_unknown",  # uint8
     )
 
+    _time_sent_ms: float
+    _counter: int
+    _last: int
+    _unknown: int
+
     def __init__(self,
-                 time_sent_ms=0.0,
-                 counter=0,
-                 last=0,
-                 unknown=0):
+                 time_sent_ms: float = 0.0,
+                 counter: int = 0,
+                 last: int = 0,
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.PING, packet_id=None)
         self.time_sent_ms = time_sent_ms
         self.counter = counter
@@ -537,45 +556,45 @@ class Ping(Packet):
         self.unknown = unknown
 
     @property
-    def time_sent_ms(self):
+    def time_sent_ms(self) -> float:
         return self._time_sent_ms
 
     @time_sent_ms.setter
-    def time_sent_ms(self, value):
+    def time_sent_ms(self, value: float) -> None:
         self._time_sent_ms = validate_float("time_sent_ms", value)
 
     @property
-    def counter(self):
+    def counter(self) -> int:
         return self._counter
 
     @counter.setter
-    def counter(self, value):
+    def counter(self, value: int) -> None:
         self._counter = validate_integer("counter", value, 0, 4294967295)
 
     @property
-    def last(self):
+    def last(self) -> int:
         return self._last
 
     @last.setter
-    def last(self, value):
+    def last(self, value: int) -> None:
         self._last = validate_integer("last", value, 0, 4294967295)
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             8 + \
             4 + \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "time_sent_ms={time_sent_ms}, " \
                "counter={counter}, " \
@@ -587,25 +606,25 @@ class Ping(Packet):
                 last=self._last,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._time_sent_ms, "d")
         writer.write(self._counter, "L")
         writer.write(self._last, "L")
         writer.write(self._unknown, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         time_sent_ms = reader.read("d")
         counter = reader.read("L")
         last = reader.read("L")
@@ -622,32 +641,32 @@ class Keyframe(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.KEYFRAME, packet_id=None)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -660,37 +679,40 @@ class LightStateCenter(Packet):
         "_unknown",  # uint8
     )
 
+    _states: Sequence[LightState]
+    _unknown: int
+
     def __init__(self,
-                 states=(),
-                 unknown=0):
+                 states: Sequence[LightState] = (),
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x03)
         # Top, middle, and bottom light state.
         self.states = states
         self.unknown = unknown
 
     @property
-    def states(self):
+    def states(self) -> Sequence[LightState]:
         return self._states
 
     @states.setter
-    def states(self, value):
+    def states(self, value: Sequence[LightState]) -> None:
         self._states = validate_farray(
             "states", value, 3, lambda name, value_inner: validate_object(name, value_inner, LightState))
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             get_object_farray_size(self._states, 3) + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "states={states}, " \
                "unknown={unknown})".format(
@@ -698,23 +720,23 @@ class LightStateCenter(Packet):
                 states=self._states,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_object_farray(self._states, 3)
         writer.write(self._unknown, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         states = reader.read_object_farray(LightState.from_reader, 3)
         unknown = reader.read("B")
         return cls(
@@ -728,46 +750,48 @@ class CubeLights(Packet):
         "_states",  # LightState[4]
     )
 
+    _states: Sequence[LightState]
+
     def __init__(self,
-                 states=()):
+                 states: Sequence[LightState] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x04)
         self.states = states
 
     @property
-    def states(self):
+    def states(self) -> Sequence[LightState]:
         return self._states
 
     @states.setter
-    def states(self, value):
+    def states(self, value: Sequence[LightState]) -> None:
         self._states = validate_farray(
             "states", value, 4, lambda name, value_inner: validate_object(name, value_inner, LightState))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             get_object_farray_size(self._states, 4)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "states={states})".format(
                 type=type(self).__name__,
                 states=self._states)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_object_farray(self._states, 4)
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         states = reader.read_object_farray(LightState.from_reader, 4)
         return cls(
             states=states)
@@ -780,9 +804,12 @@ class ObjectConnect(Packet):
         "_object_id",  # uint8
     )
 
+    _factory_id: int
+    _object_id: int
+
     def __init__(self,
-                 factory_id=0,
-                 object_id=0):
+                 factory_id: int = 0,
+                 object_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x05)
         # Factory ID, or 0 to disconnect the slot.
         self.factory_id = factory_id
@@ -790,27 +817,27 @@ class ObjectConnect(Packet):
         self.object_id = object_id
 
     @property
-    def factory_id(self):
+    def factory_id(self) -> int:
         return self._factory_id
 
     @factory_id.setter
-    def factory_id(self, value):
+    def factory_id(self, value: int) -> None:
         self._factory_id = validate_integer("factory_id", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "factory_id={factory_id}, " \
                "object_id={object_id})".format(
@@ -818,23 +845,23 @@ class ObjectConnect(Packet):
                 factory_id=self._factory_id,
                 object_id=self._object_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._factory_id, "L")
         writer.write(self._object_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         factory_id = reader.read("L")
         object_id = reader.read("B")
         return cls(
@@ -849,35 +876,38 @@ class StreamObjectAccel(Packet):
         "_enable",  # bool
     )
 
+    _object_id: int
+    _enable: bool
+
     def __init__(self,
-                 object_id=0,
-                 enable=False):
+                 object_id: int = 0,
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x08)
         self.object_id = object_id
         self.enable = enable
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "object_id={object_id}, " \
                "enable={enable})".format(
@@ -885,23 +915,23 @@ class StreamObjectAccel(Packet):
                 object_id=self._object_id,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._object_id, "L")
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         object_id = reader.read("L")
         enable = bool(reader.read("b"))
         return cls(
@@ -915,45 +945,47 @@ class SetAccessoryDiscovery(Packet):
         "_enable",  # bool
     )
 
+    _enable: bool
+
     def __init__(self,
-                 enable=False):
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x0a)
         self.enable = enable
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "enable={enable})".format(
                 type=type(self).__name__,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         enable = bool(reader.read("b"))
         return cls(
             enable=enable)
@@ -965,45 +997,47 @@ class SetHeadLight(Packet):
         "_enable",  # bool
     )
 
+    _enable: bool
+
     def __init__(self,
-                 enable=False):
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x0b)
         self.enable = enable
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "enable={enable})".format(
                 type=type(self).__name__,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         enable = bool(reader.read("b"))
         return cls(
             enable=enable)
@@ -1016,35 +1050,38 @@ class CubeId(Packet):
         "_rotation_period_frames",  # uint8
     )
 
+    _object_id: int
+    _rotation_period_frames: int
+
     def __init__(self,
-                 object_id=0,
-                 rotation_period_frames=0):
+                 object_id: int = 0,
+                 rotation_period_frames: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x10)
         self.object_id = object_id
         self.rotation_period_frames = rotation_period_frames
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def rotation_period_frames(self):
+    def rotation_period_frames(self) -> int:
         return self._rotation_period_frames
 
     @rotation_period_frames.setter
-    def rotation_period_frames(self, value):
+    def rotation_period_frames(self, value: int) -> None:
         self._rotation_period_frames = validate_integer("rotation_period_frames", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "object_id={object_id}, " \
                "rotation_period_frames={rotation_period_frames})".format(
@@ -1052,23 +1089,23 @@ class CubeId(Packet):
                 object_id=self._object_id,
                 rotation_period_frames=self._rotation_period_frames)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._object_id, "L")
         writer.write(self._rotation_period_frames, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         object_id = reader.read("L")
         rotation_period_frames = reader.read("B")
         return cls(
@@ -1083,37 +1120,40 @@ class LightStateSide(Packet):
         "_unknown",  # uint8
     )
 
+    _states: Sequence[LightState]
+    _unknown: int
+
     def __init__(self,
-                 states=(),
-                 unknown=0):
+                 states: Sequence[LightState] = (),
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x11)
         # Left and right light state.
         self.states = states
         self.unknown = unknown
 
     @property
-    def states(self):
+    def states(self) -> Sequence[LightState]:
         return self._states
 
     @states.setter
-    def states(self, value):
+    def states(self, value: Sequence[LightState]) -> None:
         self._states = validate_farray(
             "states", value, 2, lambda name, value_inner: validate_object(name, value_inner, LightState))
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             get_object_farray_size(self._states, 2) + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "states={states}, " \
                "unknown={unknown})".format(
@@ -1121,23 +1161,23 @@ class LightStateSide(Packet):
                 states=self._states,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_object_farray(self._states, 2)
         writer.write(self._unknown, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         states = reader.read_object_farray(LightState.from_reader, 2)
         unknown = reader.read("B")
         return cls(
@@ -1150,32 +1190,32 @@ class Enable(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x25)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -1190,11 +1230,16 @@ class DriveWheels(Packet):
         "_rwheel_accel_mmps2",  # float
     )
 
+    _lwheel_speed_mmps: float
+    _rwheel_speed_mmps: float
+    _lwheel_accel_mmps2: float
+    _rwheel_accel_mmps2: float
+
     def __init__(self,
-                 lwheel_speed_mmps=0.0,
-                 rwheel_speed_mmps=0.0,
-                 lwheel_accel_mmps2=0.0,
-                 rwheel_accel_mmps2=0.0):
+                 lwheel_speed_mmps: float = 0.0,
+                 rwheel_speed_mmps: float = 0.0,
+                 lwheel_accel_mmps2: float = 0.0,
+                 rwheel_accel_mmps2: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x32)
         self.lwheel_speed_mmps = lwheel_speed_mmps
         self.rwheel_speed_mmps = rwheel_speed_mmps
@@ -1202,45 +1247,45 @@ class DriveWheels(Packet):
         self.rwheel_accel_mmps2 = rwheel_accel_mmps2
 
     @property
-    def lwheel_speed_mmps(self):
+    def lwheel_speed_mmps(self) -> float:
         return self._lwheel_speed_mmps
 
     @lwheel_speed_mmps.setter
-    def lwheel_speed_mmps(self, value):
+    def lwheel_speed_mmps(self, value: float) -> None:
         self._lwheel_speed_mmps = validate_float("lwheel_speed_mmps", value)
 
     @property
-    def rwheel_speed_mmps(self):
+    def rwheel_speed_mmps(self) -> float:
         return self._rwheel_speed_mmps
 
     @rwheel_speed_mmps.setter
-    def rwheel_speed_mmps(self, value):
+    def rwheel_speed_mmps(self, value: float) -> None:
         self._rwheel_speed_mmps = validate_float("rwheel_speed_mmps", value)
 
     @property
-    def lwheel_accel_mmps2(self):
+    def lwheel_accel_mmps2(self) -> float:
         return self._lwheel_accel_mmps2
 
     @lwheel_accel_mmps2.setter
-    def lwheel_accel_mmps2(self, value):
+    def lwheel_accel_mmps2(self, value: float) -> None:
         self._lwheel_accel_mmps2 = validate_float("lwheel_accel_mmps2", value)
 
     @property
-    def rwheel_accel_mmps2(self):
+    def rwheel_accel_mmps2(self) -> float:
         return self._rwheel_accel_mmps2
 
     @rwheel_accel_mmps2.setter
-    def rwheel_accel_mmps2(self, value):
+    def rwheel_accel_mmps2(self, value: float) -> None:
         self._rwheel_accel_mmps2 = validate_float("rwheel_accel_mmps2", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "lwheel_speed_mmps={lwheel_speed_mmps}, " \
                "rwheel_speed_mmps={rwheel_speed_mmps}, " \
@@ -1252,25 +1297,25 @@ class DriveWheels(Packet):
                 lwheel_accel_mmps2=self._lwheel_accel_mmps2,
                 rwheel_accel_mmps2=self._rwheel_accel_mmps2)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._lwheel_speed_mmps, "f")
         writer.write(self._rwheel_speed_mmps, "f")
         writer.write(self._lwheel_accel_mmps2, "f")
         writer.write(self._rwheel_accel_mmps2, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         lwheel_speed_mmps = reader.read("f")
         rwheel_speed_mmps = reader.read("f")
         lwheel_accel_mmps2 = reader.read("f")
@@ -1290,46 +1335,50 @@ class DriveArc(Packet):
         "_radius_mm",  # int16
     )
 
+    _speed: float
+    _accel: float
+    _radius_mm: int
+
     def __init__(self,
-                 speed=0.0,
-                 accel=0.0,
-                 radius_mm=0):
+                 speed: float = 0.0,
+                 accel: float = 0.0,
+                 radius_mm: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x33)
         self.speed = speed
         self.accel = accel
         self.radius_mm = radius_mm
 
     @property
-    def speed(self):
+    def speed(self) -> float:
         return self._speed
 
     @speed.setter
-    def speed(self, value):
+    def speed(self, value: float) -> None:
         self._speed = validate_float("speed", value)
 
     @property
-    def accel(self):
+    def accel(self) -> float:
         return self._accel
 
     @accel.setter
-    def accel(self, value):
+    def accel(self, value: float) -> None:
         self._accel = validate_float("accel", value)
 
     @property
-    def radius_mm(self):
+    def radius_mm(self) -> int:
         return self._radius_mm
 
     @radius_mm.setter
-    def radius_mm(self, value):
+    def radius_mm(self, value: int) -> None:
         self._radius_mm = validate_integer("radius_mm", value, -32768, 32767)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             2
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "speed={speed}, " \
                "accel={accel}, " \
@@ -1339,24 +1388,24 @@ class DriveArc(Packet):
                 accel=self._accel,
                 radius_mm=self._radius_mm)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._speed, "f")
         writer.write(self._accel, "f")
         writer.write(self._radius_mm, "h")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         speed = reader.read("f")
         accel = reader.read("f")
         radius_mm = reader.read("h")
@@ -1372,45 +1421,47 @@ class MoveLift(Packet):
         "_speed_rad_per_sec",  # float
     )
 
+    _speed_rad_per_sec: float
+
     def __init__(self,
-                 speed_rad_per_sec=0.0):
+                 speed_rad_per_sec: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x34)
         self.speed_rad_per_sec = speed_rad_per_sec
 
     @property
-    def speed_rad_per_sec(self):
+    def speed_rad_per_sec(self) -> float:
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
-    def speed_rad_per_sec(self, value):
+    def speed_rad_per_sec(self, value: float) -> None:
         self._speed_rad_per_sec = validate_float("speed_rad_per_sec", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "speed_rad_per_sec={speed_rad_per_sec})".format(
                 type=type(self).__name__,
                 speed_rad_per_sec=self._speed_rad_per_sec)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._speed_rad_per_sec, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         speed_rad_per_sec = reader.read("f")
         return cls(
             speed_rad_per_sec=speed_rad_per_sec)
@@ -1422,45 +1473,47 @@ class MoveHead(Packet):
         "_speed_rad_per_sec",  # float
     )
 
+    _speed_rad_per_sec: float
+
     def __init__(self,
-                 speed_rad_per_sec=0.0):
+                 speed_rad_per_sec: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x35)
         self.speed_rad_per_sec = speed_rad_per_sec
 
     @property
-    def speed_rad_per_sec(self):
+    def speed_rad_per_sec(self) -> float:
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
-    def speed_rad_per_sec(self, value):
+    def speed_rad_per_sec(self, value: float) -> None:
         self._speed_rad_per_sec = validate_float("speed_rad_per_sec", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "speed_rad_per_sec={speed_rad_per_sec})".format(
                 type=type(self).__name__,
                 speed_rad_per_sec=self._speed_rad_per_sec)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._speed_rad_per_sec, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         speed_rad_per_sec = reader.read("f")
         return cls(
             speed_rad_per_sec=speed_rad_per_sec)
@@ -1476,12 +1529,18 @@ class SetLiftHeight(Packet):
         "_action_id",  # uint8
     )
 
+    _height_mm: float
+    _max_speed_rad_per_sec: float
+    _accel_rad_per_sec2: float
+    _duration_sec: float
+    _action_id: int
+
     def __init__(self,
-                 height_mm=0.0,
-                 max_speed_rad_per_sec=3.0,
-                 accel_rad_per_sec2=20.0,
-                 duration_sec=0.0,
-                 action_id=0):
+                 height_mm: float = 0.0,
+                 max_speed_rad_per_sec: float = 3.0,
+                 accel_rad_per_sec2: float = 20.0,
+                 duration_sec: float = 0.0,
+                 action_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x36)
         self.height_mm = height_mm
         self.max_speed_rad_per_sec = max_speed_rad_per_sec
@@ -1491,46 +1550,46 @@ class SetLiftHeight(Packet):
         self.action_id = action_id
 
     @property
-    def height_mm(self):
+    def height_mm(self) -> float:
         return self._height_mm
 
     @height_mm.setter
-    def height_mm(self, value):
+    def height_mm(self, value: float) -> None:
         self._height_mm = validate_float("height_mm", value)
 
     @property
-    def max_speed_rad_per_sec(self):
+    def max_speed_rad_per_sec(self) -> float:
         return self._max_speed_rad_per_sec
 
     @max_speed_rad_per_sec.setter
-    def max_speed_rad_per_sec(self, value):
+    def max_speed_rad_per_sec(self, value: float) -> None:
         self._max_speed_rad_per_sec = validate_float("max_speed_rad_per_sec", value)
 
     @property
-    def accel_rad_per_sec2(self):
+    def accel_rad_per_sec2(self) -> float:
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
-    def accel_rad_per_sec2(self, value):
+    def accel_rad_per_sec2(self, value: float) -> None:
         self._accel_rad_per_sec2 = validate_float("accel_rad_per_sec2", value)
 
     @property
-    def duration_sec(self):
+    def duration_sec(self) -> float:
         return self._duration_sec
 
     @duration_sec.setter
-    def duration_sec(self, value):
+    def duration_sec(self, value: float) -> None:
         self._duration_sec = validate_float("duration_sec", value)
 
     @property
-    def action_id(self):
+    def action_id(self) -> int:
         return self._action_id
 
     @action_id.setter
-    def action_id(self, value):
+    def action_id(self, value: int) -> None:
         self._action_id = validate_integer("action_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -1538,7 +1597,7 @@ class SetLiftHeight(Packet):
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "height_mm={height_mm}, " \
                "max_speed_rad_per_sec={max_speed_rad_per_sec}, " \
@@ -1552,12 +1611,12 @@ class SetLiftHeight(Packet):
                 duration_sec=self._duration_sec,
                 action_id=self._action_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._height_mm, "f")
         writer.write(self._max_speed_rad_per_sec, "f")
         writer.write(self._accel_rad_per_sec2, "f")
@@ -1565,13 +1624,13 @@ class SetLiftHeight(Packet):
         writer.write(self._action_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         height_mm = reader.read("f")
         max_speed_rad_per_sec = reader.read("f")
         accel_rad_per_sec2 = reader.read("f")
@@ -1595,12 +1654,18 @@ class SetHeadAngle(Packet):
         "_action_id",  # uint8
     )
 
+    _angle_rad: float
+    _max_speed_rad_per_sec: float
+    _accel_rad_per_sec2: float
+    _duration_sec: float
+    _action_id: int
+
     def __init__(self,
-                 angle_rad=0.0,
-                 max_speed_rad_per_sec=15.0,
-                 accel_rad_per_sec2=20.0,
-                 duration_sec=0.0,
-                 action_id=0):
+                 angle_rad: float = 0.0,
+                 max_speed_rad_per_sec: float = 15.0,
+                 accel_rad_per_sec2: float = 20.0,
+                 duration_sec: float = 0.0,
+                 action_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x37)
         self.angle_rad = angle_rad
         self.max_speed_rad_per_sec = max_speed_rad_per_sec
@@ -1610,46 +1675,46 @@ class SetHeadAngle(Packet):
         self.action_id = action_id
 
     @property
-    def angle_rad(self):
+    def angle_rad(self) -> float:
         return self._angle_rad
 
     @angle_rad.setter
-    def angle_rad(self, value):
+    def angle_rad(self, value: float) -> None:
         self._angle_rad = validate_float("angle_rad", value)
 
     @property
-    def max_speed_rad_per_sec(self):
+    def max_speed_rad_per_sec(self) -> float:
         return self._max_speed_rad_per_sec
 
     @max_speed_rad_per_sec.setter
-    def max_speed_rad_per_sec(self, value):
+    def max_speed_rad_per_sec(self, value: float) -> None:
         self._max_speed_rad_per_sec = validate_float("max_speed_rad_per_sec", value)
 
     @property
-    def accel_rad_per_sec2(self):
+    def accel_rad_per_sec2(self) -> float:
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
-    def accel_rad_per_sec2(self, value):
+    def accel_rad_per_sec2(self, value: float) -> None:
         self._accel_rad_per_sec2 = validate_float("accel_rad_per_sec2", value)
 
     @property
-    def duration_sec(self):
+    def duration_sec(self) -> float:
         return self._duration_sec
 
     @duration_sec.setter
-    def duration_sec(self, value):
+    def duration_sec(self, value: float) -> None:
         self._duration_sec = validate_float("duration_sec", value)
 
     @property
-    def action_id(self):
+    def action_id(self) -> int:
         return self._action_id
 
     @action_id.setter
-    def action_id(self, value):
+    def action_id(self, value: int) -> None:
         self._action_id = validate_integer("action_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -1657,7 +1722,7 @@ class SetHeadAngle(Packet):
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "angle_rad={angle_rad}, " \
                "max_speed_rad_per_sec={max_speed_rad_per_sec}, " \
@@ -1671,12 +1736,12 @@ class SetHeadAngle(Packet):
                 duration_sec=self._duration_sec,
                 action_id=self._action_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._angle_rad, "f")
         writer.write(self._max_speed_rad_per_sec, "f")
         writer.write(self._accel_rad_per_sec2, "f")
@@ -1684,13 +1749,13 @@ class SetHeadAngle(Packet):
         writer.write(self._action_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         angle_rad = reader.read("f")
         max_speed_rad_per_sec = reader.read("f")
         accel_rad_per_sec2 = reader.read("f")
@@ -1717,15 +1782,24 @@ class TurnInPlace(Packet):
         "_action_id",  # uint8
     )
 
+    _angle_rad: float
+    _speed_rad_per_sec: float
+    _accel_rad_per_sec2: float
+    _angle_tolerance_rad: float
+    _unknown4: int
+    _unknown5: int
+    _is_absolute: bool
+    _action_id: int
+
     def __init__(self,
-                 angle_rad=0.0,
-                 speed_rad_per_sec=0.0,
-                 accel_rad_per_sec2=0.0,
-                 angle_tolerance_rad=0.0,
-                 unknown4=0,
-                 unknown5=0,
-                 is_absolute=False,
-                 action_id=0):
+                 angle_rad: float = 0.0,
+                 speed_rad_per_sec: float = 0.0,
+                 accel_rad_per_sec2: float = 0.0,
+                 angle_tolerance_rad: float = 0.0,
+                 unknown4: int = 0,
+                 unknown5: int = 0,
+                 is_absolute: bool = False,
+                 action_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x39)
         self.angle_rad = angle_rad
         self.speed_rad_per_sec = speed_rad_per_sec
@@ -1737,70 +1811,70 @@ class TurnInPlace(Packet):
         self.action_id = action_id
 
     @property
-    def angle_rad(self):
+    def angle_rad(self) -> float:
         return self._angle_rad
 
     @angle_rad.setter
-    def angle_rad(self, value):
+    def angle_rad(self, value: float) -> None:
         self._angle_rad = validate_float("angle_rad", value)
 
     @property
-    def speed_rad_per_sec(self):
+    def speed_rad_per_sec(self) -> float:
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
-    def speed_rad_per_sec(self, value):
+    def speed_rad_per_sec(self, value: float) -> None:
         self._speed_rad_per_sec = validate_float("speed_rad_per_sec", value)
 
     @property
-    def accel_rad_per_sec2(self):
+    def accel_rad_per_sec2(self) -> float:
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
-    def accel_rad_per_sec2(self, value):
+    def accel_rad_per_sec2(self, value: float) -> None:
         self._accel_rad_per_sec2 = validate_float("accel_rad_per_sec2", value)
 
     @property
-    def angle_tolerance_rad(self):
+    def angle_tolerance_rad(self) -> float:
         return self._angle_tolerance_rad
 
     @angle_tolerance_rad.setter
-    def angle_tolerance_rad(self, value):
+    def angle_tolerance_rad(self, value: float) -> None:
         self._angle_tolerance_rad = validate_float("angle_tolerance_rad", value)
 
     @property
-    def unknown4(self):
+    def unknown4(self) -> int:
         return self._unknown4
 
     @unknown4.setter
-    def unknown4(self, value):
+    def unknown4(self, value: int) -> None:
         self._unknown4 = validate_integer("unknown4", value, 0, 255)
 
     @property
-    def unknown5(self):
+    def unknown5(self) -> int:
         return self._unknown5
 
     @unknown5.setter
-    def unknown5(self, value):
+    def unknown5(self, value: int) -> None:
         self._unknown5 = validate_integer("unknown5", value, 0, 255)
 
     @property
-    def is_absolute(self):
+    def is_absolute(self) -> bool:
         return self._is_absolute
 
     @is_absolute.setter
-    def is_absolute(self, value):
+    def is_absolute(self, value: bool) -> None:
         self._is_absolute = validate_bool("is_absolute", value)
 
     @property
-    def action_id(self):
+    def action_id(self) -> int:
         return self._action_id
 
     @action_id.setter
-    def action_id(self, value):
+    def action_id(self, value: int) -> None:
         self._action_id = validate_integer("action_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -1811,7 +1885,7 @@ class TurnInPlace(Packet):
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "angle_rad={angle_rad}, " \
                "speed_rad_per_sec={speed_rad_per_sec}, " \
@@ -1831,12 +1905,12 @@ class TurnInPlace(Packet):
                 is_absolute=self._is_absolute,
                 action_id=self._action_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._angle_rad, "f")
         writer.write(self._speed_rad_per_sec, "f")
         writer.write(self._accel_rad_per_sec2, "f")
@@ -1847,13 +1921,13 @@ class TurnInPlace(Packet):
         writer.write(self._action_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         angle_rad = reader.read("f")
         speed_rad_per_sec = reader.read("f")
         accel_rad_per_sec2 = reader.read("f")
@@ -1878,32 +1952,32 @@ class StopAllMotors(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x3b)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -1915,45 +1989,47 @@ class ClearPath(Packet):
         "_unknown",  # uint16
     )
 
+    _unknown: int
+
     def __init__(self,
-                 unknown=0):
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x3c)
         self.unknown = unknown
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 65535)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "unknown={unknown})".format(
                 type=type(self).__name__,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._unknown, "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         unknown = reader.read("H")
         return cls(
             unknown=unknown)
@@ -1971,14 +2047,22 @@ class AppendPathSegLine(Packet):
         "_decel_mmps2",  # float
     )
 
+    _from_x: float
+    _from_y: float
+    _to_x: float
+    _to_y: float
+    _speed_mmps: float
+    _accel_mmps2: float
+    _decel_mmps2: float
+
     def __init__(self,
-                 from_x=0.0,
-                 from_y=0.0,
-                 to_x=0.0,
-                 to_y=0.0,
-                 speed_mmps=0.0,
-                 accel_mmps2=0.0,
-                 decel_mmps2=0.0):
+                 from_x: float = 0.0,
+                 from_y: float = 0.0,
+                 to_x: float = 0.0,
+                 to_y: float = 0.0,
+                 speed_mmps: float = 0.0,
+                 accel_mmps2: float = 0.0,
+                 decel_mmps2: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x3d)
         self.from_x = from_x
         self.from_y = from_y
@@ -1989,62 +2073,62 @@ class AppendPathSegLine(Packet):
         self.decel_mmps2 = decel_mmps2
 
     @property
-    def from_x(self):
+    def from_x(self) -> float:
         return self._from_x
 
     @from_x.setter
-    def from_x(self, value):
+    def from_x(self, value: float) -> None:
         self._from_x = validate_float("from_x", value)
 
     @property
-    def from_y(self):
+    def from_y(self) -> float:
         return self._from_y
 
     @from_y.setter
-    def from_y(self, value):
+    def from_y(self, value: float) -> None:
         self._from_y = validate_float("from_y", value)
 
     @property
-    def to_x(self):
+    def to_x(self) -> float:
         return self._to_x
 
     @to_x.setter
-    def to_x(self, value):
+    def to_x(self, value: float) -> None:
         self._to_x = validate_float("to_x", value)
 
     @property
-    def to_y(self):
+    def to_y(self) -> float:
         return self._to_y
 
     @to_y.setter
-    def to_y(self, value):
+    def to_y(self, value: float) -> None:
         self._to_y = validate_float("to_y", value)
 
     @property
-    def speed_mmps(self):
+    def speed_mmps(self) -> float:
         return self._speed_mmps
 
     @speed_mmps.setter
-    def speed_mmps(self, value):
+    def speed_mmps(self, value: float) -> None:
         self._speed_mmps = validate_float("speed_mmps", value)
 
     @property
-    def accel_mmps2(self):
+    def accel_mmps2(self) -> float:
         return self._accel_mmps2
 
     @accel_mmps2.setter
-    def accel_mmps2(self, value):
+    def accel_mmps2(self, value: float) -> None:
         self._accel_mmps2 = validate_float("accel_mmps2", value)
 
     @property
-    def decel_mmps2(self):
+    def decel_mmps2(self) -> float:
         return self._decel_mmps2
 
     @decel_mmps2.setter
-    def decel_mmps2(self, value):
+    def decel_mmps2(self, value: float) -> None:
         self._decel_mmps2 = validate_float("decel_mmps2", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -2054,7 +2138,7 @@ class AppendPathSegLine(Packet):
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "from_x={from_x}, " \
                "from_y={from_y}, " \
@@ -2072,12 +2156,12 @@ class AppendPathSegLine(Packet):
                 accel_mmps2=self._accel_mmps2,
                 decel_mmps2=self._decel_mmps2)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._from_x, "f")
         writer.write(self._from_y, "f")
         writer.write(self._to_x, "f")
@@ -2087,13 +2171,13 @@ class AppendPathSegLine(Packet):
         writer.write(self._decel_mmps2, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         from_x = reader.read("f")
         from_y = reader.read("f")
         to_x = reader.read("f")
@@ -2124,15 +2208,24 @@ class AppendPathSegArc(Packet):
         "_decel_mmps2",  # float
     )
 
+    _center_x: float
+    _center_y: float
+    _radius_mm: float
+    _start_angle_rad: float
+    _sweep_rad: float
+    _speed_mmps: float
+    _accel_mmps2: float
+    _decel_mmps2: float
+
     def __init__(self,
-                 center_x=0.0,
-                 center_y=0.0,
-                 radius_mm=0.0,
-                 start_angle_rad=0.0,
-                 sweep_rad=0.0,
-                 speed_mmps=0.0,
-                 accel_mmps2=0.0,
-                 decel_mmps2=0.0):
+                 center_x: float = 0.0,
+                 center_y: float = 0.0,
+                 radius_mm: float = 0.0,
+                 start_angle_rad: float = 0.0,
+                 sweep_rad: float = 0.0,
+                 speed_mmps: float = 0.0,
+                 accel_mmps2: float = 0.0,
+                 decel_mmps2: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x3e)
         self.center_x = center_x
         self.center_y = center_y
@@ -2144,70 +2237,70 @@ class AppendPathSegArc(Packet):
         self.decel_mmps2 = decel_mmps2
 
     @property
-    def center_x(self):
+    def center_x(self) -> float:
         return self._center_x
 
     @center_x.setter
-    def center_x(self, value):
+    def center_x(self, value: float) -> None:
         self._center_x = validate_float("center_x", value)
 
     @property
-    def center_y(self):
+    def center_y(self) -> float:
         return self._center_y
 
     @center_y.setter
-    def center_y(self, value):
+    def center_y(self, value: float) -> None:
         self._center_y = validate_float("center_y", value)
 
     @property
-    def radius_mm(self):
+    def radius_mm(self) -> float:
         return self._radius_mm
 
     @radius_mm.setter
-    def radius_mm(self, value):
+    def radius_mm(self, value: float) -> None:
         self._radius_mm = validate_float("radius_mm", value)
 
     @property
-    def start_angle_rad(self):
+    def start_angle_rad(self) -> float:
         return self._start_angle_rad
 
     @start_angle_rad.setter
-    def start_angle_rad(self, value):
+    def start_angle_rad(self, value: float) -> None:
         self._start_angle_rad = validate_float("start_angle_rad", value)
 
     @property
-    def sweep_rad(self):
+    def sweep_rad(self) -> float:
         return self._sweep_rad
 
     @sweep_rad.setter
-    def sweep_rad(self, value):
+    def sweep_rad(self, value: float) -> None:
         self._sweep_rad = validate_float("sweep_rad", value)
 
     @property
-    def speed_mmps(self):
+    def speed_mmps(self) -> float:
         return self._speed_mmps
 
     @speed_mmps.setter
-    def speed_mmps(self, value):
+    def speed_mmps(self, value: float) -> None:
         self._speed_mmps = validate_float("speed_mmps", value)
 
     @property
-    def accel_mmps2(self):
+    def accel_mmps2(self) -> float:
         return self._accel_mmps2
 
     @accel_mmps2.setter
-    def accel_mmps2(self, value):
+    def accel_mmps2(self, value: float) -> None:
         self._accel_mmps2 = validate_float("accel_mmps2", value)
 
     @property
-    def decel_mmps2(self):
+    def decel_mmps2(self) -> float:
         return self._decel_mmps2
 
     @decel_mmps2.setter
-    def decel_mmps2(self, value):
+    def decel_mmps2(self, value: float) -> None:
         self._decel_mmps2 = validate_float("decel_mmps2", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -2218,7 +2311,7 @@ class AppendPathSegArc(Packet):
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "center_x={center_x}, " \
                "center_y={center_y}, " \
@@ -2238,12 +2331,12 @@ class AppendPathSegArc(Packet):
                 accel_mmps2=self._accel_mmps2,
                 decel_mmps2=self._decel_mmps2)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._center_x, "f")
         writer.write(self._center_y, "f")
         writer.write(self._radius_mm, "f")
@@ -2254,13 +2347,13 @@ class AppendPathSegArc(Packet):
         writer.write(self._decel_mmps2, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         center_x = reader.read("f")
         center_y = reader.read("f")
         radius_mm = reader.read("f")
@@ -2293,15 +2386,24 @@ class AppendPathSegPointTurn(Packet):
         "_unknown",  # bool
     )
 
+    _x: float
+    _y: float
+    _angle_rad: float
+    _angle_tolerance_rad: float
+    _speed_mmps: float
+    _accel_mmps2: float
+    _decel_mmps2: float
+    _unknown: bool
+
     def __init__(self,
-                 x=0.0,
-                 y=0.0,
-                 angle_rad=0.0,
-                 angle_tolerance_rad=0.0,
-                 speed_mmps=0.0,
-                 accel_mmps2=0.0,
-                 decel_mmps2=0.0,
-                 unknown=False):
+                 x: float = 0.0,
+                 y: float = 0.0,
+                 angle_rad: float = 0.0,
+                 angle_tolerance_rad: float = 0.0,
+                 speed_mmps: float = 0.0,
+                 accel_mmps2: float = 0.0,
+                 decel_mmps2: float = 0.0,
+                 unknown: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x3f)
         self.x = x
         self.y = y
@@ -2313,70 +2415,70 @@ class AppendPathSegPointTurn(Packet):
         self.unknown = unknown
 
     @property
-    def x(self):
+    def x(self) -> float:
         return self._x
 
     @x.setter
-    def x(self, value):
+    def x(self, value: float) -> None:
         self._x = validate_float("x", value)
 
     @property
-    def y(self):
+    def y(self) -> float:
         return self._y
 
     @y.setter
-    def y(self, value):
+    def y(self, value: float) -> None:
         self._y = validate_float("y", value)
 
     @property
-    def angle_rad(self):
+    def angle_rad(self) -> float:
         return self._angle_rad
 
     @angle_rad.setter
-    def angle_rad(self, value):
+    def angle_rad(self, value: float) -> None:
         self._angle_rad = validate_float("angle_rad", value)
 
     @property
-    def angle_tolerance_rad(self):
+    def angle_tolerance_rad(self) -> float:
         return self._angle_tolerance_rad
 
     @angle_tolerance_rad.setter
-    def angle_tolerance_rad(self, value):
+    def angle_tolerance_rad(self, value: float) -> None:
         self._angle_tolerance_rad = validate_float("angle_tolerance_rad", value)
 
     @property
-    def speed_mmps(self):
+    def speed_mmps(self) -> float:
         return self._speed_mmps
 
     @speed_mmps.setter
-    def speed_mmps(self, value):
+    def speed_mmps(self, value: float) -> None:
         self._speed_mmps = validate_float("speed_mmps", value)
 
     @property
-    def accel_mmps2(self):
+    def accel_mmps2(self) -> float:
         return self._accel_mmps2
 
     @accel_mmps2.setter
-    def accel_mmps2(self, value):
+    def accel_mmps2(self, value: float) -> None:
         self._accel_mmps2 = validate_float("accel_mmps2", value)
 
     @property
-    def decel_mmps2(self):
+    def decel_mmps2(self) -> float:
         return self._decel_mmps2
 
     @decel_mmps2.setter
-    def decel_mmps2(self, value):
+    def decel_mmps2(self, value: float) -> None:
         self._decel_mmps2 = validate_float("decel_mmps2", value)
 
     @property
-    def unknown(self):
+    def unknown(self) -> bool:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: bool) -> None:
         self._unknown = validate_bool("unknown", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -2387,7 +2489,7 @@ class AppendPathSegPointTurn(Packet):
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "x={x}, " \
                "y={y}, " \
@@ -2407,12 +2509,12 @@ class AppendPathSegPointTurn(Packet):
                 decel_mmps2=self._decel_mmps2,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._x, "f")
         writer.write(self._y, "f")
         writer.write(self._angle_rad, "f")
@@ -2423,13 +2525,13 @@ class AppendPathSegPointTurn(Packet):
         writer.write(int(self._unknown), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         x = reader.read("f")
         y = reader.read("f")
         angle_rad = reader.read("f")
@@ -2456,35 +2558,38 @@ class TrimPath(Packet):
         "_tail",  # uint8
     )
 
+    _head: int
+    _tail: int
+
     def __init__(self,
-                 head=0,
-                 tail=0):
+                 head: int = 0,
+                 tail: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x40)
         self.head = head
         self.tail = tail
 
     @property
-    def head(self):
+    def head(self) -> int:
         return self._head
 
     @head.setter
-    def head(self, value):
+    def head(self, value: int) -> None:
         self._head = validate_integer("head", value, 0, 255)
 
     @property
-    def tail(self):
+    def tail(self) -> int:
         return self._tail
 
     @tail.setter
-    def tail(self, value):
+    def tail(self, value: int) -> None:
         self._tail = validate_integer("tail", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "head={head}, " \
                "tail={tail})".format(
@@ -2492,23 +2597,23 @@ class TrimPath(Packet):
                 head=self._head,
                 tail=self._tail)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._head, "B")
         writer.write(self._tail, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         head = reader.read("B")
         tail = reader.read("B")
         return cls(
@@ -2523,35 +2628,38 @@ class ExecutePath(Packet):
         "_unknown",  # bool
     )
 
+    _event_id: int
+    _unknown: bool
+
     def __init__(self,
-                 event_id=0,
-                 unknown=False):
+                 event_id: int = 0,
+                 unknown: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x41)
         self.event_id = event_id
         self.unknown = unknown
 
     @property
-    def event_id(self):
+    def event_id(self) -> int:
         return self._event_id
 
     @event_id.setter
-    def event_id(self, value):
+    def event_id(self, value: int) -> None:
         self._event_id = validate_integer("event_id", value, 0, 65535)
 
     @property
-    def unknown(self):
+    def unknown(self) -> bool:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: bool) -> None:
         self._unknown = validate_bool("unknown", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "event_id={event_id}, " \
                "unknown={unknown})".format(
@@ -2559,23 +2667,23 @@ class ExecutePath(Packet):
                 event_id=self._event_id,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._event_id, "H")
         writer.write(int(self._unknown), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         event_id = reader.read("H")
         unknown = bool(reader.read("b"))
         return cls(
@@ -2594,13 +2702,20 @@ class SetOrigin(Packet):
         "_unknown5",  # uint32
     )
 
+    _unknown0: int
+    _pose_frame_id: int
+    _pose_origin_id: int
+    _pose_x: float
+    _pose_y: float
+    _unknown5: int
+
     def __init__(self,
-                 unknown0=0,
-                 pose_frame_id=0,
-                 pose_origin_id=1,
-                 pose_x=0.0,
-                 pose_y=0.0,
-                 unknown5=2147483648):
+                 unknown0: int = 0,
+                 pose_frame_id: int = 0,
+                 pose_origin_id: int = 1,
+                 pose_x: float = 0.0,
+                 pose_y: float = 0.0,
+                 unknown5: int = 2147483648) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x45)
         self.unknown0 = unknown0
         self.pose_frame_id = pose_frame_id
@@ -2610,54 +2725,54 @@ class SetOrigin(Packet):
         self.unknown5 = unknown5
 
     @property
-    def unknown0(self):
+    def unknown0(self) -> int:
         return self._unknown0
 
     @unknown0.setter
-    def unknown0(self, value):
+    def unknown0(self, value: int) -> None:
         self._unknown0 = validate_integer("unknown0", value, 0, 4294967295)
 
     @property
-    def pose_frame_id(self):
+    def pose_frame_id(self) -> int:
         return self._pose_frame_id
 
     @pose_frame_id.setter
-    def pose_frame_id(self, value):
+    def pose_frame_id(self, value: int) -> None:
         self._pose_frame_id = validate_integer("pose_frame_id", value, 0, 4294967295)
 
     @property
-    def pose_origin_id(self):
+    def pose_origin_id(self) -> int:
         return self._pose_origin_id
 
     @pose_origin_id.setter
-    def pose_origin_id(self, value):
+    def pose_origin_id(self, value: int) -> None:
         self._pose_origin_id = validate_integer("pose_origin_id", value, 0, 4294967295)
 
     @property
-    def pose_x(self):
+    def pose_x(self) -> float:
         return self._pose_x
 
     @pose_x.setter
-    def pose_x(self, value):
+    def pose_x(self, value: float) -> None:
         self._pose_x = validate_float("pose_x", value)
 
     @property
-    def pose_y(self):
+    def pose_y(self) -> float:
         return self._pose_y
 
     @pose_y.setter
-    def pose_y(self, value):
+    def pose_y(self, value: float) -> None:
         self._pose_y = validate_float("pose_y", value)
 
     @property
-    def unknown5(self):
+    def unknown5(self) -> int:
         return self._unknown5
 
     @unknown5.setter
-    def unknown5(self, value):
+    def unknown5(self, value: int) -> None:
         self._unknown5 = validate_integer("unknown5", value, 0, 4294967295)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -2666,7 +2781,7 @@ class SetOrigin(Packet):
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "unknown0={unknown0}, " \
                "pose_frame_id={pose_frame_id}, " \
@@ -2682,12 +2797,12 @@ class SetOrigin(Packet):
                 pose_y=self._pose_y,
                 unknown5=self._unknown5)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._unknown0, "L")
         writer.write(self._pose_frame_id, "L")
         writer.write(self._pose_origin_id, "L")
@@ -2696,13 +2811,13 @@ class SetOrigin(Packet):
         writer.write(self._unknown5, "L")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         unknown0 = reader.read("L")
         pose_frame_id = reader.read("L")
         pose_origin_id = reader.read("L")
@@ -2725,35 +2840,38 @@ class SyncTime(Packet):
         "_unknown",  # uint32
     )
 
+    _timestamp: int
+    _unknown: int
+
     def __init__(self,
-                 timestamp=0,
-                 unknown=0):
+                 timestamp: int = 0,
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x4b)
         self.timestamp = timestamp
         self.unknown = unknown
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 4294967295)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "unknown={unknown})".format(
@@ -2761,23 +2879,23 @@ class SyncTime(Packet):
                 timestamp=self._timestamp,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._unknown, "L")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         unknown = reader.read("L")
         return cls(
@@ -2792,9 +2910,12 @@ class EnableCamera(Packet):
         "_image_resolution",  # ImageResolution
     )
 
+    _image_send_mode: ImageSendMode
+    _image_resolution: ImageResolution
+
     def __init__(self,
-                 image_send_mode=1,
-                 image_resolution=4):
+                 image_send_mode: ImageSendMode | int = 1,
+                 image_resolution: ImageResolution | int = 4) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x4c)
         self.image_send_mode = ImageSendMode(image_send_mode)
         self.image_resolution = ImageResolution(image_resolution)
@@ -2817,12 +2938,12 @@ class EnableCamera(Packet):
         self._image_resolution = value
         validate_integer("image_resolution", value.value, -128, 127)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "image_send_mode={image_send_mode}, " \
                "image_resolution={image_resolution})".format(
@@ -2830,23 +2951,23 @@ class EnableCamera(Packet):
                 image_send_mode=self._image_send_mode,
                 image_resolution=self._image_resolution)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._image_send_mode.value, "b")
         writer.write(self._image_resolution.value, "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         image_send_mode = reader.read("b")
         image_resolution = reader.read("b")
         return cls(
@@ -2862,46 +2983,50 @@ class SetCameraParams(Packet):
         "_auto_exposure_enabled",  # bool
     )
 
+    _gain: float
+    _exposure_ms: int
+    _auto_exposure_enabled: bool
+
     def __init__(self,
-                 gain=0.0,
-                 exposure_ms=0,
-                 auto_exposure_enabled=False):
+                 gain: float = 0.0,
+                 exposure_ms: int = 0,
+                 auto_exposure_enabled: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x57)
         self.gain = gain
         self.exposure_ms = exposure_ms
         self.auto_exposure_enabled = auto_exposure_enabled
 
     @property
-    def gain(self):
+    def gain(self) -> float:
         return self._gain
 
     @gain.setter
-    def gain(self, value):
+    def gain(self, value: float) -> None:
         self._gain = validate_float("gain", value)
 
     @property
-    def exposure_ms(self):
+    def exposure_ms(self) -> int:
         return self._exposure_ms
 
     @exposure_ms.setter
-    def exposure_ms(self, value):
+    def exposure_ms(self, value: int) -> None:
         self._exposure_ms = validate_integer("exposure_ms", value, 0, 65535)
 
     @property
-    def auto_exposure_enabled(self):
+    def auto_exposure_enabled(self) -> bool:
         return self._auto_exposure_enabled
 
     @auto_exposure_enabled.setter
-    def auto_exposure_enabled(self, value):
+    def auto_exposure_enabled(self, value: bool) -> None:
         self._auto_exposure_enabled = validate_bool("auto_exposure_enabled", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "gain={gain}, " \
                "exposure_ms={exposure_ms}, " \
@@ -2911,24 +3036,24 @@ class SetCameraParams(Packet):
                 exposure_ms=self._exposure_ms,
                 auto_exposure_enabled=self._auto_exposure_enabled)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._gain, "f")
         writer.write(self._exposure_ms, "H")
         writer.write(int(self._auto_exposure_enabled), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         gain = reader.read("f")
         exposure_ms = reader.read("H")
         auto_exposure_enabled = bool(reader.read("b"))
@@ -2945,35 +3070,38 @@ class StartMotorCalibration(Packet):
         "_lift",  # bool
     )
 
+    _head: bool
+    _lift: bool
+
     def __init__(self,
-                 head=False,
-                 lift=False):
+                 head: bool = False,
+                 lift: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x58)
         self.head = head
         self.lift = lift
 
     @property
-    def head(self):
+    def head(self) -> bool:
         return self._head
 
     @head.setter
-    def head(self, value):
+    def head(self, value: bool) -> None:
         self._head = validate_bool("head", value)
 
     @property
-    def lift(self):
+    def lift(self) -> bool:
         return self._lift
 
     @lift.setter
-    def lift(self, value):
+    def lift(self, value: bool) -> None:
         self._lift = validate_bool("lift", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "head={head}, " \
                "lift={lift})".format(
@@ -2981,23 +3109,23 @@ class StartMotorCalibration(Packet):
                 head=self._head,
                 lift=self._lift)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._head), "b")
         writer.write(int(self._lift), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         head = bool(reader.read("b"))
         lift = bool(reader.read("b"))
         return cls(
@@ -3011,45 +3139,47 @@ class EnableStopOnCliff(Packet):
         "_enable",  # bool
     )
 
+    _enable: bool
+
     def __init__(self,
-                 enable=False):
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x60)
         self.enable = enable
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "enable={enable})".format(
                 type=type(self).__name__,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         enable = bool(reader.read("b"))
         return cls(
             enable=enable)
@@ -3061,45 +3191,47 @@ class SetRobotVolume(Packet):
         "_level",  # uint16
     )
 
+    _level: int
+
     def __init__(self,
-                 level=0):
+                 level: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x64)
         self.level = level
 
     @property
-    def level(self):
+    def level(self) -> int:
         return self._level
 
     @level.setter
-    def level(self, value):
+    def level(self, value: int) -> None:
         self._level = validate_integer("level", value, 0, 65535)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "level={level})".format(
                 type=type(self).__name__,
                 level=self._level)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._level, "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         level = reader.read("H")
         return cls(
             level=level)
@@ -3111,45 +3243,47 @@ class EnableColorImages(Packet):
         "_enable",  # bool
     )
 
+    _enable: bool
+
     def __init__(self,
-                 enable=False):
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x66)
         self.enable = enable
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "enable={enable})".format(
                 type=type(self).__name__,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         enable = bool(reader.read("b"))
         return cls(
             enable=enable)
@@ -3165,12 +3299,18 @@ class NvStorageOp(Packet):
         "_data",  # uint8[uint16]
     )
 
+    _tag: NvEntryTag
+    _length: int
+    _op: NvOperation
+    _unknown: int
+    _data: Sequence[int]
+
     def __init__(self,
-                 tag=4294967295,
-                 length=0,
-                 op=0,
-                 unknown=0,
-                 data=()):
+                 tag: NvEntryTag | int = 4294967295,
+                 length: int = 0,
+                 op: NvOperation | int = 0,
+                 unknown: int = 0,
+                 data: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x81)
         self.tag = NvEntryTag(tag)
         self.length = length
@@ -3188,11 +3328,11 @@ class NvStorageOp(Packet):
         validate_integer("tag", value.value, 0, 4294967295)
 
     @property
-    def length(self):
+    def length(self) -> int:
         return self._length
 
     @length.setter
-    def length(self, value):
+    def length(self, value: int) -> None:
         self._length = validate_integer("length", value, -2147483648, 2147483647)
 
     @property
@@ -3205,23 +3345,23 @@ class NvStorageOp(Packet):
         validate_integer("op", value.value, 0, 255)
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 255)
 
     @property
-    def data(self):
+    def data(self) -> Sequence[int]:
         return self._data
 
     @data.setter
-    def data(self, value):
+    def data(self, value: Sequence[int]) -> None:
         self._data = validate_varray(
             "data", value, 65535, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -3229,7 +3369,7 @@ class NvStorageOp(Packet):
             1 + \
             get_varray_size(self._data, 'H', 'B')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "tag={tag}, " \
                "length={length}, " \
@@ -3243,12 +3383,12 @@ class NvStorageOp(Packet):
                 unknown=self._unknown,
                 data=self._data)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._tag.value, "L")
         writer.write(self._length, "l")
         writer.write(self._op.value, "B")
@@ -3256,13 +3396,13 @@ class NvStorageOp(Packet):
         writer.write_varray(self._data, "B", "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         tag = reader.read("L")
         length = reader.read("l")
         op = reader.read("B")
@@ -3281,32 +3421,32 @@ class AbortAnimation(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x8d)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -3318,46 +3458,48 @@ class OutputAudio(Packet):
         "_samples",  # uint8[744]
     )
 
+    _samples: Sequence[int]
+
     def __init__(self,
-                 samples=()):
+                 samples: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x8e)
         self.samples = samples
 
     @property
-    def samples(self):
+    def samples(self) -> Sequence[int]:
         return self._samples
 
     @samples.setter
-    def samples(self, value):
+    def samples(self, value: Sequence[int]) -> None:
         self._samples = validate_farray(
             "samples", value, 744, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             744
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "samples={samples})".format(
                 type=type(self).__name__,
                 samples=self._samples)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_farray(self._samples, "B", 744)
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         samples = reader.read_farray("B", 744)
         return cls(
             samples=samples)
@@ -3368,32 +3510,32 @@ class OutputSilence(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x8f)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -3404,32 +3546,32 @@ class RecordHeading(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x91)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -3447,14 +3589,22 @@ class TurnToRecordedHeading(Packet):
         "_use_shortest_dir",  # bool
     )
 
+    _offset_deg: int
+    _speed_deg_per_sec: int
+    _accel_deg_per_sec_2: int
+    _decel_deg_per_sec_2: int
+    _tolerance_deg: int
+    _num_half_revs: int
+    _use_shortest_dir: bool
+
     def __init__(self,
-                 offset_deg=0,
-                 speed_deg_per_sec=0,
-                 accel_deg_per_sec_2=1000,
-                 decel_deg_per_sec_2=1000,
-                 tolerance_deg=2,
-                 num_half_revs=0,
-                 use_shortest_dir=False):
+                 offset_deg: int = 0,
+                 speed_deg_per_sec: int = 0,
+                 accel_deg_per_sec_2: int = 1000,
+                 decel_deg_per_sec_2: int = 1000,
+                 tolerance_deg: int = 2,
+                 num_half_revs: int = 0,
+                 use_shortest_dir: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x92)
         self.offset_deg = offset_deg
         self.speed_deg_per_sec = speed_deg_per_sec
@@ -3465,62 +3615,62 @@ class TurnToRecordedHeading(Packet):
         self.use_shortest_dir = use_shortest_dir
 
     @property
-    def offset_deg(self):
+    def offset_deg(self) -> int:
         return self._offset_deg
 
     @offset_deg.setter
-    def offset_deg(self, value):
+    def offset_deg(self, value: int) -> None:
         self._offset_deg = validate_integer("offset_deg", value, -32768, 32767)
 
     @property
-    def speed_deg_per_sec(self):
+    def speed_deg_per_sec(self) -> int:
         return self._speed_deg_per_sec
 
     @speed_deg_per_sec.setter
-    def speed_deg_per_sec(self, value):
+    def speed_deg_per_sec(self, value: int) -> None:
         self._speed_deg_per_sec = validate_integer("speed_deg_per_sec", value, -32768, 32767)
 
     @property
-    def accel_deg_per_sec_2(self):
+    def accel_deg_per_sec_2(self) -> int:
         return self._accel_deg_per_sec_2
 
     @accel_deg_per_sec_2.setter
-    def accel_deg_per_sec_2(self, value):
+    def accel_deg_per_sec_2(self, value: int) -> None:
         self._accel_deg_per_sec_2 = validate_integer("accel_deg_per_sec_2", value, -32768, 32767)
 
     @property
-    def decel_deg_per_sec_2(self):
+    def decel_deg_per_sec_2(self) -> int:
         return self._decel_deg_per_sec_2
 
     @decel_deg_per_sec_2.setter
-    def decel_deg_per_sec_2(self, value):
+    def decel_deg_per_sec_2(self, value: int) -> None:
         self._decel_deg_per_sec_2 = validate_integer("decel_deg_per_sec_2", value, -32768, 32767)
 
     @property
-    def tolerance_deg(self):
+    def tolerance_deg(self) -> int:
         return self._tolerance_deg
 
     @tolerance_deg.setter
-    def tolerance_deg(self, value):
+    def tolerance_deg(self, value: int) -> None:
         self._tolerance_deg = validate_integer("tolerance_deg", value, 0, 65535)
 
     @property
-    def num_half_revs(self):
+    def num_half_revs(self) -> int:
         return self._num_half_revs
 
     @num_half_revs.setter
-    def num_half_revs(self, value):
+    def num_half_revs(self, value: int) -> None:
         self._num_half_revs = validate_integer("num_half_revs", value, 0, 65535)
 
     @property
-    def use_shortest_dir(self):
+    def use_shortest_dir(self) -> bool:
         return self._use_shortest_dir
 
     @use_shortest_dir.setter
-    def use_shortest_dir(self, value):
+    def use_shortest_dir(self, value: bool) -> None:
         self._use_shortest_dir = validate_bool("use_shortest_dir", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             2 + \
@@ -3530,7 +3680,7 @@ class TurnToRecordedHeading(Packet):
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "offset_deg={offset_deg}, " \
                "speed_deg_per_sec={speed_deg_per_sec}, " \
@@ -3548,12 +3698,12 @@ class TurnToRecordedHeading(Packet):
                 num_half_revs=self._num_half_revs,
                 use_shortest_dir=self._use_shortest_dir)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._offset_deg, "h")
         writer.write(self._speed_deg_per_sec, "h")
         writer.write(self._accel_deg_per_sec_2, "h")
@@ -3563,13 +3713,13 @@ class TurnToRecordedHeading(Packet):
         writer.write(int(self._use_shortest_dir), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         offset_deg = reader.read("h")
         speed_deg_per_sec = reader.read("h")
         accel_deg_per_sec_2 = reader.read("h")
@@ -3594,35 +3744,38 @@ class AnimHead(Packet):
         "_angle_deg",  # int8
     )
 
+    _duration_ms: int
+    _angle_deg: int
+
     def __init__(self,
-                 duration_ms=0,
-                 angle_deg=0):
+                 duration_ms: int = 0,
+                 angle_deg: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x93)
         self.duration_ms = duration_ms
         self.angle_deg = angle_deg
 
     @property
-    def duration_ms(self):
+    def duration_ms(self) -> int:
         return self._duration_ms
 
     @duration_ms.setter
-    def duration_ms(self, value):
+    def duration_ms(self, value: int) -> None:
         self._duration_ms = validate_integer("duration_ms", value, 0, 65535)
 
     @property
-    def angle_deg(self):
+    def angle_deg(self) -> int:
         return self._angle_deg
 
     @angle_deg.setter
-    def angle_deg(self, value):
+    def angle_deg(self, value: int) -> None:
         self._angle_deg = validate_integer("angle_deg", value, -128, 127)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "duration_ms={duration_ms}, " \
                "angle_deg={angle_deg})".format(
@@ -3630,23 +3783,23 @@ class AnimHead(Packet):
                 duration_ms=self._duration_ms,
                 angle_deg=self._angle_deg)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._duration_ms, "H")
         writer.write(self._angle_deg, "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         duration_ms = reader.read("H")
         angle_deg = reader.read("b")
         return cls(
@@ -3661,35 +3814,38 @@ class AnimLift(Packet):
         "_height_mm",  # uint8
     )
 
+    _duration_ms: int
+    _height_mm: int
+
     def __init__(self,
-                 duration_ms=0,
-                 height_mm=0):
+                 duration_ms: int = 0,
+                 height_mm: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x94)
         self.duration_ms = duration_ms
         self.height_mm = height_mm
 
     @property
-    def duration_ms(self):
+    def duration_ms(self) -> int:
         return self._duration_ms
 
     @duration_ms.setter
-    def duration_ms(self, value):
+    def duration_ms(self, value: int) -> None:
         self._duration_ms = validate_integer("duration_ms", value, 0, 65535)
 
     @property
-    def height_mm(self):
+    def height_mm(self) -> int:
         return self._height_mm
 
     @height_mm.setter
-    def height_mm(self, value):
+    def height_mm(self, value: int) -> None:
         self._height_mm = validate_integer("height_mm", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "duration_ms={duration_ms}, " \
                "height_mm={height_mm})".format(
@@ -3697,23 +3853,23 @@ class AnimLift(Packet):
                 duration_ms=self._duration_ms,
                 height_mm=self._height_mm)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._duration_ms, "H")
         writer.write(self._height_mm, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         duration_ms = reader.read("H")
         height_mm = reader.read("B")
         return cls(
@@ -3727,46 +3883,48 @@ class DisplayImage(Packet):
         "_image",  # uint8[uint16]
     )
 
+    _image: Sequence[int]
+
     def __init__(self,
-                 image=()):
+                 image: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x97)
         self.image = image
 
     @property
-    def image(self):
+    def image(self) -> Sequence[int]:
         return self._image
 
     @image.setter
-    def image(self, value):
+    def image(self, value: Sequence[int]) -> None:
         self._image = validate_varray(
             "image", value, 65535, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             get_varray_size(self._image, 'H', 'B')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "image={image})".format(
                 type=type(self).__name__,
                 image=self._image)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_varray(self._image, "B", "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         image = reader.read_varray("B", "H")
         return cls(
             image=image)
@@ -3778,47 +3936,49 @@ class AnimBackpackLights(Packet):
         "_colors",  # uint16[5]
     )
 
+    _colors: Sequence[int]
+
     def __init__(self,
-                 colors=()):
+                 colors: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x98)
         # Left, front, middle, back, and right.
         self.colors = colors
 
     @property
-    def colors(self):
+    def colors(self) -> Sequence[int]:
         return self._colors
 
     @colors.setter
-    def colors(self, value):
+    def colors(self, value: Sequence[int]) -> None:
         self._colors = validate_farray(
             "colors", value, 5, lambda name, value_inner: validate_integer(name, value_inner, 0, 65535))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             10
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "colors={colors})".format(
                 type=type(self).__name__,
                 colors=self._colors)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write_farray(self._colors, "H", 5)
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         colors = reader.read_farray("H", 5)
         return cls(
             colors=colors)
@@ -3831,35 +3991,38 @@ class AnimBody(Packet):
         "_radius_mm",  # int16
     )
 
+    _speed: int
+    _radius_mm: int
+
     def __init__(self,
-                 speed=0,
-                 radius_mm=0):
+                 speed: int = 0,
+                 radius_mm: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x99)
         self.speed = speed
         self.radius_mm = radius_mm
 
     @property
-    def speed(self):
+    def speed(self) -> int:
         return self._speed
 
     @speed.setter
-    def speed(self, value):
+    def speed(self, value: int) -> None:
         self._speed = validate_integer("speed", value, -32768, 32767)
 
     @property
-    def radius_mm(self):
+    def radius_mm(self) -> int:
         return self._radius_mm
 
     @radius_mm.setter
-    def radius_mm(self, value):
+    def radius_mm(self, value: int) -> None:
         self._radius_mm = validate_integer("radius_mm", value, -32768, 32767)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             2
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "speed={speed}, " \
                "radius_mm={radius_mm})".format(
@@ -3867,23 +4030,23 @@ class AnimBody(Packet):
                 speed=self._speed,
                 radius_mm=self._radius_mm)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._speed, "h")
         writer.write(self._radius_mm, "h")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         speed = reader.read("h")
         radius_mm = reader.read("h")
         return cls(
@@ -3896,32 +4059,32 @@ class EndAnimation(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x9a)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -3933,45 +4096,47 @@ class StartAnimation(Packet):
         "_anim_id",  # uint8
     )
 
+    _anim_id: int
+
     def __init__(self,
-                 anim_id=0):
+                 anim_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x9b)
         self.anim_id = anim_id
 
     @property
-    def anim_id(self):
+    def anim_id(self) -> int:
         return self._anim_id
 
     @anim_id.setter
-    def anim_id(self, value):
+    def anim_id(self, value: int) -> None:
         self._anim_id = validate_integer("anim_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "anim_id={anim_id})".format(
                 type=type(self).__name__,
                 anim_id=self._anim_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._anim_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         anim_id = reader.read("B")
         return cls(
             anim_id=anim_id)
@@ -3982,32 +4147,32 @@ class EnableAnimationState(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x9f)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -4018,32 +4183,32 @@ class ShutdownRobot(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xa9)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -4055,45 +4220,47 @@ class WifiOff(Packet):
         "_enable",  # bool
     )
 
+    _enable: bool
+
     def __init__(self,
-                 enable=False):
+                 enable: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xae)
         self.enable = enable
 
     @property
-    def enable(self):
+    def enable(self) -> bool:
         return self._enable
 
     @enable.setter
-    def enable(self, value):
+    def enable(self, value: bool) -> None:
         self._enable = validate_bool("enable", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "enable={enable})".format(
                 type=type(self).__name__,
                 enable=self._enable)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._enable), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         enable = bool(reader.read("b"))
         return cls(
             enable=enable)
@@ -4106,36 +4273,39 @@ class FirmwareUpdate(Packet):
         "_data",  # uint8[1024]
     )
 
+    _chunk_id: int
+    _data: Sequence[int]
+
     def __init__(self,
-                 chunk_id=0,
-                 data=()):
+                 chunk_id: int = 0,
+                 data: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xaf)
         self.chunk_id = chunk_id
         self.data = data
 
     @property
-    def chunk_id(self):
+    def chunk_id(self) -> int:
         return self._chunk_id
 
     @chunk_id.setter
-    def chunk_id(self, value):
+    def chunk_id(self, value: int) -> None:
         self._chunk_id = validate_integer("chunk_id", value, 0, 65535)
 
     @property
-    def data(self):
+    def data(self) -> Sequence[int]:
         return self._data
 
     @data.setter
-    def data(self, value):
+    def data(self, value: Sequence[int]) -> None:
         self._data = validate_farray(
             "data", value, 1024, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             1024
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "chunk_id={chunk_id}, " \
                "data={data})".format(
@@ -4143,23 +4313,23 @@ class FirmwareUpdate(Packet):
                 chunk_id=self._chunk_id,
                 data=self._data)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._chunk_id, "H")
         writer.write_farray(self._data, "B", 1024)
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         chunk_id = reader.read("H")
         data = reader.read_farray("B", 1024)
         return cls(
@@ -4177,12 +4347,18 @@ class DebugData(Packet):
         "_args",  # uint32[uint8]
     )
 
+    _format_id: int
+    _unused: int
+    _name_id: int
+    _level: int
+    _args: Sequence[int]
+
     def __init__(self,
-                 format_id=0,
-                 unused=0,
-                 name_id=0,
-                 level=0,
-                 args=()):
+                 format_id: int = 0,
+                 unused: int = 0,
+                 name_id: int = 0,
+                 level: int = 0,
+                 args: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xb0)
         # AnkiLogStringTables.json formatTable key.
         self.format_id = format_id
@@ -4195,47 +4371,47 @@ class DebugData(Packet):
         self.args = args
 
     @property
-    def format_id(self):
+    def format_id(self) -> int:
         return self._format_id
 
     @format_id.setter
-    def format_id(self, value):
+    def format_id(self, value: int) -> None:
         self._format_id = validate_integer("format_id", value, 0, 65535)
 
     @property
-    def unused(self):
+    def unused(self) -> int:
         return self._unused
 
     @unused.setter
-    def unused(self, value):
+    def unused(self, value: int) -> None:
         self._unused = validate_integer("unused", value, 0, 65535)
 
     @property
-    def name_id(self):
+    def name_id(self) -> int:
         return self._name_id
 
     @name_id.setter
-    def name_id(self, value):
+    def name_id(self, value: int) -> None:
         self._name_id = validate_integer("name_id", value, 0, 65535)
 
     @property
-    def level(self):
+    def level(self) -> int:
         return self._level
 
     @level.setter
-    def level(self, value):
+    def level(self, value: int) -> None:
         self._level = validate_integer("level", value, -128, 127)
 
     @property
-    def args(self):
+    def args(self) -> Sequence[int]:
         return self._args
 
     @args.setter
-    def args(self, value):
+    def args(self, value: Sequence[int]) -> None:
         self._args = validate_varray(
             "args", value, 255, lambda name, value_inner: validate_integer(name, value_inner, 0, 4294967295))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             2 + \
@@ -4243,7 +4419,7 @@ class DebugData(Packet):
             1 + \
             get_varray_size(self._args, 'B', 'L')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "format_id={format_id}, " \
                "unused={unused}, " \
@@ -4257,12 +4433,12 @@ class DebugData(Packet):
                 level=self._level,
                 args=self._args)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._format_id, "H")
         writer.write(self._unused, "H")
         writer.write(self._name_id, "H")
@@ -4270,13 +4446,13 @@ class DebugData(Packet):
         writer.write_varray(self._args, "L", "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         format_id = reader.read("H")
         unused = reader.read("H")
         name_id = reader.read("H")
@@ -4301,13 +4477,20 @@ class ObjectMoved(Packet):
         "_axis_of_accel",  # UpAxis
     )
 
+    _timestamp: int
+    _object_id: int
+    _active_accel_x: float
+    _active_accel_y: float
+    _active_accel_z: float
+    _axis_of_accel: UpAxis
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0,
-                 active_accel_x=0.0,
-                 active_accel_y=0.0,
-                 active_accel_z=0.0,
-                 axis_of_accel=7):
+                 timestamp: int = 0,
+                 object_id: int = 0,
+                 active_accel_x: float = 0.0,
+                 active_accel_y: float = 0.0,
+                 active_accel_z: float = 0.0,
+                 axis_of_accel: UpAxis | int = 7) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xb4)
         self.timestamp = timestamp
         self.object_id = object_id
@@ -4317,43 +4500,43 @@ class ObjectMoved(Packet):
         self.axis_of_accel = UpAxis(axis_of_accel)
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def active_accel_x(self):
+    def active_accel_x(self) -> float:
         return self._active_accel_x
 
     @active_accel_x.setter
-    def active_accel_x(self, value):
+    def active_accel_x(self, value: float) -> None:
         self._active_accel_x = validate_float("active_accel_x", value)
 
     @property
-    def active_accel_y(self):
+    def active_accel_y(self) -> float:
         return self._active_accel_y
 
     @active_accel_y.setter
-    def active_accel_y(self, value):
+    def active_accel_y(self, value: float) -> None:
         self._active_accel_y = validate_float("active_accel_y", value)
 
     @property
-    def active_accel_z(self):
+    def active_accel_z(self) -> float:
         return self._active_accel_z
 
     @active_accel_z.setter
-    def active_accel_z(self, value):
+    def active_accel_z(self, value: float) -> None:
         self._active_accel_z = validate_float("active_accel_z", value)
 
     @property
@@ -4365,7 +4548,7 @@ class ObjectMoved(Packet):
         self._axis_of_accel = value
         validate_integer("axis_of_accel", value.value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -4374,7 +4557,7 @@ class ObjectMoved(Packet):
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id}, " \
@@ -4390,12 +4573,12 @@ class ObjectMoved(Packet):
                 active_accel_z=self._active_accel_z,
                 axis_of_accel=self._axis_of_accel)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
         writer.write(self._active_accel_x, "f")
@@ -4404,13 +4587,13 @@ class ObjectMoved(Packet):
         writer.write(self._axis_of_accel.value, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         active_accel_x = reader.read("f")
@@ -4433,35 +4616,38 @@ class ObjectStoppedMoving(Packet):
         "_object_id",  # uint32
     )
 
+    _timestamp: int
+    _object_id: int
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0):
+                 timestamp: int = 0,
+                 object_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xb5)
         self.timestamp = timestamp
         self.object_id = object_id
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id})".format(
@@ -4469,23 +4655,23 @@ class ObjectStoppedMoving(Packet):
                 timestamp=self._timestamp,
                 object_id=self._object_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         return cls(
@@ -4504,13 +4690,20 @@ class ObjectTapped(Packet):
         "_tap_pos",  # int8
     )
 
+    _timestamp: int
+    _object_id: int
+    _num_taps: int
+    _tap_time: int
+    _tap_neg: int
+    _tap_pos: int
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0,
-                 num_taps=0,
-                 tap_time=0,
-                 tap_neg=0,
-                 tap_pos=0):
+                 timestamp: int = 0,
+                 object_id: int = 0,
+                 num_taps: int = 0,
+                 tap_time: int = 0,
+                 tap_neg: int = 0,
+                 tap_pos: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xb6)
         self.timestamp = timestamp
         self.object_id = object_id
@@ -4520,54 +4713,54 @@ class ObjectTapped(Packet):
         self.tap_pos = tap_pos
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def num_taps(self):
+    def num_taps(self) -> int:
         return self._num_taps
 
     @num_taps.setter
-    def num_taps(self, value):
+    def num_taps(self, value: int) -> None:
         self._num_taps = validate_integer("num_taps", value, 0, 255)
 
     @property
-    def tap_time(self):
+    def tap_time(self) -> int:
         return self._tap_time
 
     @tap_time.setter
-    def tap_time(self, value):
+    def tap_time(self, value: int) -> None:
         self._tap_time = validate_integer("tap_time", value, 0, 255)
 
     @property
-    def tap_neg(self):
+    def tap_neg(self) -> int:
         return self._tap_neg
 
     @tap_neg.setter
-    def tap_neg(self, value):
+    def tap_neg(self, value: int) -> None:
         self._tap_neg = validate_integer("tap_neg", value, -128, 127)
 
     @property
-    def tap_pos(self):
+    def tap_pos(self) -> int:
         return self._tap_pos
 
     @tap_pos.setter
-    def tap_pos(self, value):
+    def tap_pos(self, value: int) -> None:
         self._tap_pos = validate_integer("tap_pos", value, -128, 127)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -4576,7 +4769,7 @@ class ObjectTapped(Packet):
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id}, " \
@@ -4592,12 +4785,12 @@ class ObjectTapped(Packet):
                 tap_neg=self._tap_neg,
                 tap_pos=self._tap_pos)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
         writer.write(self._num_taps, "B")
@@ -4606,13 +4799,13 @@ class ObjectTapped(Packet):
         writer.write(self._tap_pos, "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         num_taps = reader.read("B")
@@ -4637,11 +4830,16 @@ class ObjectTapFiltered(Packet):
         "_intensity",  # uint8
     )
 
+    _timestamp: int
+    _object_id: int
+    _time: int
+    _intensity: int
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0,
-                 time=0,
-                 intensity=0):
+                 timestamp: int = 0,
+                 object_id: int = 0,
+                 time: int = 0,
+                 intensity: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xb9)
         self.timestamp = timestamp
         self.object_id = object_id
@@ -4649,45 +4847,45 @@ class ObjectTapFiltered(Packet):
         self.intensity = intensity
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def time(self):
+    def time(self) -> int:
         return self._time
 
     @time.setter
-    def time(self, value):
+    def time(self, value: int) -> None:
         self._time = validate_integer("time", value, 0, 255)
 
     @property
-    def intensity(self):
+    def intensity(self) -> int:
         return self._intensity
 
     @intensity.setter
-    def intensity(self, value):
+    def intensity(self, value: int) -> None:
         self._intensity = validate_integer("intensity", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id}, " \
@@ -4699,25 +4897,25 @@ class ObjectTapFiltered(Packet):
                 time=self._time,
                 intensity=self._intensity)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
         writer.write(self._time, "B")
         writer.write(self._intensity, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         time = reader.read("B")
@@ -4735,45 +4933,47 @@ class AcknowledgeAction(Packet):
         "_action_id",  # uint8
     )
 
+    _action_id: int
+
     def __init__(self,
-                 action_id=0):
+                 action_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc4)
         self.action_id = action_id
 
     @property
-    def action_id(self):
+    def action_id(self) -> int:
         return self._action_id
 
     @action_id.setter
-    def action_id(self, value):
+    def action_id(self, value: int) -> None:
         self._action_id = validate_integer("action_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "action_id={action_id})".format(
                 type=type(self).__name__,
                 action_id=self._action_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._action_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         action_id = reader.read("B")
         return cls(
             action_id=action_id)
@@ -4784,32 +4984,32 @@ class RobotDelocalized(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc2)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -4820,32 +5020,32 @@ class RobotPoked(Packet):
     __slots__ = (
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc3)
         pass
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}()".format(type=type(self).__name__)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         pass
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         del reader
         return cls(
             )
@@ -4858,19 +5058,22 @@ class PathFollowingEvent(Packet):
         "_event_type",  # PathEventType
     )
 
+    _event_id: int
+    _event_type: PathEventType
+
     def __init__(self,
-                 event_id=0,
-                 event_type=0):
+                 event_id: int = 0,
+                 event_type: PathEventType | int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc6)
         self.event_id = event_id
         self.event_type = PathEventType(event_type)
 
     @property
-    def event_id(self):
+    def event_id(self) -> int:
         return self._event_id
 
     @event_id.setter
-    def event_id(self, value):
+    def event_id(self, value: int) -> None:
         self._event_id = validate_integer("event_id", value, 0, 65535)
 
     @property
@@ -4882,12 +5085,12 @@ class PathFollowingEvent(Packet):
         self._event_type = value
         validate_integer("event_type", value.value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "event_id={event_id}, " \
                "event_type={event_type})".format(
@@ -4895,23 +5098,23 @@ class PathFollowingEvent(Packet):
                 event_id=self._event_id,
                 event_type=self._event_type)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._event_id, "H")
         writer.write(self._event_type.value, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         event_id = reader.read("H")
         event_type = reader.read("B")
         return cls(
@@ -4927,46 +5130,50 @@ class HardwareInfo(Packet):
         "_unknown2",  # uint8
     )
 
+    _serial_number_head: int
+    _unknown1: int
+    _unknown2: int
+
     def __init__(self,
-                 serial_number_head=0,
-                 unknown1=0,
-                 unknown2=0):
+                 serial_number_head: int = 0,
+                 unknown1: int = 0,
+                 unknown2: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc9)
         self.serial_number_head = serial_number_head
         self.unknown1 = unknown1
         self.unknown2 = unknown2
 
     @property
-    def serial_number_head(self):
+    def serial_number_head(self) -> int:
         return self._serial_number_head
 
     @serial_number_head.setter
-    def serial_number_head(self, value):
+    def serial_number_head(self, value: int) -> None:
         self._serial_number_head = validate_integer("serial_number_head", value, 0, 4294967295)
 
     @property
-    def unknown1(self):
+    def unknown1(self) -> int:
         return self._unknown1
 
     @unknown1.setter
-    def unknown1(self, value):
+    def unknown1(self, value: int) -> None:
         self._unknown1 = validate_integer("unknown1", value, 0, 255)
 
     @property
-    def unknown2(self):
+    def unknown2(self) -> int:
         return self._unknown2
 
     @unknown2.setter
-    def unknown2(self, value):
+    def unknown2(self, value: int) -> None:
         self._unknown2 = validate_integer("unknown2", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "serial_number_head={serial_number_head}, " \
                "unknown1={unknown1}, " \
@@ -4976,24 +5183,24 @@ class HardwareInfo(Packet):
                 unknown1=self._unknown1,
                 unknown2=self._unknown2)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._serial_number_head, "L")
         writer.write(self._unknown1, "B")
         writer.write(self._unknown2, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         serial_number_head = reader.read("L")
         unknown1 = reader.read("B")
         unknown2 = reader.read("B")
@@ -5009,45 +5216,47 @@ class AnimationStarted(Packet):
         "_anim_id",  # uint8
     )
 
+    _anim_id: int
+
     def __init__(self,
-                 anim_id=0):
+                 anim_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xca)
         self.anim_id = anim_id
 
     @property
-    def anim_id(self):
+    def anim_id(self) -> int:
         return self._anim_id
 
     @anim_id.setter
-    def anim_id(self, value):
+    def anim_id(self, value: int) -> None:
         self._anim_id = validate_integer("anim_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "anim_id={anim_id})".format(
                 type=type(self).__name__,
                 anim_id=self._anim_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._anim_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         anim_id = reader.read("B")
         return cls(
             anim_id=anim_id)
@@ -5059,45 +5268,47 @@ class AnimationEnded(Packet):
         "_anim_id",  # uint8
     )
 
+    _anim_id: int
+
     def __init__(self,
-                 anim_id=0):
+                 anim_id: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xcb)
         self.anim_id = anim_id
 
     @property
-    def anim_id(self):
+    def anim_id(self) -> int:
         return self._anim_id
 
     @anim_id.setter
-    def anim_id(self, value):
+    def anim_id(self, value: int) -> None:
         self._anim_id = validate_integer("anim_id", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "anim_id={anim_id})".format(
                 type=type(self).__name__,
                 anim_id=self._anim_id)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._anim_id, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         anim_id = reader.read("B")
         return cls(
             anim_id=anim_id)
@@ -5113,12 +5324,18 @@ class NvStorageOpResult(Packet):
         "_data",  # uint8[uint16]
     )
 
+    _tag: NvEntryTag
+    _length: int
+    _op: NvOperation
+    _result: NvResult
+    _data: Sequence[int]
+
     def __init__(self,
-                 tag=4294967295,
-                 length=0,
-                 op=0,
-                 result=0,
-                 data=()):
+                 tag: NvEntryTag | int = 4294967295,
+                 length: int = 0,
+                 op: NvOperation | int = 0,
+                 result: NvResult | int = 0,
+                 data: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xcd)
         self.tag = NvEntryTag(tag)
         self.length = length
@@ -5136,11 +5353,11 @@ class NvStorageOpResult(Packet):
         validate_integer("tag", value.value, 0, 4294967295)
 
     @property
-    def length(self):
+    def length(self) -> int:
         return self._length
 
     @length.setter
-    def length(self, value):
+    def length(self, value: int) -> None:
         self._length = validate_integer("length", value, -2147483648, 2147483647)
 
     @property
@@ -5162,15 +5379,15 @@ class NvStorageOpResult(Packet):
         validate_integer("result", value.value, -128, 127)
 
     @property
-    def data(self):
+    def data(self) -> Sequence[int]:
         return self._data
 
     @data.setter
-    def data(self, value):
+    def data(self, value: Sequence[int]) -> None:
         self._data = validate_varray(
             "data", value, 65535, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -5178,7 +5395,7 @@ class NvStorageOpResult(Packet):
             1 + \
             get_varray_size(self._data, 'H', 'B')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "tag={tag}, " \
                "length={length}, " \
@@ -5192,12 +5409,12 @@ class NvStorageOpResult(Packet):
                 result=self._result,
                 data=self._data)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._tag.value, "L")
         writer.write(self._length, "l")
         writer.write(self._op.value, "B")
@@ -5205,13 +5422,13 @@ class NvStorageOpResult(Packet):
         writer.write_varray(self._data, "B", "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         tag = reader.read("L")
         length = reader.read("l")
         op = reader.read("B")
@@ -5233,46 +5450,50 @@ class ObjectPowerLevel(Packet):
         "_battery_level",  # uint8
     )
 
+    _object_id: int
+    _missed_packets: int
+    _battery_level: int
+
     def __init__(self,
-                 object_id=0,
-                 missed_packets=0,
-                 battery_level=0):
+                 object_id: int = 0,
+                 missed_packets: int = 0,
+                 battery_level: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xce)
         self.object_id = object_id
         self.missed_packets = missed_packets
         self.battery_level = battery_level
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def missed_packets(self):
+    def missed_packets(self) -> int:
         return self._missed_packets
 
     @missed_packets.setter
-    def missed_packets(self, value):
+    def missed_packets(self, value: int) -> None:
         self._missed_packets = validate_integer("missed_packets", value, 0, 4294967295)
 
     @property
-    def battery_level(self):
+    def battery_level(self) -> int:
         return self._battery_level
 
     @battery_level.setter
-    def battery_level(self, value):
+    def battery_level(self, value: int) -> None:
         self._battery_level = validate_integer("battery_level", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "object_id={object_id}, " \
                "missed_packets={missed_packets}, " \
@@ -5282,24 +5503,24 @@ class ObjectPowerLevel(Packet):
                 missed_packets=self._missed_packets,
                 battery_level=self._battery_level)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._object_id, "L")
         writer.write(self._missed_packets, "L")
         writer.write(self._battery_level, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         object_id = reader.read("L")
         missed_packets = reader.read("L")
         battery_level = reader.read("B")
@@ -5318,11 +5539,16 @@ class ObjectConnectionState(Packet):
         "_connected",  # bool
     )
 
+    _object_id: int
+    _factory_id: int
+    _object_type: ObjectType
+    _connected: bool
+
     def __init__(self,
-                 object_id=0,
-                 factory_id=0,
-                 object_type=-1,
-                 connected=False):
+                 object_id: int = 0,
+                 factory_id: int = 0,
+                 object_type: ObjectType | int = -1,
+                 connected: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xd0)
         self.object_id = object_id
         self.factory_id = factory_id
@@ -5330,19 +5556,19 @@ class ObjectConnectionState(Packet):
         self.connected = connected
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def factory_id(self):
+    def factory_id(self) -> int:
         return self._factory_id
 
     @factory_id.setter
-    def factory_id(self, value):
+    def factory_id(self, value: int) -> None:
         self._factory_id = validate_integer("factory_id", value, 0, 4294967295)
 
     @property
@@ -5355,21 +5581,21 @@ class ObjectConnectionState(Packet):
         validate_integer("object_type", value.value, -2147483648, 2147483647)
 
     @property
-    def connected(self):
+    def connected(self) -> bool:
         return self._connected
 
     @connected.setter
-    def connected(self, value):
+    def connected(self, value: bool) -> None:
         self._connected = validate_bool("connected", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "object_id={object_id}, " \
                "factory_id={factory_id}, " \
@@ -5381,25 +5607,25 @@ class ObjectConnectionState(Packet):
                 object_type=self._object_type,
                 connected=self._connected)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._object_id, "L")
         writer.write(self._factory_id, "L")
         writer.write(self._object_type.value, "l")
         writer.write(int(self._connected), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         object_id = reader.read("L")
         factory_id = reader.read("L")
         object_type = reader.read("l")
@@ -5419,10 +5645,14 @@ class MotorCalibration(Packet):
         "_auto_started",  # bool
     )
 
+    _motor_id: MotorID
+    _calib_started: bool
+    _auto_started: bool
+
     def __init__(self,
-                 motor_id=0,
-                 calib_started=False,
-                 auto_started=False):
+                 motor_id: MotorID | int = 0,
+                 calib_started: bool = False,
+                 auto_started: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xd1)
         self.motor_id = MotorID(motor_id)
         self.calib_started = calib_started
@@ -5438,28 +5668,28 @@ class MotorCalibration(Packet):
         validate_integer("motor_id", value.value, 0, 255)
 
     @property
-    def calib_started(self):
+    def calib_started(self) -> bool:
         return self._calib_started
 
     @calib_started.setter
-    def calib_started(self, value):
+    def calib_started(self, value: bool) -> None:
         self._calib_started = validate_bool("calib_started", value)
 
     @property
-    def auto_started(self):
+    def auto_started(self) -> bool:
         return self._auto_started
 
     @auto_started.setter
-    def auto_started(self, value):
+    def auto_started(self, value: bool) -> None:
         self._auto_started = validate_bool("auto_started", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1 + \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "motor_id={motor_id}, " \
                "calib_started={calib_started}, " \
@@ -5469,24 +5699,24 @@ class MotorCalibration(Packet):
                 calib_started=self._calib_started,
                 auto_started=self._auto_started)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._motor_id.value, "B")
         writer.write(int(self._calib_started), "b")
         writer.write(int(self._auto_started), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         motor_id = reader.read("B")
         calib_started = bool(reader.read("b"))
         auto_started = bool(reader.read("b"))
@@ -5504,29 +5734,33 @@ class ObjectUpAxisChanged(Packet):
         "_axis",  # UpAxis
     )
 
+    _timestamp: int
+    _object_id: int
+    _axis: UpAxis
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0,
-                 axis=7):
+                 timestamp: int = 0,
+                 object_id: int = 0,
+                 axis: UpAxis | int = 7) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xd7)
         self.timestamp = timestamp
         self.object_id = object_id
         self.axis = UpAxis(axis)
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
@@ -5538,13 +5772,13 @@ class ObjectUpAxisChanged(Packet):
         self._axis = value
         validate_integer("axis", value.value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id}, " \
@@ -5554,24 +5788,24 @@ class ObjectUpAxisChanged(Packet):
                 object_id=self._object_id,
                 axis=self._axis)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
         writer.write(self._axis.value, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         axis = reader.read("B")
@@ -5588,9 +5822,12 @@ class MotorAutoEnabled(Packet):
         "_enabled",  # bool
     )
 
+    _motor_id: MotorID
+    _enabled: bool
+
     def __init__(self,
-                 motor_id=0,
-                 enabled=False):
+                 motor_id: MotorID | int = 0,
+                 enabled: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xd8)
         self.motor_id = MotorID(motor_id)
         self.enabled = enabled
@@ -5605,19 +5842,19 @@ class MotorAutoEnabled(Packet):
         validate_integer("motor_id", value.value, 0, 255)
 
     @property
-    def enabled(self):
+    def enabled(self) -> bool:
         return self._enabled
 
     @enabled.setter
-    def enabled(self, value):
+    def enabled(self, value: bool) -> None:
         self._enabled = validate_bool("enabled", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "motor_id={motor_id}, " \
                "enabled={enabled})".format(
@@ -5625,23 +5862,23 @@ class MotorAutoEnabled(Packet):
                 motor_id=self._motor_id,
                 enabled=self._enabled)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._motor_id.value, "B")
         writer.write(int(self._enabled), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         motor_id = reader.read("B")
         enabled = bool(reader.read("b"))
         return cls(
@@ -5655,45 +5892,47 @@ class ButtonPressed(Packet):
         "_pressed",  # bool
     )
 
+    _pressed: bool
+
     def __init__(self,
-                 pressed=False):
+                 pressed: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xdb)
         self.pressed = pressed
 
     @property
-    def pressed(self):
+    def pressed(self) -> bool:
         return self._pressed
 
     @pressed.setter
-    def pressed(self, value):
+    def pressed(self, value: bool) -> None:
         self._pressed = validate_bool("pressed", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "pressed={pressed})".format(
                 type=type(self).__name__,
                 pressed=self._pressed)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(int(self._pressed), "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         pressed = bool(reader.read("b"))
         return cls(
             pressed=pressed)
@@ -5705,45 +5944,47 @@ class FallingStarted(Packet):
         "_unknown",  # uint32
     )
 
+    _unknown: int
+
     def __init__(self,
-                 unknown=0):
+                 unknown: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xdd)
         self.unknown = unknown
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 4294967295)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "unknown={unknown})".format(
                 type=type(self).__name__,
                 unknown=self._unknown)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._unknown, "L")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         unknown = reader.read("L")
         return cls(
             unknown=unknown)
@@ -5757,46 +5998,50 @@ class FallingStopped(Packet):
         "_impact_intensity",  # float
     )
 
+    _unknown: int
+    _duration_ms: int
+    _impact_intensity: float
+
     def __init__(self,
-                 unknown=0,
-                 duration_ms=0,
-                 impact_intensity=0.0):
+                 unknown: int = 0,
+                 duration_ms: int = 0,
+                 impact_intensity: float = 0.0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xde)
         self.unknown = unknown
         self.duration_ms = duration_ms
         self.impact_intensity = impact_intensity
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 4294967295)
 
     @property
-    def duration_ms(self):
+    def duration_ms(self) -> int:
         return self._duration_ms
 
     @duration_ms.setter
-    def duration_ms(self, value):
+    def duration_ms(self, value: int) -> None:
         self._duration_ms = validate_integer("duration_ms", value, 0, 4294967295)
 
     @property
-    def impact_intensity(self):
+    def impact_intensity(self) -> float:
         return self._impact_intensity
 
     @impact_intensity.setter
-    def impact_intensity(self, value):
+    def impact_intensity(self, value: float) -> None:
         self._impact_intensity = validate_float("impact_intensity", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "unknown={unknown}, " \
                "duration_ms={duration_ms}, " \
@@ -5806,24 +6051,24 @@ class FallingStopped(Packet):
                 duration_ms=self._duration_ms,
                 impact_intensity=self._impact_intensity)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._unknown, "L")
         writer.write(self._duration_ms, "L")
         writer.write(self._impact_intensity, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         unknown = reader.read("L")
         duration_ms = reader.read("L")
         impact_intensity = reader.read("f")
@@ -5841,10 +6086,14 @@ class BodyInfo(Packet):
         "_body_color",  # BodyColor
     )
 
+    _serial_number: int
+    _body_hw_version: int
+    _body_color: BodyColor
+
     def __init__(self,
-                 serial_number=0,
-                 body_hw_version=0,
-                 body_color=-1):
+                 serial_number: int = 0,
+                 body_hw_version: int = 0,
+                 body_color: BodyColor | int = -1) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xed)
         self.serial_number = serial_number
         # Production units report 5. Development units report 7.
@@ -5852,19 +6101,19 @@ class BodyInfo(Packet):
         self.body_color = BodyColor(body_color)
 
     @property
-    def serial_number(self):
+    def serial_number(self) -> int:
         return self._serial_number
 
     @serial_number.setter
-    def serial_number(self, value):
+    def serial_number(self, value: int) -> None:
         self._serial_number = validate_integer("serial_number", value, 0, 4294967295)
 
     @property
-    def body_hw_version(self):
+    def body_hw_version(self) -> int:
         return self._body_hw_version
 
     @body_hw_version.setter
-    def body_hw_version(self, value):
+    def body_hw_version(self, value: int) -> None:
         self._body_hw_version = validate_integer("body_hw_version", value, 0, 4294967295)
 
     @property
@@ -5876,13 +6125,13 @@ class BodyInfo(Packet):
         self._body_color = value
         validate_integer("body_color", value.value, -2147483648, 2147483647)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "serial_number={serial_number}, " \
                "body_hw_version={body_hw_version}, " \
@@ -5892,24 +6141,24 @@ class BodyInfo(Packet):
                 body_hw_version=self._body_hw_version,
                 body_color=self._body_color)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._serial_number, "L")
         writer.write(self._body_hw_version, "L")
         writer.write(self._body_color.value, "l")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         serial_number = reader.read("L")
         body_hw_version = reader.read("L")
         body_color = reader.read("l")
@@ -5926,36 +6175,39 @@ class FirmwareSignature(Packet):
         "_signature",  # str
     )
 
+    _unknown: int
+    _signature: str
+
     def __init__(self,
-                 unknown=0,
-                 signature=''):
+                 unknown: int = 0,
+                 signature: str = '') -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xee)
         # Last 2 bytes of head s/n?
         self.unknown = unknown
         self.signature = signature
 
     @property
-    def unknown(self):
+    def unknown(self) -> int:
         return self._unknown
 
     @unknown.setter
-    def unknown(self, value):
+    def unknown(self, value: int) -> None:
         self._unknown = validate_integer("unknown", value, 0, 65535)
 
     @property
-    def signature(self):
+    def signature(self) -> str:
         return self._signature
 
     @signature.setter
-    def signature(self, value):
+    def signature(self, value: str) -> None:
         self._signature = validate_string("signature", value, 65535)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             2 + \
             get_string_size(self._signature, 'H')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "unknown={unknown}, " \
                "signature={signature})".format(
@@ -5963,23 +6215,23 @@ class FirmwareSignature(Packet):
                 unknown=self._unknown,
                 signature=self._signature)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._unknown, "H")
         writer.write_string(self._signature, "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         unknown = reader.read("H")
         signature = reader.read_string("H")
         return cls(
@@ -5995,10 +6247,14 @@ class FirmwareUpdateResult(Packet):
         "_status",  # uint8
     )
 
+    _byte_count: int
+    _chunk_id: int
+    _status: int
+
     def __init__(self,
-                 byte_count=0,
-                 chunk_id=0,
-                 status=0):
+                 byte_count: int = 0,
+                 chunk_id: int = 0,
+                 status: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xef)
         self.byte_count = byte_count
         self.chunk_id = chunk_id
@@ -6006,36 +6262,36 @@ class FirmwareUpdateResult(Packet):
         self.status = status
 
     @property
-    def byte_count(self):
+    def byte_count(self) -> int:
         return self._byte_count
 
     @byte_count.setter
-    def byte_count(self, value):
+    def byte_count(self, value: int) -> None:
         self._byte_count = validate_integer("byte_count", value, 0, 4294967295)
 
     @property
-    def chunk_id(self):
+    def chunk_id(self) -> int:
         return self._chunk_id
 
     @chunk_id.setter
-    def chunk_id(self, value):
+    def chunk_id(self, value: int) -> None:
         self._chunk_id = validate_integer("chunk_id", value, 0, 65535)
 
     @property
-    def status(self):
+    def status(self) -> int:
         return self._status
 
     @status.setter
-    def status(self, value):
+    def status(self, value: int) -> None:
         self._status = validate_integer("status", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "byte_count={byte_count}, " \
                "chunk_id={chunk_id}, " \
@@ -6045,24 +6301,24 @@ class FirmwareUpdateResult(Packet):
                 chunk_id=self._chunk_id,
                 status=self._status)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._byte_count, "L")
         writer.write(self._chunk_id, "H")
         writer.write(self._status, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         byte_count = reader.read("L")
         chunk_id = reader.read("H")
         status = reader.read("B")
@@ -6100,30 +6356,54 @@ class RobotState(Packet):
         "_curr_path_segment",  # uint8
     )
 
+    _timestamp: int
+    _pose_frame_id: int
+    _pose_origin_id: int
+    _pose_x: float
+    _pose_y: float
+    _pose_z: float
+    _pose_angle_rad: float
+    _pose_pitch_rad: float
+    _lwheel_speed_mmps: float
+    _rwheel_speed_mmps: float
+    _head_angle_rad: float
+    _lift_height_mm: float
+    _accel_x: float
+    _accel_y: float
+    _accel_z: float
+    _gyro_x: float
+    _gyro_y: float
+    _gyro_z: float
+    _battery_voltage: float
+    _status: int
+    _cliff_data_raw: Sequence[int]
+    _backpack_touch_sensor_raw: int
+    _curr_path_segment: int
+
     def __init__(self,
-                 timestamp=0,
-                 pose_frame_id=0,
-                 pose_origin_id=0,
-                 pose_x=0.0,
-                 pose_y=0.0,
-                 pose_z=0.0,
-                 pose_angle_rad=0.0,
-                 pose_pitch_rad=0.0,
-                 lwheel_speed_mmps=0.0,
-                 rwheel_speed_mmps=0.0,
-                 head_angle_rad=0.0,
-                 lift_height_mm=0.0,
-                 accel_x=0.0,
-                 accel_y=0.0,
-                 accel_z=0.0,
-                 gyro_x=0.0,
-                 gyro_y=0.0,
-                 gyro_z=0.0,
-                 battery_voltage=0.0,
-                 status=0,
-                 cliff_data_raw=(),
-                 backpack_touch_sensor_raw=0,
-                 curr_path_segment=0):
+                 timestamp: int = 0,
+                 pose_frame_id: int = 0,
+                 pose_origin_id: int = 0,
+                 pose_x: float = 0.0,
+                 pose_y: float = 0.0,
+                 pose_z: float = 0.0,
+                 pose_angle_rad: float = 0.0,
+                 pose_pitch_rad: float = 0.0,
+                 lwheel_speed_mmps: float = 0.0,
+                 rwheel_speed_mmps: float = 0.0,
+                 head_angle_rad: float = 0.0,
+                 lift_height_mm: float = 0.0,
+                 accel_x: float = 0.0,
+                 accel_y: float = 0.0,
+                 accel_z: float = 0.0,
+                 gyro_x: float = 0.0,
+                 gyro_y: float = 0.0,
+                 gyro_z: float = 0.0,
+                 battery_voltage: float = 0.0,
+                 status: int = 0,
+                 cliff_data_raw: Sequence[int] = (),
+                 backpack_touch_sensor_raw: int = 0,
+                 curr_path_segment: int = 0) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf0)
         self.timestamp = timestamp
         self.pose_frame_id = pose_frame_id
@@ -6150,191 +6430,191 @@ class RobotState(Packet):
         self.curr_path_segment = curr_path_segment
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def pose_frame_id(self):
+    def pose_frame_id(self) -> int:
         return self._pose_frame_id
 
     @pose_frame_id.setter
-    def pose_frame_id(self, value):
+    def pose_frame_id(self, value: int) -> None:
         self._pose_frame_id = validate_integer("pose_frame_id", value, 0, 4294967295)
 
     @property
-    def pose_origin_id(self):
+    def pose_origin_id(self) -> int:
         return self._pose_origin_id
 
     @pose_origin_id.setter
-    def pose_origin_id(self, value):
+    def pose_origin_id(self, value: int) -> None:
         self._pose_origin_id = validate_integer("pose_origin_id", value, 0, 4294967295)
 
     @property
-    def pose_x(self):
+    def pose_x(self) -> float:
         return self._pose_x
 
     @pose_x.setter
-    def pose_x(self, value):
+    def pose_x(self, value: float) -> None:
         self._pose_x = validate_float("pose_x", value)
 
     @property
-    def pose_y(self):
+    def pose_y(self) -> float:
         return self._pose_y
 
     @pose_y.setter
-    def pose_y(self, value):
+    def pose_y(self, value: float) -> None:
         self._pose_y = validate_float("pose_y", value)
 
     @property
-    def pose_z(self):
+    def pose_z(self) -> float:
         return self._pose_z
 
     @pose_z.setter
-    def pose_z(self, value):
+    def pose_z(self, value: float) -> None:
         self._pose_z = validate_float("pose_z", value)
 
     @property
-    def pose_angle_rad(self):
+    def pose_angle_rad(self) -> float:
         return self._pose_angle_rad
 
     @pose_angle_rad.setter
-    def pose_angle_rad(self, value):
+    def pose_angle_rad(self, value: float) -> None:
         self._pose_angle_rad = validate_float("pose_angle_rad", value)
 
     @property
-    def pose_pitch_rad(self):
+    def pose_pitch_rad(self) -> float:
         return self._pose_pitch_rad
 
     @pose_pitch_rad.setter
-    def pose_pitch_rad(self, value):
+    def pose_pitch_rad(self, value: float) -> None:
         self._pose_pitch_rad = validate_float("pose_pitch_rad", value)
 
     @property
-    def lwheel_speed_mmps(self):
+    def lwheel_speed_mmps(self) -> float:
         return self._lwheel_speed_mmps
 
     @lwheel_speed_mmps.setter
-    def lwheel_speed_mmps(self, value):
+    def lwheel_speed_mmps(self, value: float) -> None:
         self._lwheel_speed_mmps = validate_float("lwheel_speed_mmps", value)
 
     @property
-    def rwheel_speed_mmps(self):
+    def rwheel_speed_mmps(self) -> float:
         return self._rwheel_speed_mmps
 
     @rwheel_speed_mmps.setter
-    def rwheel_speed_mmps(self, value):
+    def rwheel_speed_mmps(self, value: float) -> None:
         self._rwheel_speed_mmps = validate_float("rwheel_speed_mmps", value)
 
     @property
-    def head_angle_rad(self):
+    def head_angle_rad(self) -> float:
         return self._head_angle_rad
 
     @head_angle_rad.setter
-    def head_angle_rad(self, value):
+    def head_angle_rad(self, value: float) -> None:
         self._head_angle_rad = validate_float("head_angle_rad", value)
 
     @property
-    def lift_height_mm(self):
+    def lift_height_mm(self) -> float:
         return self._lift_height_mm
 
     @lift_height_mm.setter
-    def lift_height_mm(self, value):
+    def lift_height_mm(self, value: float) -> None:
         self._lift_height_mm = validate_float("lift_height_mm", value)
 
     @property
-    def accel_x(self):
+    def accel_x(self) -> float:
         return self._accel_x
 
     @accel_x.setter
-    def accel_x(self, value):
+    def accel_x(self, value: float) -> None:
         self._accel_x = validate_float("accel_x", value)
 
     @property
-    def accel_y(self):
+    def accel_y(self) -> float:
         return self._accel_y
 
     @accel_y.setter
-    def accel_y(self, value):
+    def accel_y(self, value: float) -> None:
         self._accel_y = validate_float("accel_y", value)
 
     @property
-    def accel_z(self):
+    def accel_z(self) -> float:
         return self._accel_z
 
     @accel_z.setter
-    def accel_z(self, value):
+    def accel_z(self, value: float) -> None:
         self._accel_z = validate_float("accel_z", value)
 
     @property
-    def gyro_x(self):
+    def gyro_x(self) -> float:
         return self._gyro_x
 
     @gyro_x.setter
-    def gyro_x(self, value):
+    def gyro_x(self, value: float) -> None:
         self._gyro_x = validate_float("gyro_x", value)
 
     @property
-    def gyro_y(self):
+    def gyro_y(self) -> float:
         return self._gyro_y
 
     @gyro_y.setter
-    def gyro_y(self, value):
+    def gyro_y(self, value: float) -> None:
         self._gyro_y = validate_float("gyro_y", value)
 
     @property
-    def gyro_z(self):
+    def gyro_z(self) -> float:
         return self._gyro_z
 
     @gyro_z.setter
-    def gyro_z(self, value):
+    def gyro_z(self, value: float) -> None:
         self._gyro_z = validate_float("gyro_z", value)
 
     @property
-    def battery_voltage(self):
+    def battery_voltage(self) -> float:
         return self._battery_voltage
 
     @battery_voltage.setter
-    def battery_voltage(self, value):
+    def battery_voltage(self, value: float) -> None:
         self._battery_voltage = validate_float("battery_voltage", value)
 
     @property
-    def status(self):
+    def status(self) -> int:
         return self._status
 
     @status.setter
-    def status(self, value):
+    def status(self, value: int) -> None:
         self._status = validate_integer("status", value, 0, 4294967295)
 
     @property
-    def cliff_data_raw(self):
+    def cliff_data_raw(self) -> Sequence[int]:
         return self._cliff_data_raw
 
     @cliff_data_raw.setter
-    def cliff_data_raw(self, value):
+    def cliff_data_raw(self, value: Sequence[int]) -> None:
         self._cliff_data_raw = validate_farray(
             "cliff_data_raw", value, 4, lambda name, value_inner: validate_integer(name, value_inner, 0, 65535))
 
     @property
-    def backpack_touch_sensor_raw(self):
+    def backpack_touch_sensor_raw(self) -> int:
         return self._backpack_touch_sensor_raw
 
     @backpack_touch_sensor_raw.setter
-    def backpack_touch_sensor_raw(self, value):
+    def backpack_touch_sensor_raw(self, value: int) -> None:
         self._backpack_touch_sensor_raw = validate_integer("backpack_touch_sensor_raw", value, 0, 65535)
 
     @property
-    def curr_path_segment(self):
+    def curr_path_segment(self) -> int:
         return self._curr_path_segment
 
     @curr_path_segment.setter
-    def curr_path_segment(self, value):
+    def curr_path_segment(self, value: int) -> None:
         self._curr_path_segment = validate_integer("curr_path_segment", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -6360,7 +6640,7 @@ class RobotState(Packet):
             2 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "pose_frame_id={pose_frame_id}, " \
@@ -6410,12 +6690,12 @@ class RobotState(Packet):
                 backpack_touch_sensor_raw=self._backpack_touch_sensor_raw,
                 curr_path_segment=self._curr_path_segment)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._pose_frame_id, "L")
         writer.write(self._pose_origin_id, "L")
@@ -6441,13 +6721,13 @@ class RobotState(Packet):
         writer.write(self._curr_path_segment, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         pose_frame_id = reader.read("L")
         pose_origin_id = reader.read("L")
@@ -6508,13 +6788,20 @@ class AnimationState(Packet):
         "_client_drop_count",  # uint8
     )
 
+    _timestamp: int
+    _num_anim_bytes_played: int
+    _num_audio_frames_played: int
+    _enabled_anim_tracks: int
+    _tag: int
+    _client_drop_count: int
+
     def __init__(self,
-                 timestamp=0,
-                 num_anim_bytes_played=0,
-                 num_audio_frames_played=0,
-                 enabled_anim_tracks=0,
-                 tag=0,
-                 client_drop_count=0):
+                 timestamp: int = 0,
+                 num_anim_bytes_played: int = 0,
+                 num_audio_frames_played: int = 0,
+                 enabled_anim_tracks: int = 0,
+                 tag: int = 0,
+                 client_drop_count: int = 0) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf1)
         self.timestamp = timestamp
         self.num_anim_bytes_played = num_anim_bytes_played
@@ -6525,54 +6812,54 @@ class AnimationState(Packet):
         self.client_drop_count = client_drop_count
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def num_anim_bytes_played(self):
+    def num_anim_bytes_played(self) -> int:
         return self._num_anim_bytes_played
 
     @num_anim_bytes_played.setter
-    def num_anim_bytes_played(self, value):
+    def num_anim_bytes_played(self, value: int) -> None:
         self._num_anim_bytes_played = validate_integer("num_anim_bytes_played", value, -2147483648, 2147483647)
 
     @property
-    def num_audio_frames_played(self):
+    def num_audio_frames_played(self) -> int:
         return self._num_audio_frames_played
 
     @num_audio_frames_played.setter
-    def num_audio_frames_played(self, value):
+    def num_audio_frames_played(self, value: int) -> None:
         self._num_audio_frames_played = validate_integer("num_audio_frames_played", value, -2147483648, 2147483647)
 
     @property
-    def enabled_anim_tracks(self):
+    def enabled_anim_tracks(self) -> int:
         return self._enabled_anim_tracks
 
     @enabled_anim_tracks.setter
-    def enabled_anim_tracks(self, value):
+    def enabled_anim_tracks(self, value: int) -> None:
         self._enabled_anim_tracks = validate_integer("enabled_anim_tracks", value, 0, 255)
 
     @property
-    def tag(self):
+    def tag(self) -> int:
         return self._tag
 
     @tag.setter
-    def tag(self, value):
+    def tag(self, value: int) -> None:
         self._tag = validate_integer("tag", value, 0, 255)
 
     @property
-    def client_drop_count(self):
+    def client_drop_count(self) -> int:
         return self._client_drop_count
 
     @client_drop_count.setter
-    def client_drop_count(self, value):
+    def client_drop_count(self, value: int) -> None:
         self._client_drop_count = validate_integer("client_drop_count", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -6581,7 +6868,7 @@ class AnimationState(Packet):
             1 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "num_anim_bytes_played={num_anim_bytes_played}, " \
@@ -6597,12 +6884,12 @@ class AnimationState(Packet):
                 tag=self._tag,
                 client_drop_count=self._client_drop_count)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._num_anim_bytes_played, "l")
         writer.write(self._num_audio_frames_played, "l")
@@ -6611,13 +6898,13 @@ class AnimationState(Packet):
         writer.write(self._client_drop_count, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         num_anim_bytes_played = reader.read("l")
         num_audio_frames_played = reader.read("l")
@@ -6647,16 +6934,26 @@ class ImageChunk(Packet):
         "_data",  # uint8[uint16]
     )
 
+    _frame_timestamp: int
+    _image_id: int
+    _chunk_debug: int
+    _image_encoding: ImageEncoding
+    _image_resolution: ImageResolution
+    _image_chunk_count: int
+    _chunk_id: int
+    _status: int
+    _data: Sequence[int]
+
     def __init__(self,
-                 frame_timestamp=0,
-                 image_id=0,
-                 chunk_debug=0,
-                 image_encoding=0,
-                 image_resolution=0,
-                 image_chunk_count=0,
-                 chunk_id=0,
-                 status=0,
-                 data=()):
+                 frame_timestamp: int = 0,
+                 image_id: int = 0,
+                 chunk_debug: int = 0,
+                 image_encoding: ImageEncoding | int = 0,
+                 image_resolution: ImageResolution | int = 0,
+                 image_chunk_count: int = 0,
+                 chunk_id: int = 0,
+                 status: int = 0,
+                 data: Sequence[int] = ()) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf2)
         self.frame_timestamp = frame_timestamp
         self.image_id = image_id
@@ -6669,27 +6966,27 @@ class ImageChunk(Packet):
         self.data = data
 
     @property
-    def frame_timestamp(self):
+    def frame_timestamp(self) -> int:
         return self._frame_timestamp
 
     @frame_timestamp.setter
-    def frame_timestamp(self, value):
+    def frame_timestamp(self, value: int) -> None:
         self._frame_timestamp = validate_integer("frame_timestamp", value, 0, 4294967295)
 
     @property
-    def image_id(self):
+    def image_id(self) -> int:
         return self._image_id
 
     @image_id.setter
-    def image_id(self, value):
+    def image_id(self, value: int) -> None:
         self._image_id = validate_integer("image_id", value, 0, 4294967295)
 
     @property
-    def chunk_debug(self):
+    def chunk_debug(self) -> int:
         return self._chunk_debug
 
     @chunk_debug.setter
-    def chunk_debug(self, value):
+    def chunk_debug(self, value: int) -> None:
         self._chunk_debug = validate_integer("chunk_debug", value, 0, 4294967295)
 
     @property
@@ -6711,39 +7008,39 @@ class ImageChunk(Packet):
         validate_integer("image_resolution", value.value, -128, 127)
 
     @property
-    def image_chunk_count(self):
+    def image_chunk_count(self) -> int:
         return self._image_chunk_count
 
     @image_chunk_count.setter
-    def image_chunk_count(self, value):
+    def image_chunk_count(self, value: int) -> None:
         self._image_chunk_count = validate_integer("image_chunk_count", value, 0, 255)
 
     @property
-    def chunk_id(self):
+    def chunk_id(self) -> int:
         return self._chunk_id
 
     @chunk_id.setter
-    def chunk_id(self, value):
+    def chunk_id(self, value: int) -> None:
         self._chunk_id = validate_integer("chunk_id", value, 0, 255)
 
     @property
-    def status(self):
+    def status(self) -> int:
         return self._status
 
     @status.setter
-    def status(self, value):
+    def status(self, value: int) -> None:
         self._status = validate_integer("status", value, 0, 65535)
 
     @property
-    def data(self):
+    def data(self) -> Sequence[int]:
         return self._data
 
     @data.setter
-    def data(self, value):
+    def data(self, value: Sequence[int]) -> None:
         self._data = validate_varray(
             "data", value, 65535, lambda name, value_inner: validate_integer(name, value_inner, 0, 255))
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -6755,7 +7052,7 @@ class ImageChunk(Packet):
             2 + \
             get_varray_size(self._data, 'H', 'B')
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "frame_timestamp={frame_timestamp}, " \
                "image_id={image_id}, " \
@@ -6777,12 +7074,12 @@ class ImageChunk(Packet):
                 status=self._status,
                 data=self._data)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._frame_timestamp, "L")
         writer.write(self._image_id, "L")
         writer.write(self._chunk_debug, "L")
@@ -6794,13 +7091,13 @@ class ImageChunk(Packet):
         writer.write_varray(self._data, "B", "H")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         frame_timestamp = reader.read("L")
         image_id = reader.read("L")
         chunk_debug = reader.read("L")
@@ -6830,21 +7127,25 @@ class ObjectAvailable(Packet):
         "_rssi",  # int8
     )
 
+    _factory_id: int
+    _object_type: ObjectType
+    _rssi: int
+
     def __init__(self,
-                 factory_id=0,
-                 object_type=-1,
-                 rssi=0):
+                 factory_id: int = 0,
+                 object_type: ObjectType | int = -1,
+                 rssi: int = 0) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf3)
         self.factory_id = factory_id
         self.object_type = ObjectType(object_type)
         self.rssi = rssi
 
     @property
-    def factory_id(self):
+    def factory_id(self) -> int:
         return self._factory_id
 
     @factory_id.setter
-    def factory_id(self, value):
+    def factory_id(self, value: int) -> None:
         self._factory_id = validate_integer("factory_id", value, 0, 4294967295)
 
     @property
@@ -6857,20 +7158,20 @@ class ObjectAvailable(Packet):
         validate_integer("object_type", value.value, -2147483648, 2147483647)
 
     @property
-    def rssi(self):
+    def rssi(self) -> int:
         return self._rssi
 
     @rssi.setter
-    def rssi(self, value):
+    def rssi(self, value: int) -> None:
         self._rssi = validate_integer("rssi", value, -128, 127)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "factory_id={factory_id}, " \
                "object_type={object_type}, " \
@@ -6880,24 +7181,24 @@ class ObjectAvailable(Packet):
                 object_type=self._object_type,
                 rssi=self._rssi)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._factory_id, "L")
         writer.write(self._object_type.value, "l")
         writer.write(self._rssi, "b")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         factory_id = reader.read("L")
         object_type = reader.read("l")
         rssi = reader.read("b")
@@ -6917,12 +7218,18 @@ class ImageImuData(Packet):
         "_line_2_number",  # uint8
     )
 
+    _image_id: int
+    _rate_x: float
+    _rate_y: float
+    _rate_z: float
+    _line_2_number: int
+
     def __init__(self,
-                 image_id=0,
-                 rate_x=0.0,
-                 rate_y=0.0,
-                 rate_z=0.0,
-                 line_2_number=0):
+                 image_id: int = 0,
+                 rate_x: float = 0.0,
+                 rate_y: float = 0.0,
+                 rate_z: float = 0.0,
+                 line_2_number: int = 0) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf4)
         self.image_id = image_id
         self.rate_x = rate_x
@@ -6931,46 +7238,46 @@ class ImageImuData(Packet):
         self.line_2_number = line_2_number
 
     @property
-    def image_id(self):
+    def image_id(self) -> int:
         return self._image_id
 
     @image_id.setter
-    def image_id(self, value):
+    def image_id(self, value: int) -> None:
         self._image_id = validate_integer("image_id", value, 0, 4294967295)
 
     @property
-    def rate_x(self):
+    def rate_x(self) -> float:
         return self._rate_x
 
     @rate_x.setter
-    def rate_x(self, value):
+    def rate_x(self, value: float) -> None:
         self._rate_x = validate_float("rate_x", value)
 
     @property
-    def rate_y(self):
+    def rate_y(self) -> float:
         return self._rate_y
 
     @rate_y.setter
-    def rate_y(self, value):
+    def rate_y(self, value: float) -> None:
         self._rate_y = validate_float("rate_y", value)
 
     @property
-    def rate_z(self):
+    def rate_z(self) -> float:
         return self._rate_z
 
     @rate_z.setter
-    def rate_z(self, value):
+    def rate_z(self, value: float) -> None:
         self._rate_z = validate_float("rate_z", value)
 
     @property
-    def line_2_number(self):
+    def line_2_number(self) -> int:
         return self._line_2_number
 
     @line_2_number.setter
-    def line_2_number(self, value):
+    def line_2_number(self, value: int) -> None:
         self._line_2_number = validate_integer("line_2_number", value, 0, 255)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -6978,7 +7285,7 @@ class ImageImuData(Packet):
             4 + \
             1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "image_id={image_id}, " \
                "rate_x={rate_x}, " \
@@ -6992,12 +7299,12 @@ class ImageImuData(Packet):
                 rate_z=self._rate_z,
                 line_2_number=self._line_2_number)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._image_id, "L")
         writer.write(self._rate_x, "f")
         writer.write(self._rate_y, "f")
@@ -7005,13 +7312,13 @@ class ImageImuData(Packet):
         writer.write(self._line_2_number, "B")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         image_id = reader.read("L")
         rate_x = reader.read("f")
         rate_y = reader.read("f")
@@ -7035,12 +7342,18 @@ class ObjectAccel(Packet):
         "_accel_z",  # float
     )
 
+    _timestamp: int
+    _object_id: int
+    _accel_x: float
+    _accel_y: float
+    _accel_z: float
+
     def __init__(self,
-                 timestamp=0,
-                 object_id=0,
-                 accel_x=0.0,
-                 accel_y=0.0,
-                 accel_z=0.0):
+                 timestamp: int = 0,
+                 object_id: int = 0,
+                 accel_x: float = 0.0,
+                 accel_y: float = 0.0,
+                 accel_z: float = 0.0) -> None:
         super().__init__(PacketType.EVENT, packet_id=0xf5)
         self.timestamp = timestamp
         self.object_id = object_id
@@ -7049,46 +7362,46 @@ class ObjectAccel(Packet):
         self.accel_z = accel_z
 
     @property
-    def timestamp(self):
+    def timestamp(self) -> int:
         return self._timestamp
 
     @timestamp.setter
-    def timestamp(self, value):
+    def timestamp(self, value: int) -> None:
         self._timestamp = validate_integer("timestamp", value, 0, 4294967295)
 
     @property
-    def object_id(self):
+    def object_id(self) -> int:
         return self._object_id
 
     @object_id.setter
-    def object_id(self, value):
+    def object_id(self, value: int) -> None:
         self._object_id = validate_integer("object_id", value, 0, 4294967295)
 
     @property
-    def accel_x(self):
+    def accel_x(self) -> float:
         return self._accel_x
 
     @accel_x.setter
-    def accel_x(self, value):
+    def accel_x(self, value: float) -> None:
         self._accel_x = validate_float("accel_x", value)
 
     @property
-    def accel_y(self):
+    def accel_y(self) -> float:
         return self._accel_y
 
     @accel_y.setter
-    def accel_y(self, value):
+    def accel_y(self, value: float) -> None:
         self._accel_y = validate_float("accel_y", value)
 
     @property
-    def accel_z(self):
+    def accel_z(self) -> float:
         return self._accel_z
 
     @accel_z.setter
-    def accel_z(self, value):
+    def accel_z(self, value: float) -> None:
         self._accel_z = validate_float("accel_z", value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return \
             4 + \
             4 + \
@@ -7096,7 +7409,7 @@ class ObjectAccel(Packet):
             4 + \
             4
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{type}(" \
                "timestamp={timestamp}, " \
                "object_id={object_id}, " \
@@ -7110,12 +7423,12 @@ class ObjectAccel(Packet):
                 accel_y=self._accel_y,
                 accel_z=self._accel_z)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
         writer.write(self._timestamp, "L")
         writer.write(self._object_id, "L")
         writer.write(self._accel_x, "f")
@@ -7123,13 +7436,13 @@ class ObjectAccel(Packet):
         writer.write(self._accel_z, "f")
 
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
         timestamp = reader.read("L")
         object_id = reader.read("L")
         accel_x = reader.read("f")
@@ -7225,7 +7538,7 @@ PACKETS_BY_ID: dict[int, type[Packet]] = {
 }
 
 
-PACKETS_BY_GROUP = {
+PACKETS_BY_GROUP: dict[str, set[int]] = {
     "anim": {
         0x8d,  # AbortAnimation
         0x91,  # RecordHeading

@@ -167,7 +167,7 @@ class SendWindow(BaseWindow):
             seq = (seq + 1) % self.max_seq
         return res
 
-    def reset(self):
+    def reset(self) -> None:
         """ Reset the window. """
         super().reset()
         self.next_seq = 0

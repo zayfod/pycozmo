@@ -20,7 +20,7 @@ from pycozmo.anim_encoder import (
 
 class TestClips(unittest.TestCase):
 
-    def test_no_clips(self):
+    def test_no_clips(self) -> None:
         data = json.loads("""
 {
   "clips": []
@@ -46,7 +46,7 @@ class TestClips(unittest.TestCase):
 
 class TestClip(unittest.TestCase):
 
-    def test_empty_clip(self):
+    def test_empty_clip(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -88,7 +88,7 @@ class TestClip(unittest.TestCase):
 
 class TestHeadAngle(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -145,7 +145,7 @@ class TestHeadAngle(unittest.TestCase):
 
 class TestLiftHeight(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -202,7 +202,7 @@ class TestLiftHeight(unittest.TestCase):
 
 class TestRecordHeading(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -250,7 +250,7 @@ class TestRecordHeading(unittest.TestCase):
 
 class TestBodyMotion(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -307,7 +307,7 @@ class TestBodyMotion(unittest.TestCase):
 
 class TestBackpackLights(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -398,7 +398,7 @@ class TestBackpackLights(unittest.TestCase):
 
 class TestTurnToRecordedHeading(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -470,7 +470,7 @@ class TestTurnToRecordedHeading(unittest.TestCase):
 
 class TestFaceAnimation(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -521,7 +521,7 @@ class TestFaceAnimation(unittest.TestCase):
 
 class TestProceduralFace(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -632,7 +632,7 @@ class TestProceduralFace(unittest.TestCase):
 
 class TestRobotAudio(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [
@@ -696,7 +696,7 @@ class TestRobotAudio(unittest.TestCase):
 
 class TestEvent(unittest.TestCase):
 
-    def test_single(self):
+    def test_single(self) -> None:
         data = json.loads("""
 {
   "clips": [

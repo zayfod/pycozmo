@@ -7,12 +7,12 @@ import pycozmo
 
 class TestLoadSoundbanksInfo(unittest.TestCase):
 
-    def test_invalid(self):
+    def test_invalid(self) -> None:
         f = io.StringIO("")
         with self.assertRaises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
             pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(f)
 
-    def test_empty(self):
+    def test_empty(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
     <SoundBanks>
@@ -23,7 +23,7 @@ class TestLoadSoundbanksInfo(unittest.TestCase):
         objs = pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(f)
         self.assertEqual(len(objs), 0)
 
-    def test_soundbankinfo(self):
+    def test_soundbankinfo(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
     <SoundBanks>
@@ -46,7 +46,7 @@ class TestLoadSoundbanksInfo(unittest.TestCase):
         self.assertEqual(soundbank.language, "SFX")
         self.assertEqual(soundbank.object_path, r"\SoundBanks\Default Work Unit\SFX")
 
-    def test_eventinfo(self):
+    def test_eventinfo(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
     <SoundBanks>
@@ -72,7 +72,7 @@ class TestLoadSoundbanksInfo(unittest.TestCase):
         self.assertEqual(event.name, "Play__Codelab__SFX_Alien_Invasion_UFO")
         self.assertEqual(event.object_path, r"\Events\Gameplay_SFX\Codelab__SFX\Play__Codelab__SFX_Alien_Invasion_UFO")
 
-    def test_fileinfo_embedded(self):
+    def test_fileinfo_embedded(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
     <SoundBanks>
@@ -103,7 +103,7 @@ class TestLoadSoundbanksInfo(unittest.TestCase):
         self.assertEqual(file.embedded, True)
         self.assertEqual(file.prefetch_size, 4084)
 
-    def test_fileinfo_streamed(self):
+    def test_fileinfo_streamed(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
     <StreamedFiles>

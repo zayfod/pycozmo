@@ -78,7 +78,7 @@ class BehaviorPlayAnim(Behavior):
             self.current_trigger += 1
             self.cli.play_anim_group(anim_trigger)
 
-    def _on_animation_completed(self, cli):
+    def _on_animation_completed(self, cli: Any) -> None:
         # TODO: Support additional animation triggers.
         self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
 
@@ -115,7 +115,7 @@ class BehaviorDriveOffCharger(Behavior):
         pass
 
 
-def get_behavior_class_from_dict(data):
+def get_behavior_class_from_dict(data: dict[str, Any]) -> type[Behavior]:
     """ Choose a behavior class, based on the behaviorClass JSON attribute. """
     # TODO: Replace with a behavior package.
     class_map = {

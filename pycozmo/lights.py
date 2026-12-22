@@ -84,7 +84,7 @@ class Color:
         obj = cls(rgb=rgb)
         return obj
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "Color(name={}, int_color=0x{:08x})".format(self.name, self._int_color)
 
 

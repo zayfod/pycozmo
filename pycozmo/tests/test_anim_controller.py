@@ -57,7 +57,7 @@ class TestAnimationControllerImages(unittest.TestCase):
             frame_images = [pkt.image for pkt in self.cli.conn.sent
                             if isinstance(pkt, protocol_encoder.DisplayImage)]
             self.assertEqual(len(frame_images), 1)
-            images.append(frame_images[0])
+            images.append(bytes(frame_images[0]))
         return images
 
     def test_procedural_face(self) -> None:
@@ -121,7 +121,7 @@ class TestClientDisplayImage(unittest.TestCase):
         while self.cli.anim_controller.queue.image_queue:
             pkt = self.cli.anim_controller.queue.image_queue.popleft()
             assert pkt is not None
-            images.append(pkt.image)
+            images.append(bytes(pkt.image))
         return images
 
     def test_display_image(self) -> None:
