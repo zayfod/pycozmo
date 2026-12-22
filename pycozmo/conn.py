@@ -8,7 +8,7 @@ import select
 import socket
 import time
 from queue import Queue, Empty
-from threading import Thread, Lock
+from threading import Event, Thread, Lock
 from collections.abc import Callable
 from typing import Any
 
@@ -55,6 +55,8 @@ class SendThread(Thread):
         self.receiver_address = receiver_address
         self.server = receiver_address is None
         self.window = SendWindow(16, size=62, max_seq=MAX_SEQ)
+        # Set when an acknowledgement frees space in the send window.
+        self.window_event = Event()
         self.stop_flag = False
         self.queue: Queue[Packet] = Queue()
         self.last_ack = 0
@@ -93,7 +95,12 @@ class SendThread(Thread):
         with self.lock:
             last_ack = self.last_ack
             is_full = self.window.is_full()
+            self.window_event.clear()
         pkts: list[tuple[int, Packet]] = []
+        if is_full or self.disconnected:
+            # Nothing can be sent. Wait for an acknowledgement, up to the next check for packets to resend.
+            self.window_event.wait(self.COLLECT_INTERVAL)
+            return pkts, last_ack
         start = time.perf_counter()
         while not is_full and not self.disconnected and time.perf_counter() - start < self.COLLECT_INTERVAL:
             try:
@@ -197,6 +204,8 @@ class SendThread(Thread):
             expected_seq = self.window.expected_seq
             self.window.acknowledge(seq)
             self.last_ack = last_ack
+            if self.window.expected_seq != expected_seq:
+                self.window_event.set()
             # Restart the retransmission timer only when the acknowledgement makes progress or nothing is outstanding.
             # The robot keeps sending frames that repeat its last acknowledgement while it waits for a lost packet,
             # which would otherwise postpone retransmission until the robot gives up on the connection.
@@ -372,7 +381,8 @@ class Connection(Thread, event.Dispatcher):
     CONNECTING = 2
     CONNECTED = 3
 
-    RUN_INTERVAL = 0.01
+    # Longest time to wait for an event before checking whether to send a ping.
+    RUN_INTERVAL = 0.1
     PING_INTERVAL = 0.5
     STATS_INTERVAL = 60.0
 

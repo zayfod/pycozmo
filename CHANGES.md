@@ -39,6 +39,8 @@ Unreleased
     and goes to sleep on the charger. Behaviors can disable reaction triggers while they run, with
     Behavior.disabled_reaction_triggers.
 - Added Client.cliff_data_raw and Client.calibrate_motors().
+- Fixed the connection send thread using a whole CPU core while the send window is full, e.g. when Wi-Fi stalls, and
+    after disconnecting. The connection thread wakes up less often when idle.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
