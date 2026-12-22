@@ -84,3 +84,10 @@ class TestPlayAnimEnd(unittest.TestCase):
         head_frames = [i - 1 for i, (_, _, pkts) in enumerate(frames)
                        if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ())]
         self.assertEqual(head_frames, [0, 1, 10])
+
+
+class TestInitAnimController(unittest.TestCase):
+
+    def test_id(self) -> None:
+        self.assertIs(protocol_encoder.PACKETS_BY_ID[0x9f], protocol_encoder.InitAnimController)
+        self.assertEqual(protocol_encoder.InitAnimController().to_bytes(), b"")

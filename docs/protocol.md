@@ -158,7 +158,7 @@ ID                 Min     Max      Name
 0x9b	     	     1	     1		StartAnimation                
 0x9d	     	     1	     1		DisableAnimTracks             
 0x9e	     	     1	     1		EnableAnimTracks              
-0x9f	     	     0	     0		EnableAnimationState          
+0x9f	     	     0	     0		InitAnimController            
 0xa0	     	    16	    16		                              
 0xaf	     	  1026	  1026		FirmwareUpdate                
 0xb0	     	     8	    40	*	DebugData                     

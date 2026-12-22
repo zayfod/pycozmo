@@ -203,8 +203,7 @@ The Cozmo protocol uses a special run-length encoding to compress images.
 
 Display and audio are synchronized by audio messages (`OutputAudio` and `OutputSilence`). 
 
-`AnimationState` message which can be enabled using the `EnableAnimationState` message provide statistics on display
-usage.
+`AnimationState` messages, which are enabled by the `InitAnimController` message, provide statistics on display usage.
 
 See `examples/display_image.py` and `examples/display_lines.py` for example usage.
 
@@ -217,8 +216,7 @@ The samples are 8-bit, with a custom encoding similar to u-law. See [audio encod
 
 Speaker volume can be adjusted with the `SetRobotVolume` message.
  
-`AnimationState` message which can be enabled using the `EnableAnimationState` message provide statistics on audio
-usage.
+`AnimationState` messages, which are enabled by the `InitAnimController` message, provide statistics on audio usage.
 
 See `examples/audio.py` for example usage. 
 
@@ -415,7 +413,8 @@ messages:
 Animations
 ----------
 
-To play animations, `AnimationState` message have to be enabled first using the `EnableAnimationState` message.
+To play animations, the animation controller has to be initialized first using the `InitAnimController` message. It
+also enables `AnimationState` messages.
 
 Animations are controlled with the `StartAnimation`, `EndAnimation`, and `AbortAnimation` messages.
 
