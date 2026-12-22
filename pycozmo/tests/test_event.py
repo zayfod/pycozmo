@@ -5,7 +5,7 @@ import unittest
 from collections.abc import Callable
 from typing import Any
 
-from pycozmo import event, exception
+from pycozmo import event, exception, robot
 
 
 class EvtTest(event.Event):
@@ -218,3 +218,13 @@ class TestWaitFor(unittest.TestCase):
         self.waiter.join(timeout=5.0)
         self.assertFalse(self.waiter.is_alive())
         self.assertEqual(r.names(), ["b"])
+
+
+class TestStatusEvents(unittest.TestCase):
+
+    def test_status_events_are_unique(self) -> None:
+        # Each status flag must have its own event, or flag changes are reported as other flags.
+        self.assertEqual(len(set(event.STATUS_EVENTS.values())), len(event.STATUS_EVENTS))
+
+    def test_animating_idle(self) -> None:
+        self.assertIs(event.STATUS_EVENTS[robot.RobotStatusFlag.IS_ANIMATING_IDLE], event.EvtRobotAnimatingIdleChange)
