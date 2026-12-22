@@ -123,6 +123,7 @@ The tools are installed as commands with PyCozmo.
 - [pycozmo_replay](pycozmo/tools/replay.py) - a basic command-line application that can replay .pcap files back to
     Cozmo.
 - [pycozmo_anim](pycozmo/tools/anim.py) - a tool for examining and manipulating animation files.
+- [pycozmo_render](pycozmo/tools/render.py) - renders animations to MP4 or GIF without a robot (needs ffmpeg).
 - [pycozmo_update](pycozmo/tools/update.py) - a tool for over-the-air (OTA) updates of Cozmo's firmware.
 - [protocol_generator](pycozmo/tools/protocol_generator.py) - a development tool for generating Cozmo protocol encoder
     code, run with `python -m pycozmo.tools.protocol_generator`. It is not installed as a command.
