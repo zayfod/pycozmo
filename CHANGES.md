@@ -28,6 +28,10 @@ Unreleased
 - Added camera motion detection: Client.vision.enable_motion_detection() reports EvtMotionDetected and
     EvtPeripheralMotion events. The brain enables it as configured in the Cozmo app's vision_config.json. See
     examples/motion.py .
+- The brain turns toward motion at the edges of the camera image and pounces on motion with the new
+    PounceOnMotion behavior.
+- The brain enables stopping at cliffs and drives off the charger at start, with the DriveOffCharger behavior. Added
+    Client.enable_stop_on_cliff().
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

@@ -511,6 +511,11 @@ class Client(event.Dispatcher):
                                            angle_tolerance_rad=angle_tolerance_rad, is_absolute=is_absolute)
         self.conn.send(pkt)
 
+    def enable_stop_on_cliff(self, enable: bool = True) -> None:
+        """ Enable or disable stopping the wheels when a cliff is detected. """
+        pkt = protocol_encoder.EnableStopOnCliff(enable=enable)
+        self.conn.send(pkt)
+
     def stop_all_motors(self) -> None:
         """ Stop all motors. """
         pkt = protocol_encoder.StopAllMotors()
