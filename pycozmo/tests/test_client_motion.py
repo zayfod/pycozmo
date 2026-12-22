@@ -78,6 +78,17 @@ class TestClientMotion(unittest.TestCase):
         self.assertAlmostEqual(self.cli.lift_position.height.mm, robot.MAX_LIFT_HEIGHT.mm, places=3)
         self.assertAlmostEqual(self.cli.lift_position.ratio, 1.0, places=5)
 
+    def test_anim_id_wraps(self) -> None:
+        # The animation ID is one byte.
+        self.cli._next_anim_id = 255
+        anim_ids = []
+        for _ in range(2):
+            self.cli.play_anim_ppclip(anim.PreprocessedClip())
+            while not self.cli.anim_controller.queue.is_empty():
+                _, _, pkts = self.cli.anim_controller.queue.get()
+                anim_ids += [pkt.anim_id for pkt in pkts or () if isinstance(pkt, protocol_encoder.StartAnimation)]
+        self.assertEqual(anim_ids, [255, 1])
+
 
 class TestMotorAutoEnabled(unittest.TestCase):
 

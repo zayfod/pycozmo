@@ -15,6 +15,8 @@ Unreleased
     EvtRobotAnimatingIdleChange.
 - Fixed Client.lift_position. RobotState reports the lift arm angle in radians, not the lift height, so its
     lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / ssavrim).
+- Fixed animations failing with a ValueError after 255 animations, because the animation ID was not wrapped to one
+    byte (thanks to Sebastien Savrimoutou / ssavrim and Gaétan / gaetsiffert).
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
