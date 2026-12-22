@@ -11,13 +11,20 @@ pycozmo package
     pycozmo.audiokinetic.soundbanksinfo
     pycozmo.audiokinetic.vorbis
     pycozmo.audiokinetic.wem
+    pycozmo.behavior.base
+    pycozmo.behavior.drive_off_charger
+    pycozmo.behavior.loader
+    pycozmo.behavior.play_anim
+    pycozmo.behavior.play_arbitrary_anim
+    pycozmo.behavior.pounce_on_motion
+    pycozmo.behavior.react_to_cliff
+    pycozmo.behavior.reaction_trigger
     pycozmo.expressions.expressions
     pycozmo.activity
     pycozmo.anim
     pycozmo.anim_controller
     pycozmo.anim_encoder
     pycozmo.audio
-    pycozmo.behavior
     pycozmo.brain
     pycozmo.camera
     pycozmo.client
