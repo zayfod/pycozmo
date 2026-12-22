@@ -475,7 +475,8 @@ PROTOCOL = Protocol(
                 description="Start an animation. The robot replies with AnimationStarted.", arguments=[
             UInt8Argument("anim_id")
         ]),
-        Command(0x9f, "EnableAnimationState", group="system", description="Enable AnimationState events."),
+        Command(0x9f, "InitAnimController", group="system",
+                description="Initialize the animation controller. The robot then sends AnimationState events."),
         Command(0xa9, "ShutdownRobot", group="system", description="Turn the robot off."),
         Command(0xae, "WifiOff", group="system", arguments=[
             BoolArgument("enable"),

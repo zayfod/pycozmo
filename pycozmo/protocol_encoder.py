@@ -4232,8 +4232,8 @@ class StartAnimation(Packet):
             anim_id=anim_id)
 
 
-class EnableAnimationState(Packet):
-    """ Enable AnimationState events. """
+class InitAnimController(Packet):
+    """ Initialize the animation controller. The robot then sends AnimationState events. """
 
     __slots__ = (
     )
@@ -7629,7 +7629,7 @@ PACKETS_BY_ID: dict[int, type[Packet]] = {
     0x99: AnimBody,  # 153
     0x9a: EndAnimation,  # 154
     0x9b: StartAnimation,  # 155
-    0x9f: EnableAnimationState,  # 159
+    0x9f: InitAnimController,  # 159
     0xa9: ShutdownRobot,  # 169
     0xae: WifiOff,  # 174
     0xaf: FirmwareUpdate,  # 175
@@ -7763,7 +7763,7 @@ PACKETS_BY_GROUP: dict[str, set[int]] = {
     "system": {
         0x25,  # Enable
         0x4b,  # SyncTime
-        0x9f,  # EnableAnimationState
+        0x9f,  # InitAnimController
         0xa9,  # ShutdownRobot
         0xae,  # WifiOff
         0xc9,  # HardwareInfo

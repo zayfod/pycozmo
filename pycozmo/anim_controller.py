@@ -158,8 +158,8 @@ class AnimationController:
     def _run(self) -> None:
         logger.debug("Animation controller started...")
 
-        # Enable animation playback and AnimationState events. Requires Enable (0x25).
-        pkt: protocol_encoder.Packet = protocol_encoder.EnableAnimationState()
+        # Initialize animation playback, which also enables AnimationState events. Requires Enable (0x25).
+        pkt: protocol_encoder.Packet = protocol_encoder.InitAnimController()
         self.cli.conn.send(pkt)
 
         timer = util.FPSTimer(robot.FRAME_RATE)
