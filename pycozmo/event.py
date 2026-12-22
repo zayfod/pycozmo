@@ -20,6 +20,8 @@ __all__ = [
     "EvtRobotReady",
     "EvtPacketReceived",
     "EvtNewRawCameraImage",
+    "EvtMotionDetected",
+    "EvtPeripheralMotion",
     "EvtRobotMovingChange",
     "EvtRobotCarryingBlockChange",
     "EvtRobotPickingOrPlacingChange",
@@ -78,6 +80,17 @@ class EvtPacketReceived(Event):
 
 class EvtNewRawCameraImage(Event):
     """ Triggered when a new raw image is received from the robot's camera. """
+
+
+class EvtMotionDetected(Event):
+    """ Triggered when motion is detected in a camera image. Passes a motion_detector.Motion . """
+
+
+class EvtPeripheralMotion(Event):
+    """
+    Triggered when motion builds up at the left, right or top edge of the camera image. Passes a
+    motion_detector.PeripheralMotion .
+    """
 
 
 class EvtRobotMovingChange(Event):

@@ -239,6 +239,10 @@ blur compensation.
  
 See `examples/camera.py` for example usage. 
 
+PyCozmo detects motion in camera images on the computer, as the Cozmo app does: `Client.vision` reports
+`EvtMotionDetected` for motion anywhere in the image and `EvtPeripheralMotion` for motion that builds up at its edges.
+See `examples/motion.py` for example usage.
+
 
 IR LED
 ------
