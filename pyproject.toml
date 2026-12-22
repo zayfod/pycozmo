@@ -81,11 +81,11 @@ select = ["E", "W", "F"]
 include = ["pycozmo*"]
 
 [tool.pytest.ini_options]
-testpaths = ["pycozmo"]
+testpaths = ["tests"]
 
 [tool.mypy]
 python_version = "3.11"
-files = ["pycozmo", "examples"]
+files = ["pycozmo", "examples", "tests"]
 exclude = ["^pycozmo/CozmoAnim/"]
 strict = true
 warn_unreachable = true

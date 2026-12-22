@@ -1,12 +1,11 @@
-
-import unittest
+import pytest
 
 from pycozmo.emotions import DecayGraph, Node
 
 
-class TestDecayGraph(unittest.TestCase):
+class TestDecayGraph:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.graph = DecayGraph([
             Node(x=0, y=1),
             Node(x=10, y=1),
@@ -16,10 +15,10 @@ class TestDecayGraph(unittest.TestCase):
 
     def test_increment_calculation(self) -> None:
         # negative values
-        self.assertAlmostEqual(self.graph.evaluate(-1), 1.0)
+        assert self.graph.evaluate(-1) == pytest.approx(1.0)
         # value between nodes
-        self.assertAlmostEqual(self.graph.evaluate(40), 0.76)
+        assert self.graph.evaluate(40) == pytest.approx(0.76)
         # value matches node
-        self.assertAlmostEqual(self.graph.evaluate(60), 0.6)
+        assert self.graph.evaluate(60) == pytest.approx(0.6)
         # value is higher than last node
-        self.assertAlmostEqual(self.graph.evaluate(200), 0.0)
+        assert self.graph.evaluate(200) == pytest.approx(0.0)

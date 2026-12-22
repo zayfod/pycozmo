@@ -1,5 +1,3 @@
-
-import unittest
 from typing import Any
 
 from PIL import Image
@@ -40,9 +38,9 @@ class MarkerFaceAnimationController(AnimationController):
         return protocol_encoder.DisplayImage(image=FACE)
 
 
-class TestAnimationControllerImages(unittest.TestCase):
+class TestAnimationControllerImages:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         self.cli = FakeClient()
         self.controller = MarkerFaceAnimationController(self.cli)    # type: ignore[arg-type]
         self.controller.enable_animations(True)
@@ -56,42 +54,42 @@ class TestAnimationControllerImages(unittest.TestCase):
             self.controller._run_frame()
             frame_images = [pkt.image for pkt in self.cli.conn.sent
                             if isinstance(pkt, protocol_encoder.DisplayImage)]
-            self.assertEqual(len(frame_images), 1)
+            assert len(frame_images) == 1
             images.append(bytes(frame_images[0]))
         return images
 
     def test_procedural_face(self) -> None:
-        self.assertEqual(self.run_frames(3), [FACE, FACE, FACE])
+        assert self.run_frames(3) == [FACE, FACE, FACE]
 
     def test_displayed_image_is_kept(self) -> None:
         # Procedural face must not replace a displayed image.
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
-        self.assertEqual(self.run_frames(4), [b"image", b"image", b"image", b"image"])
+        assert self.run_frames(4) == [b"image", b"image", b"image", b"image"]
 
     def test_clear_screen_resumes_procedural_face(self) -> None:
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
         self.run_frames(2)
         self.controller.clear_screen()
-        self.assertEqual(self.run_frames(3), [BLANK, FACE, FACE])
+        assert self.run_frames(3) == [BLANK, FACE, FACE]
 
     def test_consecutive_images(self) -> None:
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image1"))
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image2"))
-        self.assertEqual(self.run_frames(3), [b"image1", b"image2", b"image2"])
+        assert self.run_frames(3) == [b"image1", b"image2", b"image2"]
 
     def test_procedural_face_disabled(self) -> None:
         self.controller.enable_procedural_face(False)
-        self.assertEqual(self.run_frames(2), [BLANK, BLANK])
+        assert self.run_frames(2) == [BLANK, BLANK]
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
-        self.assertEqual(self.run_frames(2), [b"image", b"image"])
+        assert self.run_frames(2) == [b"image", b"image"]
         self.controller.clear_screen()
-        self.assertEqual(self.run_frames(2), [BLANK, BLANK])
+        assert self.run_frames(2) == [BLANK, BLANK]
 
     def test_animations_disabled(self) -> None:
         self.controller.enable_animations(False)
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
         self.controller._run_frame()
-        self.assertEqual(self.cli.conn.sent, [])
+        assert self.cli.conn.sent == []
 
     def test_animations_disabled_keeps_queue(self) -> None:
         self.controller.enable_animations(False)
@@ -100,20 +98,20 @@ class TestAnimationControllerImages(unittest.TestCase):
         action = protocol_encoder.SetRobotVolume(level=1234)
         self.controller.play_anim_frame(audio, image, [action])
         self.controller._run_frame()
-        self.assertEqual(self.cli.conn.sent, [])
+        assert self.cli.conn.sent == []
         self.controller.enable_animations(True)
         self.controller._run_frame()
-        self.assertEqual(self.cli.conn.sent, [audio, image, action])
+        assert self.cli.conn.sent == [audio, image, action]
 
 
-class TestClientDisplayImage(unittest.TestCase):
+class TestClientDisplayImage:
 
-    def setUp(self) -> None:
+    def setup_method(self) -> None:
         # The client is not started, so nothing is sent.
         self.cli = pycozmo.Client()
         self.im = Image.new("1", (128, 32), color=0)
 
-    def tearDown(self) -> None:
+    def teardown_method(self) -> None:
         self.cli.conn.sock.close()
 
     def queued_images(self) -> list[bytes]:
@@ -126,19 +124,19 @@ class TestClientDisplayImage(unittest.TestCase):
 
     def test_display_image(self) -> None:
         self.cli.display_image(self.im)
-        self.assertTrue(self.cli.anim_controller.image_displayed)
-        self.assertEqual(len(self.queued_images()), 1)
+        assert self.cli.anim_controller.image_displayed
+        assert len(self.queued_images()) == 1
 
     def test_display_image_with_duration(self) -> None:
         self.cli.display_image(self.im, duration=0.01)
         # The image is followed by a blank screen, and procedural face may resume.
-        self.assertFalse(self.cli.anim_controller.image_displayed)
+        assert not self.cli.anim_controller.image_displayed
         images = self.queued_images()
-        self.assertEqual(len(images), 2)
-        self.assertEqual(images[1], BLANK)
+        assert len(images) == 2
+        assert images[1] == BLANK
 
     def test_clear_screen(self) -> None:
         self.cli.display_image(self.im)
         self.cli.clear_screen()
-        self.assertFalse(self.cli.anim_controller.image_displayed)
-        self.assertEqual(self.queued_images()[-1], BLANK)
+        assert not self.cli.anim_controller.image_displayed
+        assert self.queued_images()[-1] == BLANK

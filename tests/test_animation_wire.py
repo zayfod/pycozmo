@@ -1,5 +1,3 @@
-
-import unittest
 from typing import Any
 
 import pycozmo
@@ -7,19 +5,19 @@ from pycozmo import anim_encoder, protocol_encoder
 from pycozmo.anim import PreprocessedClip
 
 
-class TestAnimationWire(unittest.TestCase):
+class TestAnimationWire:
 
     def test_head_duration_uses_both_bytes(self) -> None:
         pkt = protocol_encoder.AnimHead(duration_ms=1000, angle_deg=-20)
-        self.assertEqual(pkt.to_bytes(), b"\xe8\x03\xec")
+        assert pkt.to_bytes() == b"\xe8\x03\xec"
         decoded = protocol_encoder.AnimHead.from_bytes(b"\xe8\x03\xec")
-        self.assertEqual((decoded.duration_ms, decoded.angle_deg), (1000, -20))
+        assert (decoded.duration_ms, decoded.angle_deg) == (1000, -20)
 
     def test_lift_duration_uses_both_bytes(self) -> None:
         pkt = protocol_encoder.AnimLift(duration_ms=1500, height_mm=60)
-        self.assertEqual(pkt.to_bytes(), b"\xdc\x05\x3c")
+        assert pkt.to_bytes() == b"\xdc\x05\x3c"
         decoded = protocol_encoder.AnimLift.from_bytes(b"\xdc\x05\x3c")
-        self.assertEqual((decoded.duration_ms, decoded.height_mm), (1500, 60))
+        assert (decoded.duration_ms, decoded.height_mm) == (1500, 60)
 
     def test_variability_does_not_change_duration(self) -> None:
         clip = anim_encoder.AnimClip("duration", [
@@ -27,14 +25,14 @@ class TestAnimationWire(unittest.TestCase):
             anim_encoder.AnimLiftHeight(duration_ms=1500, height_mm=60, variability_mm=7),
         ])
         pkts = PreprocessedClip.from_anim_clip(clip).keyframes[0]
-        self.assertEqual([pkt.to_bytes() for pkt in pkts], [b"\xe8\x03\xec", b"\xdc\x05\x3c"])
+        assert [pkt.to_bytes() for pkt in pkts] == [b"\xe8\x03\xec", b"\xdc\x05\x3c"]
 
     def test_turn_to_recorded_heading_sends_parameters(self) -> None:
         keyframe = anim_encoder.AnimTurnToRecordedHeading(
             offset_deg=-90, speed_deg_per_sec=120, accel_deg_per_sec_2=500, decel_deg_per_sec_2=600,
             tolerance_deg=3, num_half_revs=2, use_shortest_dir=True)
         pkt = PreprocessedClip.from_anim_clip(anim_encoder.AnimClip("turn", [keyframe])).keyframes[0][0]
-        self.assertEqual(pkt.to_bytes(), b"\xa6\xff\x78\x00\xf4\x01\x58\x02\x03\x00\x02\x00\x01")
+        assert pkt.to_bytes() == b"\xa6\xff\x78\x00\xf4\x01\x58\x02\x03\x00\x02\x00\x01"
 
 
 class FakeAnimationController:
@@ -49,7 +47,7 @@ class FakeAnimationController:
         pass
 
 
-class TestPlayAnimEnd(unittest.TestCase):
+class TestPlayAnimEnd:
 
     def test_last_keyframe_finishes_before_end(self) -> None:
         clip = anim_encoder.AnimClip("end", [
@@ -57,18 +55,18 @@ class TestPlayAnimEnd(unittest.TestCase):
             anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=990, angle_deg=-20),
         ])
         ppclip = PreprocessedClip.from_anim_clip(clip)
-        self.assertEqual(ppclip.duration_ms, 1320)
+        assert ppclip.duration_ms == 1320
 
         cli = pycozmo.Client()
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(ppclip)
         frames = cli.anim_controller.frames  # type: ignore[attr-defined]
         pkts = [pkt for _, _, pkts in frames for pkt in pkts or ()]
-        self.assertIsInstance(pkts[-1], protocol_encoder.EndAnimation)
+        assert isinstance(pkts[-1], protocol_encoder.EndAnimation)
         # Frames from the last head keyframe up to, but not including, EndAnimation must cover its 990 ms.
         last_head = max(i for i, (_, _, pkts) in enumerate(frames)
                         if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ()))
-        self.assertGreaterEqual((len(frames) - 1 - last_head) * 33, 990)
+        assert (len(frames) - 1 - last_head) * 33 >= 990
 
     def test_keyframe_timing(self) -> None:
         clip = anim_encoder.AnimClip("timing", [
@@ -83,11 +81,11 @@ class TestPlayAnimEnd(unittest.TestCase):
         # The first frame starts the animation. Each keyframe is sent in the frame that contains its trigger time.
         head_frames = [i - 1 for i, (_, _, pkts) in enumerate(frames)
                        if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ())]
-        self.assertEqual(head_frames, [0, 1, 10])
+        assert head_frames == [0, 1, 10]
 
 
-class TestInitAnimController(unittest.TestCase):
+class TestInitAnimController:
 
     def test_id(self) -> None:
-        self.assertIs(protocol_encoder.PACKETS_BY_ID[0x9f], protocol_encoder.InitAnimController)
-        self.assertEqual(protocol_encoder.InitAnimController().to_bytes(), b"")
+        assert protocol_encoder.PACKETS_BY_ID[0x9f] is protocol_encoder.InitAnimController
+        assert protocol_encoder.InitAnimController().to_bytes() == b""

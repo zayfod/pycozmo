@@ -1,6 +1,4 @@
-
 import io
-import unittest
 
 from PIL import Image
 
@@ -8,14 +6,14 @@ import pycozmo
 from pycozmo import protocol_encoder
 
 
-class TestImageTimestamp(unittest.TestCase):
+class TestImageTimestamp:
 
     def test_timestamp_from_last_chunk(self) -> None:
         buf = io.BytesIO()
         Image.new("RGB", (320, 240)).save(buf, format="JPEG")
         jpeg = buf.getvalue()
         chunks = [jpeg[i:i + 1000] for i in range(0, len(jpeg), 1000)]
-        self.assertGreater(len(chunks), 1)
+        assert len(chunks) > 1
 
         cli = pycozmo.Client()
         for chunk_id, data in enumerate(chunks):
@@ -30,4 +28,4 @@ class TestImageTimestamp(unittest.TestCase):
                 data=data)
             cli._on_image_chunk(cli, pkt)
 
-        self.assertEqual(cli.last_image_timestamp, 12345)
+        assert cli.last_image_timestamp == 12345
