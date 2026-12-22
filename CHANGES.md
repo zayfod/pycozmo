@@ -38,6 +38,7 @@ Unreleased
 - Added the ReactToPickup and ReactToOnCharger behaviors. The robot reacts while it is held, less and less often,
     and goes to sleep on the charger. Behaviors can disable reaction triggers while they run, with
     Behavior.disabled_reaction_triggers.
+- The brain uses one thread instead of two. Emotions are updated once per second instead of 30 times.
 - Added Client.cliff_data_raw and Client.calibrate_motors().
 - Fixed the connection send thread using a whole CPU core while the send window is full, e.g. when Wi-Fi stalls, and
     after disconnecting. The connection thread wakes up less often when idle.

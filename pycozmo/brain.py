@@ -38,6 +38,10 @@ POUNCE_COOLDOWN = 30.0
 POUNCE_MIN_AREA = 0.01
 #: Seconds between turns toward motion at the edges of the camera image.
 TURN_INTERVAL = 3.0
+#: Seconds between emotion updates.
+HEARTBEAT_INTERVAL = 1.0
+#: Seconds between hiccups.
+HICCUP_INTERVAL = 60.0
 
 
 class Brain:
@@ -74,12 +78,12 @@ class Brain:
         self.cli.add_handler(event.EvtPeripheralMotion, self.on_peripheral_motion)
         # TODO: ...
 
-        # Reaction trigger queue
-        self.reaction_queue: Queue[str] = Queue()
+        # Reaction trigger queue. None wakes up the reaction thread to stop it.
+        self.reaction_queue: Queue[str | None] = Queue()
 
         self.stop_flag = False
         self.reaction_thread = Thread(daemon=True, name="ReactionThread", target=self.reaction_thread_run)
-        self.heartbeat_thread = Thread(daemon=True, name="HeartbeatThread", target=self.heartbeat_thread_run)
+        self.next_hiccup_time = 0.0
 
         # Current activity
         self.activity = self.activities["Freeplay"]
@@ -89,10 +93,9 @@ class Brain:
         self.last_turn_time = 0.0
 
     def start(self) -> None:
-        """ Start the brain threads. """
+        """ Start the brain thread. """
         # Connect to robot
         self.reaction_thread.start()
-        self.heartbeat_thread.start()
 
         self.cli.enable_stop_on_cliff(True)
         if self.cli.robot_on_charger:
@@ -105,12 +108,11 @@ class Brain:
             self.cli.enable_camera(enable=True, color=False)
 
     def stop(self) -> None:
-        """ Stop the brain threads. """
+        """ Stop the brain thread. """
         # Disconnect from robot
         self.stop_flag = True
         self.cli.vision.stop()
-        if self.heartbeat_thread.is_alive():
-            self.heartbeat_thread.join()
+        self.reaction_queue.put(None)
         if self.reaction_thread.is_alive():
             self.reaction_thread.join()
 
@@ -202,14 +204,31 @@ class Brain:
         self.reaction_queue.put(reaction_trigger)
 
     def reaction_thread_run(self) -> None:
-        """ Reaction thread loop. Reaction trigger queue processing. """
+        """ Reaction thread loop. Reaction trigger queue processing and heartbeat. """
+
+        # Raise head.
+        angle = (robot.MAX_HEAD_ANGLE.radians - robot.MIN_HEAD_ANGLE.radians) / 2.0
+        self.cli.set_head_angle(angle)
+
+        next_heartbeat_time = time.monotonic()
+        self.next_hiccup_time = next_heartbeat_time + HICCUP_INTERVAL
         while not self.stop_flag:
+            now = time.monotonic()
+            if now >= next_heartbeat_time:
+                next_heartbeat_time = now + HEARTBEAT_INTERVAL
+                try:
+                    self.heartbeat()
+                except Exception as e:
+                    logger.error("Failed to process heartbeat. {}".format(e))
+
             try:
-                reaction_trigger = self.reaction_queue.get(timeout=0.05)
+                reaction_trigger = self.reaction_queue.get(timeout=max(0.0, next_heartbeat_time - time.monotonic()))
             except Empty:
                 continue
             except Exception as e:
                 logger.error("Failed to get from reaction trigger queue. {}".format(e))
+                continue
+            if reaction_trigger is None:
                 continue
 
             try:
@@ -261,25 +280,15 @@ class Brain:
             self.behavior = None
             # TODO: Choose behavior from activity?
 
-    def heartbeat_thread_run(self) -> None:
-        """ Heartbeat thread loop. """
+    def heartbeat(self) -> None:
+        """ Update emotions and post timed reactions. """
+        self.update_emotion_types()
+        # TODO: Timers
 
-        # Raise head.
-        angle = (robot.MAX_HEAD_ANGLE.radians - robot.MIN_HEAD_ANGLE.radians) / 2.0
-        self.cli.set_head_angle(angle)
-
-        cnt = 1
-        timer = util.FPSTimer(robot.FRAME_RATE)
-        while not self.stop_flag:
-
-            self.update_emotion_types()
-            # TODO: Timers
-
-            if cnt % (30 * 60) == 0:
-                self.post_reaction("Hiccup")
-
-            cnt += 1
-            timer.sleep()
+        now = time.monotonic()
+        if now >= self.next_hiccup_time:
+            self.next_hiccup_time = now + HICCUP_INTERVAL
+            self.post_reaction("Hiccup")
 
     def update_emotion_types(self) -> None:
         """ Update emotion types from their decay functions. """
