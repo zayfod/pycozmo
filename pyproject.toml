@@ -107,3 +107,8 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "possibly-undefine
 module = ["pycozmo.CozmoAnim.*", "flatbuffers.*", "dpkt.*", "evdev.*", "pcap.*", "soundfile.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# Linux-only example: on other platforms, the code after its platform check is unreachable.
+module = ["rc"]
+warn_unreachable = false
