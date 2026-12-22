@@ -1,4 +1,6 @@
 import logging
+import threading
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -45,3 +47,29 @@ class TestSendThread:
         errors = [record for record in caplog.records if record.levelno == logging.ERROR]
         assert "Failed to send packets SetHeadLight (seq 0)." in errors[0].getMessage()
         assert "Test error." in caplog.text
+
+    def test_full_window_waits_for_acknowledgement(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(SendThread, "COLLECT_INTERVAL", 0.05)
+        sender = SendThread(Mock(), ("127.0.0.1", 5551))
+        while not sender.window.is_full():
+            sender.window.put(protocol_encoder.OutputSilence())
+        start = time.perf_counter()
+        assert sender._collect_messages() == ([], 0)
+        assert time.perf_counter() - start >= 0.04
+
+        # An acknowledgement ends the wait early.
+        monkeypatch.setattr(SendThread, "COLLECT_INTERVAL", 30.0)
+        timer = threading.Timer(0.1, sender.ack, (0, 0))
+        timer.start()
+        start = time.perf_counter()
+        sender._collect_messages()
+        assert time.perf_counter() - start < 15.0
+        timer.join()
+
+    def test_disconnected_does_not_spin(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(SendThread, "COLLECT_INTERVAL", 0.05)
+        sender = SendThread(Mock(), ("127.0.0.1", 5551))
+        sender.disconnected = True
+        start = time.perf_counter()
+        assert sender._collect_messages() == ([], 0)
+        assert time.perf_counter() - start >= 0.04
