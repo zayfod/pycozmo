@@ -21,7 +21,7 @@ from . import lights
 from . import procedural_face
 from . import protocol_encoder
 from . import robot
-from .json_loader import find_file, load_json_file
+from .json_loader import index_files, load_json_file
 
 
 __all__ = [
@@ -300,8 +300,10 @@ class AnimationGroup:
 def load_trigger_map(resource_dir: str, map_relative_path: str) -> Iterator[tuple[str, str, Any]]:
     """ Load a trigger map, yielding event names, animation names and animation JSON data. """
     json_data = load_json_file(os.path.join(resource_dir, map_relative_path))
+    # Searching the directory for each animation is slow.
+    files = index_files(resource_dir)
     for pair in json_data['Pairs']:
-        anim_file = find_file(resource_dir, pair['AnimName'] + '.json')
+        anim_file = files.get(pair['AnimName'] + '.json')
         if anim_file:
             yield pair['CladEvent'], pair['AnimName'], load_json_file(anim_file)
 
