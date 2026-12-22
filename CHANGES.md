@@ -25,6 +25,9 @@ Unreleased
     documentation.
 - Client.camera_config now includes the camera skew and the image size from the robot's camera calibration. Added
     CameraConfig.from_calibration().
+- Added camera motion detection: Client.vision.enable_motion_detection() reports EvtMotionDetected and
+    EvtPeripheralMotion events. The brain enables it as configured in the Cozmo app's vision_config.json. See
+    examples/motion.py .
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

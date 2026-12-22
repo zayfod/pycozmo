@@ -19,6 +19,7 @@ from . import protocol_encoder
 from . import protocol_utils
 from . import event
 from . import camera
+from . import vision
 from . import objects
 from . import util
 from . import robot
@@ -69,6 +70,7 @@ class Client(event.Dispatcher):
         self.body_color: protocol_encoder.BodyColor | None = None
         # Camera parameters.
         self.camera_config: camera.CameraConfig | None = None
+        self.vision = vision.Vision(self)
         # Saved object IDs.
         self.saved_objects: list[int] = []
         # Robot state
@@ -138,6 +140,7 @@ class Client(event.Dispatcher):
     def stop(self) -> None:
         """ Stop the connection and animation threads. """
         logger.debug("Stopping client...")
+        self.vision.stop()
         self.conn.stop()
         self.anim_controller.stop()
         self.del_all_handlers()

@@ -87,7 +87,7 @@ Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md
 - [x] Cozmo animations from FlatBuffers .bin files
 - [ ] Personality engine - work in progress
 - [ ] Cozmo behaviors - work in progress
-- [ ] Motion detection
+- [x] Motion detection
 - [ ] Object (cube and platform) detection
 - [ ] Cube marker recognition
 - [ ] Face detection
@@ -151,6 +151,7 @@ Advanced:
 - [rc.py](examples/rc.py) - turns Cozmo into an RC tank that can be driven with an XBox 360 Wireless controller or 
     Logitech Gamepad F310
 - [video.py](examples/video.py) - demonstrates visualizing video captured from the camera back on display
+- [motion.py](examples/motion.py) - demonstrates camera motion detection: Cozmo's eyes look toward motion
 - [cube_lights.py](examples/cube_lights.py) - demonstrates cube connection and LED control
 - [cube_light_animation.py](examples/cube_light_animation.py) - demonstrates cube LED animation control
 - [charger_lights.py](examples/charger_lights.py) - demonstrates Cozmo charging platform LED control

@@ -31,6 +31,7 @@ pycozmo package
     pycozmo.json_loader
     pycozmo.lights
     pycozmo.logger
+    pycozmo.motion_detector
     pycozmo.objects
     pycozmo.procedural_face
     pycozmo.protocol_ast
@@ -43,4 +44,5 @@ pycozmo package
     pycozmo.robot_debug
     pycozmo.run
     pycozmo.util
+    pycozmo.vision
     pycozmo.window

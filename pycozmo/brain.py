@@ -6,6 +6,8 @@ Brain class - high level behavior and emotion engine.
 
 from threading import Thread
 from queue import Queue, Empty
+from typing import Any
+import os
 import time
 
 from PIL import Image
@@ -14,6 +16,8 @@ from .logger import logger, logger_reaction, logger_behavior
 from . import client
 from . import event
 from . import emotions
+from . import json_loader
+from . import motion_detector
 from . import behavior
 from . import activity
 from . import util
@@ -45,6 +49,8 @@ class Brain:
         self.emotion_types = emotions.load_emotion_types(resource_dir)
         self.emotion_events = emotions.load_emotion_events(resource_dir)
         self.cli.load_anims()
+        self.vision_config: dict[str, Any] = json_loader.load_json_file(
+            os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))
         logger.info("Loaded resources in {:.02f} s.".format(time.perf_counter() - start_time))
 
         self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
@@ -53,6 +59,8 @@ class Brain:
         self.cli.add_handler(event.EvtRobotPickedUpChange, self.on_robot_picked_up_change)
         self.cli.add_handler(event.EvtRobotFallingChange, self.on_robot_falling_change)
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.on_robot_on_charger_change)
+        self.cli.add_handler(event.EvtMotionDetected, self.on_motion_detected)
+        self.cli.add_handler(event.EvtPeripheralMotion, self.on_peripheral_motion)
         # TODO: ...
 
         # Reaction trigger queue
@@ -74,13 +82,19 @@ class Brain:
         self.heartbeat_thread.start()
 
         # TODO: Enable stop on cliff.
-        # TODO: Enable camera.
         # TODO: Drive off if on charger.
+
+        vision_modes = self.vision_config.get("InitialVisionModes", {})
+        if vision_modes.get("DetectingMotion"):
+            detector = motion_detector.MotionDetector.from_config(self.vision_config.get("MotionDetector", {}))
+            self.cli.vision.enable_motion_detection(detector=detector)
+            self.cli.enable_camera(enable=True, color=False)
 
     def stop(self) -> None:
         """ Stop the brain threads. """
         # Disconnect from robot
         self.stop_flag = True
+        self.cli.vision.stop()
         if self.heartbeat_thread.is_alive():
             self.heartbeat_thread.join()
         if self.reaction_thread.is_alive():
@@ -126,11 +140,19 @@ class Brain:
         if state:
             self.post_reaction("PlacedOnCharger")
 
+    def on_motion_detected(self, cli: client.Client, motion: motion_detector.Motion) -> None:
+        """ Handle motion in the camera image. """
+        # TODO: Activate PounceOnMotion for motion on the ground in front of the robot.
+        logger.debug("Motion: {:.1%} at ({:.0f}, {:.0f}).".format(motion.area, motion.centroid[0], motion.centroid[1]))
+
+    def on_peripheral_motion(self, cli: client.Client, motion: motion_detector.PeripheralMotion) -> None:
+        """ Handle motion at the edges of the camera image. """
+        # TODO: Turn towards the motion.
+        logger.debug("Peripheral motion at the {} edge.".format(motion.region))
+
     def on_camera_image(self, cli: client.Client, new_im: Image.Image) -> None:
         """ Process images, coming from the robot camera. """
         # TODO: See cozmo_resources/config/engine/vision_config.json
-        # TODO: motion detection
-        # self.process_reaction_trigger("UnexpectedMovement")
         # TODO: face detection
         # self.process_reaction_trigger("FacePositionUpdate")?
         # TODO: pet detection
