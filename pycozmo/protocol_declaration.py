@@ -619,7 +619,7 @@ PROTOCOL = Protocol(
             FloatArgument("lwheel_speed_mmps"),
             FloatArgument("rwheel_speed_mmps"),
             FloatArgument("head_angle_rad"),
-            FloatArgument("lift_height_mm", description="Lift angle in radians, despite the name."),
+            FloatArgument("lift_angle_rad", description="Lift arm angle in radians."),
             FloatArgument("accel_x"),
             FloatArgument("accel_y"),
             FloatArgument("accel_z"),

@@ -69,6 +69,15 @@ class TestClientMotion(unittest.TestCase):
         self.assertFalse(self.cli.robot_on_charger)
         self.assertFalse(self.cli.robot_charging)
 
+    def test_lift_position(self) -> None:
+        # RobotState reports the lift arm angle in radians.
+        for angle in (robot.MIN_LIFT_ANGLE, robot.MAX_LIFT_ANGLE):
+            pkt = protocol_encoder.RobotState(lift_angle_rad=angle.radians, cliff_data_raw=(0, 0, 0, 0))
+            self.cli._on_robot_state(self.cli, pkt)
+            self.assertAlmostEqual(self.cli.lift_position.angle.radians, angle.radians, places=5)
+        self.assertAlmostEqual(self.cli.lift_position.height.mm, robot.MAX_LIFT_HEIGHT.mm, places=3)
+        self.assertAlmostEqual(self.cli.lift_position.ratio, 1.0, places=5)
+
 
 class TestMotorAutoEnabled(unittest.TestCase):
 
