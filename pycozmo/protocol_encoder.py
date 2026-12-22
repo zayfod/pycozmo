@@ -22,6 +22,7 @@ from .protocol_utils import \
 
 
 class BodyColor(enum.Enum):
+    """ Robot body color. """
     UNKNOWN = -1
     WHITE_v10 = 0
     RESERVED = 1
@@ -36,6 +37,7 @@ class BodyColor(enum.Enum):
 
 
 class NvEntryTag(enum.Enum):
+    """ Non-volatile storage entry. """
     NVEntry_Invalid = 0xffffffff
     NVEntry_GameSkillLevels = 0x180000
     NVEntry_OnboardingData = 0x181000
@@ -77,6 +79,7 @@ class NvEntryTag(enum.Enum):
 
 
 class NvOperation(enum.Enum):
+    """ Non-volatile storage operation. """
     NVOP_READ = 0
     NVOP_WRITE = 1
     NVOP_ERASE = 2
@@ -84,6 +87,7 @@ class NvOperation(enum.Enum):
 
 
 class NvResult(enum.Enum):
+    """ Non-volatile storage operation result. """
     NV_OKAY = 0
     NV_SCHEDULED = 1
     NV_NO_DO = 2
@@ -105,6 +109,7 @@ class NvResult(enum.Enum):
 
 
 class UpAxis(enum.Enum):
+    """ Object axis that points up. """
     XNegative = 0
     XPositive = 1
     YNegative = 2
@@ -116,6 +121,7 @@ class UpAxis(enum.Enum):
 
 
 class ObjectType(enum.Enum):
+    """ Object type. """
     InvalidObject = -1
     UnknownObject = 0
     Block_LIGHTCUBE1 = 1
@@ -158,6 +164,7 @@ class ObjectType(enum.Enum):
 
 
 class ImageEncoding(enum.Enum):
+    """ Camera image encoding. """
     NoneImageEncoding = 0
     RawGray = 1
     RawRGB = 2
@@ -166,37 +173,55 @@ class ImageEncoding(enum.Enum):
     JPEGGray = 5
     JPEGColor = 6
     JPEGColorHalfWidth = 7
+    # JPEG without headers. The first byte is non-zero for color images.
     JPEGMinimizedGray = 8
     JPEGMinimizedColor = 9
 
 
 class ImageResolution(enum.Enum):
+    """ Camera image resolution. """
+    # 16x16
     VerificationSnapshot = 0
+    # 40x30
     QQQQVGA = 1
+    # 80x60
     QQQVGA = 2
+    # 160x120
     QQVGA = 3
     # 320x240
     QVGA = 4
+    # 400x296
     CVGA = 5
     # 640x480
     VGA = 6
+    # 800x600
     SVGA = 7
+    # 1024x768
     XGA = 8
+    # 1280x960
     SXGA = 9
+    # 1600x1200
     UXGA = 10
+    # 2048x1536
     QXGA = 11
+    # 3200x2400
     QUXGA = 12
     ImageResolutionCount = 13
     ImageResolutionNone = 14
 
 
 class ImageSendMode(enum.Enum):
+    """ Camera image send mode. """
+    # Do not send images.
     Off = 0
+    # Send images continuously.
     Stream = 1
+    # Send a single image.
     SingleShot = 2
 
 
 class MotorID(enum.Enum):
+    """ Motor. """
     MOTOR_LEFT_WHEEL = 0
     MOTOR_RIGHT_WHEEL = 1
     MOTOR_LIFT = 2
@@ -204,12 +229,14 @@ class MotorID(enum.Enum):
 
 
 class PathEventType(enum.Enum):
+    """ Path following event. """
     PATH_STARTED = 0
     PATH_INTERRUPTED = 1
     PATH_COMPLETED = 2
 
 
 class LightState(Struct):
+    """ LED pattern. Colors have 5 bits each of red, green and blue, and an IR bit. """
 
     __slots__ = (
         "_on_color",  # uint16
@@ -237,12 +264,19 @@ class LightState(Struct):
                  transition_on_frames: int = 0,
                  transition_off_frames: int = 0,
                  offset: int = 0) -> None:
+        # Color while on.
         self.on_color = on_color
+        # Color while off.
         self.off_color = off_color
+        # Number of frames to stay on.
         self.on_frames = on_frames
+        # Number of frames to stay off.
         self.off_frames = off_frames
+        # Number of frames to fade from off to on.
         self.transition_on_frames = transition_on_frames
+        # Number of frames to fade from on to off.
         self.transition_off_frames = transition_off_frames
+        # Phase offset in frames.
         self.offset = offset
 
     @property
@@ -369,6 +403,7 @@ class LightState(Struct):
 
 
 class PathSegmentSpeed(Struct):
+    """ Path segment speed. """
 
     __slots__ = (
         "_speed_mmps",  # float
@@ -673,6 +708,7 @@ class Keyframe(Packet):
 
 
 class LightStateCenter(Packet):
+    """ Set the center backpack lights. """
 
     __slots__ = (
         "_states",  # LightState[3]
@@ -745,6 +781,7 @@ class LightStateCenter(Packet):
 
 
 class CubeLights(Packet):
+    """ Set the lights of the cube selected with CubeId. """
 
     __slots__ = (
         "_states",  # LightState[4]
@@ -755,6 +792,7 @@ class CubeLights(Packet):
     def __init__(self,
                  states: Sequence[LightState] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x04)
+        # One state per LED.
         self.states = states
 
     @property
@@ -798,6 +836,7 @@ class CubeLights(Packet):
 
 
 class ObjectConnect(Packet):
+    """ Connect an object, such as a cube, to a radio slot, or disconnect it. """
 
     __slots__ = (
         "_factory_id",  # uint32
@@ -870,6 +909,7 @@ class ObjectConnect(Packet):
 
 
 class StreamObjectAccel(Packet):
+    """ Enable or disable ObjectAccel events from an object. """
 
     __slots__ = (
         "_object_id",  # uint32
@@ -940,6 +980,7 @@ class StreamObjectAccel(Packet):
 
 
 class SetAccessoryDiscovery(Packet):
+    """ Enable or disable ObjectAvailable events from objects that are not connected. """
 
     __slots__ = (
         "_enable",  # bool
@@ -992,6 +1033,7 @@ class SetAccessoryDiscovery(Packet):
 
 
 class SetHeadLight(Packet):
+    """ Turn the IR head light on or off. """
 
     __slots__ = (
         "_enable",  # bool
@@ -1044,6 +1086,7 @@ class SetHeadLight(Packet):
 
 
 class CubeId(Packet):
+    """ Select the cube for the next CubeLights command. """
 
     __slots__ = (
         "_object_id",  # uint32
@@ -1114,6 +1157,7 @@ class CubeId(Packet):
 
 
 class LightStateSide(Packet):
+    """ Set the side backpack lights. """
 
     __slots__ = (
         "_states",  # LightState[2]
@@ -1186,6 +1230,7 @@ class LightStateSide(Packet):
 
 
 class Enable(Packet):
+    """ Power on the body. """
 
     __slots__ = (
     )
@@ -1222,6 +1267,7 @@ class Enable(Packet):
 
 
 class DriveWheels(Packet):
+    """ Drive the left and right wheels at the given speeds. """
 
     __slots__ = (
         "_lwheel_speed_mmps",  # float
@@ -1328,6 +1374,7 @@ class DriveWheels(Packet):
 
 
 class DriveArc(Packet):
+    """ Drive along an arc, or turn in place. """
 
     __slots__ = (
         "_speed",  # float
@@ -1344,8 +1391,11 @@ class DriveArc(Packet):
                  accel: float = 0.0,
                  radius_mm: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x33)
+        # Speed in mm/s, or rad/s when turning in place.
         self.speed = speed
+        # Acceleration in mm/s^2, or rad/s^2 when turning in place.
         self.accel = accel
+        # Positive turns left. See robot.RADIUS_STRAIGHT and robot.RADIUS_TURN_IN_PLACE.
         self.radius_mm = radius_mm
 
     @property
@@ -1416,6 +1466,7 @@ class DriveArc(Packet):
 
 
 class MoveLift(Packet):
+    """ Move the lift at a speed. """
 
     __slots__ = (
         "_speed_rad_per_sec",  # float
@@ -1468,6 +1519,7 @@ class MoveLift(Packet):
 
 
 class MoveHead(Packet):
+    """ Move the head at a speed. """
 
     __slots__ = (
         "_speed_rad_per_sec",  # float
@@ -1520,6 +1572,7 @@ class MoveHead(Packet):
 
 
 class SetLiftHeight(Packet):
+    """ Move the lift to a height. """
 
     __slots__ = (
         "_height_mm",  # float
@@ -1645,6 +1698,7 @@ class SetLiftHeight(Packet):
 
 
 class SetHeadAngle(Packet):
+    """ Move the head to an angle. """
 
     __slots__ = (
         "_angle_rad",  # float
@@ -1770,6 +1824,7 @@ class SetHeadAngle(Packet):
 
 
 class TurnInPlace(Packet):
+    """ Turn in place by an angle, or to an absolute heading. """
 
     __slots__ = (
         "_angle_rad",  # float
@@ -1807,6 +1862,7 @@ class TurnInPlace(Packet):
         self.angle_tolerance_rad = angle_tolerance_rad
         self.unknown4 = unknown4
         self.unknown5 = unknown5
+        # Turn to an absolute heading instead of by an angle.
         self.is_absolute = is_absolute
         self.action_id = action_id
 
@@ -1948,6 +2004,7 @@ class TurnInPlace(Packet):
 
 
 class StopAllMotors(Packet):
+    """ Stop all motors. """
 
     __slots__ = (
     )
@@ -1984,6 +2041,7 @@ class StopAllMotors(Packet):
 
 
 class ClearPath(Packet):
+    """ Clear the path to follow. """
 
     __slots__ = (
         "_unknown",  # uint16
@@ -2036,6 +2094,7 @@ class ClearPath(Packet):
 
 
 class AppendPathSegLine(Packet):
+    """ Add a straight segment to the path. """
 
     __slots__ = (
         "_from_x",  # float
@@ -2196,6 +2255,7 @@ class AppendPathSegLine(Packet):
 
 
 class AppendPathSegArc(Packet):
+    """ Add an arc segment to the path. """
 
     __slots__ = (
         "_center_x",  # float
@@ -2374,6 +2434,7 @@ class AppendPathSegArc(Packet):
 
 
 class AppendPathSegPointTurn(Packet):
+    """ Add a turn in place to the path. """
 
     __slots__ = (
         "_x",  # float
@@ -2552,6 +2613,7 @@ class AppendPathSegPointTurn(Packet):
 
 
 class TrimPath(Packet):
+    """ Remove segments from the start and the end of the path. """
 
     __slots__ = (
         "_head",  # uint8
@@ -2622,6 +2684,7 @@ class TrimPath(Packet):
 
 
 class ExecutePath(Packet):
+    """ Start following the path. """
 
     __slots__ = (
         "_event_id",  # uint16
@@ -2635,6 +2698,7 @@ class ExecutePath(Packet):
                  event_id: int = 0,
                  unknown: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x41)
+        # Reported in PathFollowingEvent.
         self.event_id = event_id
         self.unknown = unknown
 
@@ -2692,6 +2756,7 @@ class ExecutePath(Packet):
 
 
 class SetOrigin(Packet):
+    """ Set the pose origin. """
 
     __slots__ = (
         "_unknown0",  # uint32
@@ -2834,6 +2899,7 @@ class SetOrigin(Packet):
 
 
 class SyncTime(Packet):
+    """ Synchronize the robot time. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -2904,6 +2970,7 @@ class SyncTime(Packet):
 
 
 class EnableCamera(Packet):
+    """ Enable or disable camera images. """
 
     __slots__ = (
         "_image_send_mode",  # ImageSendMode
@@ -2976,6 +3043,7 @@ class EnableCamera(Packet):
 
 
 class SetCameraParams(Packet):
+    """ Set the camera gain and exposure. """
 
     __slots__ = (
         "_gain",  # float
@@ -3064,6 +3132,7 @@ class SetCameraParams(Packet):
 
 
 class StartMotorCalibration(Packet):
+    """ Calibrate the head and lift motors. """
 
     __slots__ = (
         "_head",  # bool
@@ -3134,6 +3203,7 @@ class StartMotorCalibration(Packet):
 
 
 class EnableStopOnCliff(Packet):
+    """ Enable or disable stopping at cliffs. """
 
     __slots__ = (
         "_enable",  # bool
@@ -3186,6 +3256,7 @@ class EnableStopOnCliff(Packet):
 
 
 class SetRobotVolume(Packet):
+    """ Set the speaker volume. """
 
     __slots__ = (
         "_level",  # uint16
@@ -3196,6 +3267,7 @@ class SetRobotVolume(Packet):
     def __init__(self,
                  level: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x64)
+        # 0-65535.
         self.level = level
 
     @property
@@ -3238,6 +3310,7 @@ class SetRobotVolume(Packet):
 
 
 class EnableColorImages(Packet):
+    """ Enable color camera images instead of grayscale. """
 
     __slots__ = (
         "_enable",  # bool
@@ -3290,6 +3363,7 @@ class EnableColorImages(Packet):
 
 
 class NvStorageOp(Packet):
+    """ Read, write or erase non-volatile storage. The robot replies with NvStorageOpResult. """
 
     __slots__ = (
         "_tag",  # NvEntryTag
@@ -3417,6 +3491,7 @@ class NvStorageOp(Packet):
 
 
 class AbortAnimation(Packet):
+    """ Clear the animation buffer. """
 
     __slots__ = (
     )
@@ -3453,6 +3528,7 @@ class AbortAnimation(Packet):
 
 
 class OutputAudio(Packet):
+    """ One animation frame with audio. See docs/audio.md. """
 
     __slots__ = (
         "_samples",  # uint8[744]
@@ -3463,6 +3539,7 @@ class OutputAudio(Packet):
     def __init__(self,
                  samples: Sequence[int] = ()) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x8e)
+        # 744 samples at 22,320 Hz.
         self.samples = samples
 
     @property
@@ -3506,6 +3583,7 @@ class OutputAudio(Packet):
 
 
 class OutputSilence(Packet):
+    """ One animation frame without audio. """
 
     __slots__ = (
     )
@@ -3542,6 +3620,7 @@ class OutputSilence(Packet):
 
 
 class RecordHeading(Packet):
+    """ Record the current heading for TurnToRecordedHeading. """
 
     __slots__ = (
     )
@@ -3578,6 +3657,7 @@ class RecordHeading(Packet):
 
 
 class TurnToRecordedHeading(Packet):
+    """ Turn to a heading relative to the recorded heading. """
 
     __slots__ = (
         "_offset_deg",  # int16
@@ -3606,6 +3686,7 @@ class TurnToRecordedHeading(Packet):
                  num_half_revs: int = 0,
                  use_shortest_dir: bool = False) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x92)
+        # Added to the recorded heading.
         self.offset_deg = offset_deg
         self.speed_deg_per_sec = speed_deg_per_sec
         self.accel_deg_per_sec_2 = accel_deg_per_sec_2
@@ -3738,6 +3819,7 @@ class TurnToRecordedHeading(Packet):
 
 
 class AnimHead(Packet):
+    """ Move the head to an angle over a duration, in an animation. """
 
     __slots__ = (
         "_duration_ms",  # uint16
@@ -3808,6 +3890,7 @@ class AnimHead(Packet):
 
 
 class AnimLift(Packet):
+    """ Move the lift to a height over a duration, in an animation. """
 
     __slots__ = (
         "_duration_ms",  # uint16
@@ -3878,6 +3961,7 @@ class AnimLift(Packet):
 
 
 class DisplayImage(Packet):
+    """ Show a 128x32 run-length encoded image on the display. """
 
     __slots__ = (
         "_image",  # uint8[uint16]
@@ -3931,6 +4015,7 @@ class DisplayImage(Packet):
 
 
 class AnimBackpackLights(Packet):
+    """ Set the backpack lights, in an animation. """
 
     __slots__ = (
         "_colors",  # uint16[5]
@@ -3985,6 +4070,7 @@ class AnimBackpackLights(Packet):
 
 
 class AnimBody(Packet):
+    """ Drive along an arc, or turn in place, in an animation. """
 
     __slots__ = (
         "_speed",  # int16
@@ -3998,7 +4084,9 @@ class AnimBody(Packet):
                  speed: int = 0,
                  radius_mm: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0x99)
+        # Speed in mm/s, or degrees per second when turning in place.
         self.speed = speed
+        # 0 turns in place. 32767 drives straight.
         self.radius_mm = radius_mm
 
     @property
@@ -4055,6 +4143,7 @@ class AnimBody(Packet):
 
 
 class EndAnimation(Packet):
+    """ End the active animation tracks and stop body motion. """
 
     __slots__ = (
     )
@@ -4091,6 +4180,7 @@ class EndAnimation(Packet):
 
 
 class StartAnimation(Packet):
+    """ Start an animation. The robot replies with AnimationStarted. """
 
     __slots__ = (
         "_anim_id",  # uint8
@@ -4143,6 +4233,7 @@ class StartAnimation(Packet):
 
 
 class EnableAnimationState(Packet):
+    """ Enable AnimationState events. """
 
     __slots__ = (
     )
@@ -4179,6 +4270,7 @@ class EnableAnimationState(Packet):
 
 
 class ShutdownRobot(Packet):
+    """ Turn the robot off. """
 
     __slots__ = (
     )
@@ -4267,6 +4359,7 @@ class WifiOff(Packet):
 
 
 class FirmwareUpdate(Packet):
+    """ Firmware update chunk. """
 
     __slots__ = (
         "_chunk_id",  # uint16
@@ -4338,6 +4431,7 @@ class FirmwareUpdate(Packet):
 
 
 class DebugData(Packet):
+    """ Robot log message. """
 
     __slots__ = (
         "_format_id",  # uint16
@@ -4467,6 +4561,7 @@ class DebugData(Packet):
 
 
 class ObjectMoved(Packet):
+    """ An object started moving. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -4610,6 +4705,7 @@ class ObjectMoved(Packet):
 
 
 class ObjectStoppedMoving(Packet):
+    """ An object stopped moving. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -4680,6 +4776,7 @@ class ObjectStoppedMoving(Packet):
 
 
 class ObjectTapped(Packet):
+    """ An object was tapped. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -4928,6 +5025,7 @@ class ObjectTapFiltered(Packet):
 
 
 class AcknowledgeAction(Packet):
+    """ Acknowledges a motion command with an action ID. """
 
     __slots__ = (
         "_action_id",  # uint8
@@ -4980,6 +5078,7 @@ class AcknowledgeAction(Packet):
 
 
 class RobotDelocalized(Packet):
+    """ The robot lost track of its position. """
 
     __slots__ = (
     )
@@ -5016,6 +5115,7 @@ class RobotDelocalized(Packet):
 
 
 class RobotPoked(Packet):
+    """ The robot was poked. """
 
     __slots__ = (
     )
@@ -5052,6 +5152,7 @@ class RobotPoked(Packet):
 
 
 class PathFollowingEvent(Packet):
+    """ Path following started, was interrupted or completed. """
 
     __slots__ = (
         "_event_id",  # uint16
@@ -5123,6 +5224,7 @@ class PathFollowingEvent(Packet):
 
 
 class HardwareInfo(Packet):
+    """ Head hardware information, sent on connection. """
 
     __slots__ = (
         "_serial_number_head",  # uint32
@@ -5139,6 +5241,7 @@ class HardwareInfo(Packet):
                  unknown1: int = 0,
                  unknown2: int = 0) -> None:
         super().__init__(PacketType.COMMAND, packet_id=0xc9)
+        # Head serial number.
         self.serial_number_head = serial_number_head
         self.unknown1 = unknown1
         self.unknown2 = unknown2
@@ -5211,6 +5314,7 @@ class HardwareInfo(Packet):
 
 
 class AnimationStarted(Packet):
+    """ An animation started. """
 
     __slots__ = (
         "_anim_id",  # uint8
@@ -5263,6 +5367,7 @@ class AnimationStarted(Packet):
 
 
 class AnimationEnded(Packet):
+    """ An animation ended. """
 
     __slots__ = (
         "_anim_id",  # uint8
@@ -5315,6 +5420,7 @@ class AnimationEnded(Packet):
 
 
 class NvStorageOpResult(Packet):
+    """ Result of an NvStorageOp. """
 
     __slots__ = (
         "_tag",  # NvEntryTag
@@ -5443,6 +5549,7 @@ class NvStorageOpResult(Packet):
 
 
 class ObjectPowerLevel(Packet):
+    """ Object battery level. """
 
     __slots__ = (
         "_object_id",  # uint32
@@ -5531,6 +5638,7 @@ class ObjectPowerLevel(Packet):
 
 
 class ObjectConnectionState(Packet):
+    """ An object connected or disconnected. """
 
     __slots__ = (
         "_object_id",  # uint32
@@ -5638,6 +5746,7 @@ class ObjectConnectionState(Packet):
 
 
 class MotorCalibration(Packet):
+    """ Motor calibration started or finished. """
 
     __slots__ = (
         "_motor_id",  # MotorID
@@ -5727,6 +5836,7 @@ class MotorCalibration(Packet):
 
 
 class ObjectUpAxisChanged(Packet):
+    """ An object was turned to another side. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -5816,6 +5926,7 @@ class ObjectUpAxisChanged(Packet):
 
 
 class MotorAutoEnabled(Packet):
+    """ The robot disabled or re-enabled the head or lift motor, e.g. to protect a blocked motor. """
 
     __slots__ = (
         "_motor_id",  # MotorID
@@ -5887,6 +5998,7 @@ class MotorAutoEnabled(Packet):
 
 
 class ButtonPressed(Packet):
+    """ The backpack button was pressed or released. Newer models only. """
 
     __slots__ = (
         "_pressed",  # bool
@@ -5939,6 +6051,7 @@ class ButtonPressed(Packet):
 
 
 class FallingStarted(Packet):
+    """ The robot started falling. """
 
     __slots__ = (
         "_unknown",  # uint32
@@ -5991,6 +6104,7 @@ class FallingStarted(Packet):
 
 
 class FallingStopped(Packet):
+    """ The robot stopped falling. """
 
     __slots__ = (
         "_unknown",  # uint32
@@ -6079,6 +6193,7 @@ class FallingStopped(Packet):
 
 
 class BodyInfo(Packet):
+    """ Body hardware information, sent after Enable. """
 
     __slots__ = (
         "_serial_number",  # uint32
@@ -6169,6 +6284,7 @@ class BodyInfo(Packet):
 
 
 class FirmwareSignature(Packet):
+    """ Firmware version, sent on connection. """
 
     __slots__ = (
         "_unknown",  # uint16
@@ -6240,6 +6356,7 @@ class FirmwareSignature(Packet):
 
 
 class FirmwareUpdateResult(Packet):
+    """ Firmware update progress. """
 
     __slots__ = (
         "_byte_count",  # uint32
@@ -6329,6 +6446,7 @@ class FirmwareUpdateResult(Packet):
 
 
 class RobotState(Packet):
+    """ Robot state. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -6416,6 +6534,7 @@ class RobotState(Packet):
         self.lwheel_speed_mmps = lwheel_speed_mmps
         self.rwheel_speed_mmps = rwheel_speed_mmps
         self.head_angle_rad = head_angle_rad
+        # Lift angle in radians, despite the name.
         self.lift_height_mm = lift_height_mm
         self.accel_x = accel_x
         self.accel_y = accel_y
@@ -6423,9 +6542,13 @@ class RobotState(Packet):
         self.gyro_x = gyro_x
         self.gyro_y = gyro_y
         self.gyro_z = gyro_z
+        # Battery voltage in volts.
         self.battery_voltage = battery_voltage
+        # Status flags. See robot.RobotStatusFlag.
         self.status = status
+        # Raw cliff sensor readings.
         self.cliff_data_raw = cliff_data_raw
+        # Raw backpack touch sensor reading.
         self.backpack_touch_sensor_raw = backpack_touch_sensor_raw
         self.curr_path_segment = curr_path_segment
 
@@ -6778,6 +6901,7 @@ class RobotState(Packet):
 
 
 class AnimationState(Packet):
+    """ Animation playback state. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -6921,6 +7045,7 @@ class AnimationState(Packet):
 
 
 class ImageChunk(Packet):
+    """ Part of a camera image. """
 
     __slots__ = (
         "_frame_timestamp",  # uint32
@@ -7120,6 +7245,7 @@ class ImageChunk(Packet):
 
 
 class ObjectAvailable(Packet):
+    """ An object that is not connected announced itself. See SetAccessoryDiscovery. """
 
     __slots__ = (
         "_factory_id",  # uint32
@@ -7138,6 +7264,7 @@ class ObjectAvailable(Packet):
         super().__init__(PacketType.EVENT, packet_id=0xf3)
         self.factory_id = factory_id
         self.object_type = ObjectType(object_type)
+        # Received signal strength.
         self.rssi = rssi
 
     @property
@@ -7333,6 +7460,7 @@ class ImageImuData(Packet):
 
 
 class ObjectAccel(Packet):
+    """ Object accelerometer reading. See StreamObjectAccel. """
 
     __slots__ = (
         "_timestamp",  # uint32

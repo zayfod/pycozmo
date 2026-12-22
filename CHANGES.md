@@ -10,6 +10,7 @@ Unreleased
 - The Client.drive_wheels() acceleration arguments no longer accept None, which failed with a TypeError.
 - BinaryReader.seek_set() and seek_cur() now raise ValueError for invalid offsets, instead of moving past the end
     of the buffer. Frames with a packet length past the end of the frame are rejected.
+- Added descriptions to the protocol declaration. They appear as docstrings and comments in the protocol encoder.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
