@@ -19,6 +19,9 @@ __all__ = [
 class Behavior(event.Dispatcher):
     """ Behavior representation class. """
 
+    #: Reaction triggers that are disabled while the behavior runs.
+    disabled_reaction_triggers: frozenset[str] = frozenset()
+
     def __init__(self, cli: client.Client, conf: Any) -> None:
         super().__init__()
         self.cli = cli

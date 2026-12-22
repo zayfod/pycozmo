@@ -41,6 +41,11 @@ class FakeClient:
         self.anims: list[str] = []
         self.turns: list[float] = []
         self.drives: list[float] = []
+        self.robot_picked_up = False
+        self.robot_on_charger = False
+        self.cliff_data_raw: tuple[int, ...] = (0, 0, 0, 0)
+        self.calibrations: list[tuple[bool, bool]] = []
+        self.lift_heights: list[float] = []
 
     def play_anim_group(self, name: str) -> None:
         self.anims.append(name)
@@ -51,7 +56,10 @@ class FakeClient:
         pass
 
     def set_lift_height(self, height: float) -> None:
-        pass
+        self.lift_heights.append(height)
+
+    def calibrate_motors(self, head: bool = True, lift: bool = True) -> None:
+        self.calibrations.append((head, lift))
 
     def cancel_anim(self) -> None:
         pass

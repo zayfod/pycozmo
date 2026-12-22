@@ -35,6 +35,10 @@ Unreleased
 - Moved behaviors to the pycozmo.behavior package, with a module for each behavior class.
 - Converted the tests from unittest to pytest style and moved them to a top-level tests directory, so that they
     are no longer installed with the package.
+- Added the ReactToPickup and ReactToOnCharger behaviors. The robot reacts while it is held, less and less often,
+    and goes to sleep on the charger. Behaviors can disable reaction triggers while they run, with
+    Behavior.disabled_reaction_triggers.
+- Added Client.cliff_data_raw and Client.calibrate_motors().
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
