@@ -31,9 +31,11 @@ from . import lights
 from . import image_encoder
 from . import anim
 from . import anim_encoder
+from . import anim_audio
 from . import audio
 from . import anim_controller
 from . import robot_debug
+from .audiokinetic import resolver
 
 if TYPE_CHECKING:
     from .behavior import Behavior
@@ -118,6 +120,8 @@ class Client(event.Dispatcher):
         self._ppclips: dict[str, anim.PreprocessedClip] = {}
         self._next_anim_id = 1
         self.animation_groups: dict[str, anim.AnimationGroup] = {}
+        # Mixes animation sound. Created by load_anims(), if Cozmo's sound resources are available.
+        self.anim_audio_mixer: anim_audio.AnimAudioMixer | None = None
 
     def start(self) -> None:
         """ Start the connection and animation threads. """
@@ -632,8 +636,15 @@ class Client(event.Dispatcher):
 
         logger.debug("Loaded {} in {:.02f} s.".format(fspec, time.perf_counter() - start_time))
 
-    def play_anim_ppclip(self, ppclip: anim.PreprocessedClip) -> None:
-        """ Play a preprocessed animation clip, canceling any animation that is playing. """
+    def play_anim_ppclip(self, ppclip: anim.PreprocessedClip,
+                         audio_pkts: list[protocol_encoder.OutputAudio] | None = None) -> None:
+        """
+        Play a preprocessed animation clip, canceling any animation that is playing.
+
+        audio_pkts are the clip's sound, one packet per animation frame from the start of the clip. The animation
+        is extended until the sound ends.
+        """
+        audio_pkts = audio_pkts or []
 
         # Ensure no other animation is playing.
         self.cancel_anim()
@@ -648,13 +659,16 @@ class Client(event.Dispatcher):
         frames = list(sorted(ppclip.keyframes.keys()))
         # Start time of the next animation frame.
         time_ms = 0
+        # Number of animation frames sent, which is also the index of the next audio packet.
+        frame = 0
         for frame_ms in frames:
             # Pause until the frame that contains the keyframe.
             while time_ms + 33 <= frame_ms:
-                self.anim_controller.play_anim_frame(None, None, None)
+                self.anim_controller.play_anim_frame(self._get_audio_pkt(audio_pkts, frame), None, None)
                 time_ms += 33
+                frame += 1
 
-            audio_pkt = None
+            audio_pkt = self._get_audio_pkt(audio_pkts, frame)
             image_pkt = None
             pkts = []
             for action in ppclip.keyframes[frame_ms]:
@@ -666,13 +680,15 @@ class Client(event.Dispatcher):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
             time_ms += 33
+            frame += 1
 
-        # Let the last keyframes finish before ending the animation.
+        # Let the last keyframes and the sound finish before ending the animation.
         tail_ms = ppclip.duration_ms - (frames[-1] if frames else 0)
         elapsed_ms = 33
-        while elapsed_ms < tail_ms:
-            self.anim_controller.play_anim_frame(None, None, None)
+        while elapsed_ms < tail_ms or frame < len(audio_pkts):
+            self.anim_controller.play_anim_frame(self._get_audio_pkt(audio_pkts, frame), None, None)
             elapsed_ms += 33
+            frame += 1
 
         # End animation.
         pkt = protocol_encoder.EndAnimation()
@@ -692,7 +708,19 @@ class Client(event.Dispatcher):
             self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip)
 
         ppclip = self._ppclips[name]
-        self.play_anim_ppclip(ppclip)
+        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]))
+
+    @staticmethod
+    def _get_audio_pkt(audio_pkts: list[protocol_encoder.OutputAudio],
+                       frame: int) -> protocol_encoder.OutputAudio | None:
+        return audio_pkts[frame] if frame < len(audio_pkts) else None
+
+    def _mix_anim_audio(self, clip: anim_encoder.AnimClip) -> list[protocol_encoder.OutputAudio]:
+        """ Mix the sound of an animation clip. Each play picks its sounds at random, like Cozmo does. """
+        if not self.anim_audio_mixer:
+            return []
+        track = self.anim_audio_mixer.mix(clip)
+        return audio.encode_pcm(track) if track.any() else []
 
     def cancel_anim(self) -> None:
         """ Cancel the animation that is playing. """
@@ -717,6 +745,12 @@ class Client(event.Dispatcher):
         self._clips = {}
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
+        sound_dir = util.get_cozmo_sound_dir()
+        if sound_dir.is_dir():
+            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
+        else:
+            logger_animation.warning("Sound resources not found in {}. Animations play without sound.".format(
+                sound_dir))
 
     def get_anim_names(self) -> set[str]:
         """ Return the names of the loaded animations. """

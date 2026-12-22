@@ -63,6 +63,9 @@ No external decoder is needed, but most sounds need the downloaded WWise Vorbis 
 
 ## Playback
 
+`Client.play_anim()` mixes the clip's sounds each time it plays it, so random picks differ, and sends one
+`OutputAudio` packet with each animation frame. The animation lasts until its sound ends.
+
 Audio is sent only while animations are enabled. While they are disabled, queued audio is kept.
 
 `EvtAudioCompleted` means that the local audio queue has drained, not that the robot has finished playing. The robot

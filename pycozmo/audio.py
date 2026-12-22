@@ -19,6 +19,7 @@ __all__ = [
     "SAMPLE_RATE",
 
     "load_wav",
+    "encode_pcm",
     "encode_sample",
 ]
 
@@ -46,15 +47,34 @@ def load_wav(filename: str) -> list[protocol_encoder.OutputAudio]:
         samples = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2")
         mixed = samples.reshape(-1, channels).mean(axis=1)
         mixed = _resample(mixed, framerate)
-        pcm = np.clip(np.rint(mixed), -32768, 32767).astype("<i2")
+        pcm = np.clip(np.rint(mixed), -32768, 32767).astype(np.int16)
 
-    pkts = []
-    for offset in range(0, len(pcm), SAMPLES_PER_FRAME):
-        frame_out = bytes_to_cozmo(pcm[offset:offset + SAMPLES_PER_FRAME].tobytes(), 1, 1)
-        pkts.append(protocol_encoder.OutputAudio(samples=frame_out))
+    pkts = encode_pcm(pcm)
 
     logger.debug("Loaded WAVE file in {:.02f} s.".format(time.perf_counter() - start_time))
 
+    return pkts
+
+
+def encode_pcm(pcm: np.ndarray) -> list[protocol_encoder.OutputAudio]:
+    """
+    Encode mono 16-bit PCM at SAMPLE_RATE into OutputAudio packets, one per animation frame. The last packet is
+    padded with silence.
+    """
+    samples = np.asarray(pcm, dtype=np.int32)
+    # Vectorized encode_sample().
+    magnitude = np.minimum(np.abs(samples), 32767) >> 4
+    # frexp() gives the bit length of positive integers, and 0 for 0.
+    exponent = np.maximum(0, np.frexp(magnitude)[1] - 4)
+    mantissa = (magnitude >> np.maximum(0, exponent - 1)) & 0x0f
+    sign = np.where((samples < 0) & (magnitude > 0), 0x80, 0)
+    encoded = (sign | (exponent << 4) | mantissa).astype(np.uint8)
+    pkts = []
+    for offset in range(0, len(encoded), SAMPLES_PER_FRAME):
+        frame = bytearray(SAMPLES_PER_FRAME)  # 0x00 is silence.
+        chunk = encoded[offset:offset + SAMPLES_PER_FRAME]
+        frame[:len(chunk)] = chunk.tobytes()
+        pkts.append(protocol_encoder.OutputAudio(samples=frame))
     return pkts
 
 

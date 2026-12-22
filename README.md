@@ -85,6 +85,7 @@ On-board functions (see [docs/functions.md](docs/functions.md) for details:
 Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md) for details:
 - [x] Procedural face generation
 - [x] Cozmo animations from FlatBuffers .bin files
+- [x] Animation sound
 - [ ] Personality engine - work in progress
 - [ ] Cozmo behaviors - work in progress
 - [x] Motion detection

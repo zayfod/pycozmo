@@ -53,6 +53,8 @@ Unreleased
 - Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
     WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
     SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).
+- Animations play with their sound. Client.load_anims() loads Cozmo's soundbanks, and Client.play_anim() mixes
+    the clip's sounds and sends them with its frames. Added audio.encode_pcm() and util.get_cozmo_sound_dir().
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
