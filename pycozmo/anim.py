@@ -40,9 +40,35 @@ class PreprocessedClip(object):
 
     def __init__(self, keyframes: dict[int, list[protocol_encoder.Packet]] | None = None,
                  duration_ms: int = 0) -> None:
+        # Packets by trigger time in ms.
         self.keyframes = keyframes or defaultdict(list)
         # Clip duration, including the duration of the last keyframes.
         self.duration_ms = duration_ms
+
+    @staticmethod
+    def frame_index(time_ms: float) -> int:
+        """ Display frame (30 fps) at which a keyframe plays: the first frame at or after its trigger time. """
+        return math.ceil(time_ms * robot.FRAME_RATE / 1000.0)
+
+    def frames(self) -> list[list[protocol_encoder.Packet]]:
+        """
+        Packets per display frame (30 fps), up to the end of the clip duration.
+
+        A frame carries at most one display image and one audio packet. When keyframes less than a frame apart
+        fall into the same frame, the later image or audio packet moves to the next free frame.
+        """
+        frames: dict[int, list[protocol_encoder.Packet]] = defaultdict(list)
+        taken: dict[type, set[int]] = defaultdict(set)
+        for time_ms in sorted(self.keyframes):
+            for pkt in self.keyframes[time_ms]:
+                index = self.frame_index(time_ms)
+                if isinstance(pkt, (protocol_encoder.DisplayImage, protocol_encoder.OutputAudio)):
+                    while index in taken[type(pkt)]:
+                        index += 1
+                    taken[type(pkt)].add(index)
+                frames[index].append(pkt)
+        num_frames = max(max(frames, default=-1) + 1, self.frame_index(self.duration_ms))
+        return [frames[i] for i in range(num_frames)]
 
     @classmethod
     def keyframe_to_im(cls, keyframe: anim_encoder.AnimProceduralFace) -> Image.Image:

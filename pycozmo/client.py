@@ -609,15 +609,13 @@ class Client(event.Dispatcher):
         self.anim_controller.play_anim_frame(None, None, (pkt, ))
         self._next_anim_id += 1
 
-        # Send frames to the animation controller.
-        frames = list(sorted(ppclip.keyframes.keys()))
-        num_frames = len(frames)
-        time_ms = 0
-        for i in range(num_frames):
+        # Send frames to the animation controller, one per display frame (30 fps), until the last keyframes have
+        # finished.
+        for actions in ppclip.frames():
             audio_pkt = None
             image_pkt = None
             pkts = []
-            for action in ppclip.keyframes[frames[i]]:
+            for action in actions:
                 if isinstance(action, protocol_encoder.OutputAudio):
                     audio_pkt = action
                 elif isinstance(action, protocol_encoder.DisplayImage):
@@ -625,21 +623,6 @@ class Client(event.Dispatcher):
                 elif isinstance(action, protocol_encoder.Packet):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
-            time_ms += 33
-
-            # Pause.
-            if i < num_frames - 1:
-                target_ms = time_ms + frames[i + 1] - frames[i]
-                while target_ms > time_ms:
-                    self.anim_controller.play_anim_frame(None, None, None)
-                    time_ms += 33
-
-        # Let the last keyframes finish before ending the animation.
-        tail_ms = ppclip.duration_ms - (frames[-1] if frames else 0)
-        elapsed_ms = 33
-        while elapsed_ms < tail_ms:
-            self.anim_controller.play_anim_frame(None, None, None)
-            elapsed_ms += 33
 
         # End animation.
         pkt = protocol_encoder.EndAnimation()
