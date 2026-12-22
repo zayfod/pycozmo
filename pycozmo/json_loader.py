@@ -45,3 +45,12 @@ def find_file(directory: str, name: str) -> str | None:
         if name in files:
             return os.path.join(root, name)
     return None
+
+
+def index_files(directory: str) -> dict[str, str]:
+    """ Return the paths of all files under a directory, by file name. The first file with a name is used. """
+    index: dict[str, str] = {}
+    for root, _, files in os.walk(directory):
+        for name in files:
+            index.setdefault(name, os.path.join(root, name))
+    return index

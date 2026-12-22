@@ -41,6 +41,8 @@ Unreleased
 - Added Client.cliff_data_raw and Client.calibrate_motors().
 - Fixed the connection send thread using a whole CPU core while the send window is full, e.g. when Wi-Fi stalls, and
     after disconnecting. The connection thread wakes up less often when idle.
+- Loading animation groups, and so starting the brain, is about 1 s faster. Resource files are indexed once instead of
+    being searched for each group.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
