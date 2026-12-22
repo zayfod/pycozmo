@@ -17,6 +17,7 @@ Unreleased
     lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / ssavrim).
 - Fixed animations failing with a ValueError after 255 animations, because the animation ID was not wrapped to one
     byte (thanks to Sebastien Savrimoutou / ssavrim and Gaétan / gaetsiffert).
+- Fixed ImageDecoder shifting parts of some images by a column, when a blank column follows a drawn one.
 - Errors in the connection send thread are now logged instead of ignored (thanks to Arthur / RetroAndDev).
 - Fixed animations playing slower than intended. An empty frame was added after every keyframe. Keyframes are now
     sent in the frame that contains their trigger time (thanks to MarkDrei and Gaétan / gaetsiffert).
