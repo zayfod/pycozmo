@@ -11,7 +11,7 @@ import argparse
 import pycozmo
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     """ Parse command-line arguments. """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="verbose")
@@ -19,7 +19,7 @@ def parse_args():
     return args
 
 
-def main():
+def main() -> None:
     # Parse command-line.
     args = parse_args()     # noqa
 

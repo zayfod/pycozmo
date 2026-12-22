@@ -5,7 +5,7 @@ Cozmo protocol client and high-level API.
 """
 
 from threading import Event
-from typing import Any
+from typing import TYPE_CHECKING, Any
 import json
 import math
 import time
@@ -33,6 +33,9 @@ from . import anim_encoder
 from . import audio
 from . import anim_controller
 from . import robot_debug
+
+if TYPE_CHECKING:
+    from .behavior import Behavior
 
 
 __all__ = [
@@ -256,7 +259,7 @@ class Client(event.Dispatcher):
             # No image in progress.
             return
         offset = self._partial_size
-        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(pkt.data, dtype=np.uint8)
+        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(bytes(pkt.data), dtype=np.uint8)
         self._partial_size += len(pkt.data)
         self._last_chunk_id = pkt.chunk_id
         # The first chunks of an image carry a frame timestamp of 0. Keep the one from the last chunk.
@@ -403,7 +406,7 @@ class Client(event.Dispatcher):
         if pkt.op == protocol_encoder.NvOperation.NVOP_READ:
             if pkt.result == protocol_encoder.NvResult.NV_OKAY:
                 if pkt.tag == protocol_encoder.NvEntryTag.NVEntry_CameraCalib and len(pkt.data) == 56:
-                    values = protocol_utils.BinaryReader(pkt.data).read_farray("f", 14)
+                    values = protocol_utils.BinaryReader(bytes(pkt.data)).read_farray("f", 14)
                     self.camera_config = camera.CameraConfig(
                         values[0], values[1],
                         values[2], values[3],
@@ -414,7 +417,7 @@ class Client(event.Dispatcher):
                         op=protocol_encoder.NvOperation.NVOP_READ)
                     self.conn.send(req)
                 elif pkt.tag == protocol_encoder.NvEntryTag.NVEntry_SavedCubeIDs and len(pkt.data) == 28:
-                    values = protocol_utils.BinaryReader(pkt.data).read_farray("L", 7)
+                    values = protocol_utils.BinaryReader(bytes(pkt.data)).read_farray("L", 7)
                     self.saved_objects = [value for value in values[-3:] if value]
                     logger.debug("Saved cube IDs: {}".format(
                         ", ".join("0x{:08x}".format(i) for i in self.saved_objects)))
@@ -442,7 +445,7 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def drive_wheels(self, lwheel_speed: float, rwheel_speed: float,
-                     lwheel_acc: float | None = 0.0, rwheel_acc: float | None = 0.0,
+                     lwheel_acc: float = 0.0, rwheel_acc: float = 0.0,
                      duration: float | None = None) -> None:
         pkt = protocol_encoder.DriveWheels(lwheel_speed_mmps=lwheel_speed, rwheel_speed_mmps=rwheel_speed,
                                            lwheel_accel_mmps2=lwheel_acc, rwheel_accel_mmps2=rwheel_acc)
@@ -697,11 +700,11 @@ class Client(event.Dispatcher):
         pkts = audio.load_wav(fspec)
         self.anim_controller.play_audio(pkts)
 
-    def activate_behavior(self, behavior):
+    def activate_behavior(self, behavior: "Behavior") -> None:
         self.add_child_dispatcher(behavior)
         behavior.activate()
 
-    def deactivate_behavior(self, behavior):
+    def deactivate_behavior(self, behavior: "Behavior") -> None:
         self.del_child_dispatcher(behavior)
         behavior.deactivate()
 

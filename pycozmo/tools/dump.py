@@ -20,8 +20,8 @@ import pycozmo
 
 class DumpApp(object):
 
-    def __init__(self):
-        self.first_ts = None
+    def __init__(self) -> None:
+        self.first_ts: float | None = None
         self.frame_count = 0
         self.filtered_frame_count = 0
         self.packet_count = 0
@@ -34,7 +34,7 @@ class DumpApp(object):
         self.packet_id_filter = pycozmo.filter.Filter()
         # self.packet_id_filter.deny_ids({0x8f, 0x97})
 
-    def decode_cozmo_frame(self, ts, buffer):
+    def decode_cozmo_frame(self, ts: float, buffer: bytes) -> None:
         frame = pycozmo.Frame.from_bytes(buffer)
 
         if self.frame_type_filter.filter(frame.type.value):
@@ -59,7 +59,7 @@ class DumpApp(object):
             # if ts > 15:
             #     sys.exit(1)
 
-    def handle_frame(self, ts, frame):
+    def handle_frame(self, ts: float, frame: bytes) -> None:
         if self.first_ts is None:
             self.first_ts = ts
         rel_ts = ts - self.first_ts
@@ -80,7 +80,7 @@ class DumpApp(object):
         # if frame_count > 100:
         #     break
 
-    def decode_pcap(self, fspec):
+    def decode_pcap(self, fspec: str) -> None:
         with open(fspec, "rb") as f:
             for ts, frame in dpkt.pcap.Reader(f):
                 self.handle_frame(ts, frame)
@@ -92,7 +92,7 @@ class DumpApp(object):
             print("Unknown packets: {} ({:.0f}%)".format(
                 self.unknown_count, 100.0*self.unknown_count/self.packet_count))
 
-    def capture(self, interface):
+    def capture(self, interface: str) -> None:
         pc = pcap.pcap(name=interface)
         # pc.setfilter('')
         print('listening on %s: %s' % (pc.name, pc.filter))
@@ -105,7 +105,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main():
+def main() -> None:
     args = parse_args()
     fspec = args.source
 

@@ -180,7 +180,7 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def main():
+def main() -> None:
 
     # Parse command-line.
     args = parse_args()

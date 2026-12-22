@@ -3,6 +3,7 @@ import socket
 import time
 import unittest
 from threading import Event
+from typing import Any
 
 import pycozmo
 
@@ -10,10 +11,10 @@ import pycozmo
 class TestConnection(unittest.TestCase):
 
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         pycozmo.setup_basic_logging(log_level="DEBUG", protocol_log_level="DEBUG")
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.s_conn_e = Event()
         self.c_conn_e = Event()
         self.s_e = Event()
@@ -23,30 +24,30 @@ class TestConnection(unittest.TestCase):
         self.c = pycozmo.conn.Connection(("127.0.0.1", 5551))
         self.c.add_handler(pycozmo.protocol_encoder.Connect, lambda cli, pkt: self.c_conn_e.set())
 
-    def start(self):
+    def start(self) -> None:
         self.s.start()
         self.c.start()
         # Stop even if the test fails, so that threads and the port are released.
         self.addCleanup(self.stop)
 
-    def stop(self):
+    def stop(self) -> None:
         self.c.stop()
         self.s.stop()
 
-    def connect(self):
+    def connect(self) -> None:
         self.c.connect()
         self.assertTrue(self.s_conn_e.wait(2.0))
         self.assertTrue(self.c_conn_e.wait(2.0))
 
-    def disconnect(self):
+    def disconnect(self) -> None:
         self.c.disconnect()
 
-    def test_connect(self):
+    def test_connect(self) -> None:
         self.start()
         self.connect()
         self.disconnect()
 
-    def test_ping(self):
+    def test_ping(self) -> None:
         self.s.add_handler(pycozmo.protocol_encoder.Ping, lambda cli, pkt: self.s_e.set())
         self.c.add_handler(pycozmo.protocol_encoder.Ping, lambda cli, pkt: self.c_e.set())
         self.start()
@@ -55,11 +56,11 @@ class TestConnection(unittest.TestCase):
         self.assertTrue(self.c_e.wait(2.0))
         self.assertTrue(self.s_e.wait(2.0))
 
-    def test_send_30(self):
+    def test_send_30(self) -> None:
         COUNT = 30
         counts = []
 
-        def on_set_robot_volume(cli, pkt):
+        def on_set_robot_volume(cli: Any, pkt: pycozmo.protocol_encoder.SetRobotVolume) -> None:
             counts.append(pkt.level)
             if pkt.level == COUNT - 1:
                 self.s_e.set()

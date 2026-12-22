@@ -2,10 +2,12 @@
 
 import time
 
+from PIL import Image
+
 import pycozmo
 
 
-def on_camera_image(cli, image):
+def on_camera_image(cli: pycozmo.Client, image: Image.Image) -> None:
     image.save("camera.png", "PNG")
 
 

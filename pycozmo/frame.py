@@ -87,7 +87,7 @@ class Frame(object):
         return obj
 
     @classmethod
-    def _decode_packet(cls, pkt_type, pkt_len, reader):
+    def _decode_packet(cls, pkt_type: PacketType, pkt_len: int, reader: BinaryReader) -> Packet:
         if pkt_type == PacketType.COMMAND or pkt_type == PacketType.EVENT:
             pkt_id = reader.read("B")
             pkt_class = PACKETS_BY_ID.get(pkt_id)

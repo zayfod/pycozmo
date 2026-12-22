@@ -5,6 +5,7 @@ Cozmo image run-length encoding and decoding.
 """
 
 import sys
+from collections.abc import Sequence
 from io import StringIO
 from typing import cast
 
@@ -31,7 +32,7 @@ def render(image: bytes) -> None:
         sys.stdout.write("\n")
 
 
-def image_to_str(image):
+def image_to_str(image: Sequence[int]) -> str:
     s = StringIO()
     for y in range(32):
         for x in range(128):
@@ -72,7 +73,7 @@ class ImageDecoder(object):
         self.repeat_column_shift = False
         self.debug = False
 
-    def _draw(self, x, y, color=1):
+    def _draw(self, x: int, y: int, color: int = 1) -> None:
         assert 0 <= x < 128
         assert 0 <= y < 32
         assert 0 <= color < 256

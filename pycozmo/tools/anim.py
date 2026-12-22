@@ -114,7 +114,7 @@ def do_images(args: argparse.Namespace) -> None:
                 write_procedural_face(keyframe, ofspec)
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     subparsers = parser.add_subparsers(dest="cmd", required=True)
 
@@ -139,7 +139,7 @@ def parse_arguments():
     return args
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
     cmd_func = getattr(sys.modules[__name__], "do_" + args.cmd)
     cmd_func(args)

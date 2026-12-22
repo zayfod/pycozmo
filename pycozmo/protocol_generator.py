@@ -6,6 +6,7 @@ Cozmo protocol packet encoder code generator.
 
 import os
 from collections import defaultdict
+from typing import TextIO
 
 from . import protocol_declaration
 from . import protocol_utils
@@ -76,6 +77,36 @@ def get_enum_fmt(argument: protocol_declaration.EnumArgument) -> str:
     return data_fmt
 
 
+def get_python_type(argument: protocol_declaration.Argument) -> str:
+    """ Returns the Python type annotation for an argument. """
+    if isinstance(argument, protocol_declaration.Struct):
+        assert argument.name
+        res = argument.name
+    elif isinstance(argument, (protocol_declaration.FloatArgument, protocol_declaration.DoubleArgument)):
+        res = "float"
+    elif isinstance(argument, protocol_declaration.BoolArgument):
+        res = "bool"
+    elif isinstance(argument, (protocol_declaration.IntArgument, protocol_declaration.UIntArgument)):
+        res = "int"
+    elif isinstance(argument, protocol_declaration.StringArgument):
+        res = "str"
+    elif isinstance(argument, protocol_declaration.EnumArgument):
+        res = argument.enum_type.name
+    elif isinstance(argument, (protocol_declaration.FArrayArgument, protocol_declaration.VArrayArgument)):
+        res = "Sequence[{}]".format(get_python_type(argument.data_type))
+    else:
+        raise NotImplementedError("Unexpected argument type '{}'".format(argument.__class__.__name__))
+    return res
+
+
+def get_python_argument_type(argument: protocol_declaration.Argument) -> str:
+    """ Returns the Python type annotation for a constructor argument. Enumerations also accept their values. """
+    res = get_python_type(argument)
+    if isinstance(argument, protocol_declaration.EnumArgument):
+        res += " | int"
+    return res
+
+
 def int_to_str(value: int, base: int = 10) -> str:
     if base == 8:
         res = "0o{:o}".format(value)
@@ -90,17 +121,20 @@ def int_to_str(value: int, base: int = 10) -> str:
 
 class ProtocolGenerator(object):
 
-    def __init__(self, f):
+    def __init__(self, f: TextIO) -> None:
         self.f = f
 
     def generate_packet_slots(self, struct: protocol_declaration.Struct) -> None:
         for argument in struct.arguments:
             type_hint = argument.type_hint()
-            if type_hint:
-                type_hint = "  # {}".format(type_hint)
-            else:
-                type_hint = ""
-            self.f.write('        "_{name}",{type_hint}\n'.format(name=argument.name, type_hint=type_hint))
+            comment = "  # {}".format(type_hint) if type_hint else ""
+            self.f.write('        "_{name}",{comment}\n'.format(name=argument.name, comment=comment))
+
+    def generate_attribute_annotations(self, struct: protocol_declaration.Struct) -> None:
+        if struct.arguments:
+            self.f.write("\n")
+        for argument in struct.arguments:
+            self.f.write("    _{name}: {type}\n".format(name=argument.name, type=get_python_type(argument)))
 
     def generate_farray_validation(self, argument: protocol_declaration.FArrayArgument) -> None:
         if isinstance(argument.data_type, protocol_declaration.FloatArgument):
@@ -213,12 +247,12 @@ class ProtocolGenerator(object):
             else:
                 self.f.write(r"""
     @property
-    def {name}(self):
+    def {name}(self) -> {type}:
         return self._{name}
 
     @{name}.setter
-    def {name}(self, value):
-        self._{name} = """.format(name=argument.name))
+    def {name}(self, value: {type}) -> None:
+        self._{name} = """.format(name=argument.name, type=get_python_type(argument)))
                 if isinstance(argument, protocol_declaration.FloatArgument):
                     self.f.write('validate_float("{name}", value)\n'.format(name=argument.name))
                 elif isinstance(argument, protocol_declaration.DoubleArgument):
@@ -249,7 +283,7 @@ class ProtocolGenerator(object):
                         argument.__class__.__name__, argument.name))
 
     def generate_len_method(self, struct: protocol_declaration.Struct) -> None:
-        self.f.write("\n    def __len__(self):\n")
+        self.f.write("\n    def __len__(self) -> int:\n")
         if not struct.arguments:
             self.f.write("        return 0\n")
         else:
@@ -300,7 +334,7 @@ class ProtocolGenerator(object):
             self.f.write("\n")
 
     def generate_repr_method(self, struct: protocol_declaration.Struct) -> None:
-        self.f.write("\n    def __repr__(self):\n")
+        self.f.write("\n    def __repr__(self) -> str:\n")
         if struct.arguments:
             argument_strs = []
             arguments = ["type=type(self).__name__"]
@@ -317,12 +351,13 @@ class ProtocolGenerator(object):
 
     def generate_argument_defaults(self, struct: protocol_declaration.Struct) -> None:
         for argument in struct.arguments:
+            python_type = get_python_argument_type(argument)
             if isinstance(argument.default, str):
-                self.f.write(
-                    ",\n                 {name}='{default}'".format(name=argument.name, default=argument.default))
+                self.f.write(",\n                 {name}: {type} = '{default}'".format(
+                    name=argument.name, type=python_type, default=argument.default))
             else:
-                self.f.write(
-                    ",\n                 {name}={default}".format(name=argument.name, default=argument.default))
+                self.f.write(",\n                 {name}: {type} = {default}".format(
+                    name=argument.name, type=python_type, default=argument.default))
 
     def generate_argument_assignments(self, struct: protocol_declaration.Struct) -> None:
         if struct.arguments:
@@ -344,12 +379,12 @@ class ProtocolGenerator(object):
 
     def generate_packet_encoding(self, struct: protocol_declaration.Struct) -> None:
         self.f.write(r"""
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         writer = BinaryWriter()
         self.to_writer(writer)
         return writer.dumps()
 
-    def to_writer(self, writer):
+    def to_writer(self, writer: BinaryWriter) -> None:
 """)
         if struct.arguments:
             for argument in struct.arguments:
@@ -400,13 +435,13 @@ class ProtocolGenerator(object):
     def generate_packet_decoding(self, struct: protocol_declaration.Struct) -> None:
         self.f.write(r"""
     @classmethod
-    def from_bytes(cls, buffer):
+    def from_bytes(cls, buffer: bytes) -> Self:
         reader = BinaryReader(buffer)
         obj = cls.from_reader(reader)
         return obj
 
     @classmethod
-    def from_reader(cls, reader):
+    def from_reader(cls, reader: BinaryReader) -> Self:
 """)
         if struct.arguments:
             for argument in struct.arguments:
@@ -485,9 +520,11 @@ class {name}(Struct):
             self.f.write('    """ {} """\n'.format(struct.description))
         self.f.write("\n    __slots__ = (\n")
         self.generate_packet_slots(struct)
-        self.f.write("    )\n\n    def __init__(self")
+        self.f.write("    )\n")
+        self.generate_attribute_annotations(struct)
+        self.f.write("\n    def __init__(self")
         self.generate_argument_defaults(struct)
-        self.f.write("):\n")
+        self.f.write(") -> None:\n")
         self.generate_argument_assignments(struct)
         self.generate_argument_methods(struct)
         self.generate_len_method(struct)
@@ -504,9 +541,11 @@ class {name}(Packet):
             self.f.write('    """ {} """\n'.format(packet.description))
         self.f.write("\n    __slots__ = (\n")
         self.generate_packet_slots(packet)
-        self.f.write("    )\n\n    def __init__(self")
+        self.f.write("    )\n")
+        self.generate_attribute_annotations(packet)
+        self.f.write("\n    def __init__(self")
         self.generate_argument_defaults(packet)
-        self.f.write("):\n")
+        self.f.write(") -> None:\n")
         self.generate_packet_argument_assignments(packet)
         self.generate_argument_methods(packet)
         self.generate_len_method(packet)
@@ -526,12 +565,12 @@ class {name}(Packet):
         self.f.write('}\n')
 
     def generate_group_map(self) -> None:
-        packet_map = defaultdict(set)
+        packet_map: defaultdict[str, set[protocol_declaration.Packet]] = defaultdict(set)
         for pkt in protocol_declaration.PROTOCOL.packets:
             if pkt.group and pkt.id:
                 packet_map[pkt.group].add(pkt)
 
-        self.f.write('\n\nPACKETS_BY_GROUP = {\n')
+        self.f.write('\n\nPACKETS_BY_GROUP: dict[str, set[int]] = {\n')
         for group, pkt_set in sorted(packet_map.items()):
             self.f.write('    "{group}": {{\n'.format(group=group))
             for pkt in sorted(pkt_set, key=lambda pkt2: pkt2.id or 0):
@@ -551,6 +590,8 @@ Do not modify.
 """
 
 import enum
+from collections.abc import Sequence
+from typing import Self
 
 from .protocol_ast import PacketType
 from .protocol_base import Struct, Packet as Packet

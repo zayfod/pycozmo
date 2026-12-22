@@ -6,8 +6,9 @@ Based on AnkiLogStringTables.json .
 
 """
 
-from typing import Any
 import logging
+from collections.abc import Sequence
+from typing import Any
 
 
 # Map of robot log levels to Python log levels.
@@ -1654,7 +1655,7 @@ def get_log_level(robot_level: int) -> int:
     return ROBOT_LOG_LEVELS.get(robot_level, logging.DEBUG)
 
 
-def get_debug_message(name_id: int, format_id: int, args: list[Any]) -> str | None:
+def get_debug_message(name_id: int, format_id: int, args: Sequence[Any]) -> str | None:
     """ Generate a log message from robot debug name and format IDs. """
     fmt = ROBOT_FORMAT_IDS.get(format_id)
     if fmt:
