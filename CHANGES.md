@@ -8,6 +8,8 @@ Unreleased
     code, and fixed their findings.
 - Added type hints to all code, including the generated protocol encoder, and enabled mypy strict mode.
 - The Client.drive_wheels() acceleration arguments no longer accept None, which failed with a TypeError.
+- BinaryReader.seek_set() and seek_cur() now raise ValueError for invalid offsets, instead of moving past the end
+    of the buffer. Frames with a packet length past the end of the frame are rejected.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
