@@ -77,12 +77,16 @@ class SendThread(Thread):
 
     def run(self) -> None:
         while not self.stop_flag:
+            pkts: list[tuple[int, Packet]] = []
             try:
                 resend_pkts = self._resend_messages()
                 new_pkts, last_ack = self._collect_messages()
-                self._send_packets(resend_pkts + new_pkts, last_ack)
+                pkts = resend_pkts + new_pkts
+                self._send_packets(pkts, last_ack)
             except Exception:
-                pass
+                # Packets stay in the send window and are resent after the acknowledgement timeout.
+                logger.exception("Failed to send packets {}.".format(
+                    ", ".join("{} (seq {})".format(type(pkt).__name__, seq) for seq, pkt in pkts) or "(none)"))
 
     def _collect_messages(self) -> tuple[list[tuple[int, Packet]], int]:
         with self.lock:
@@ -161,12 +165,8 @@ class SendThread(Thread):
 
     @staticmethod
     def _build_frame(pkts: list[Packet], first_seq: int, seq: int, ack: int) -> bytes:
-        try:
-            frame = Frame(protocol_declaration.FrameType.ENGINE, first_seq, seq, ack, pkts)
-            return frame.to_bytes()
-        except Exception as e:
-            logger.error("Failed to serialize frame. {}".format(e))
-            raise
+        frame = Frame(protocol_declaration.FrameType.ENGINE, first_seq, seq, ack, pkts)
+        return frame.to_bytes()
 
     def _send_raw_frame(self, raw_frame: bytes) -> None:
         if self.receiver_address is None:
