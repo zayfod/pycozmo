@@ -7,7 +7,8 @@ Fake client for behavior tests.
 import threading
 from typing import Any
 
-from pycozmo import event, robot
+from pycozmo import event
+from pycozmo import robot
 from pycozmo.behavior import Behavior
 
 

@@ -6,7 +6,8 @@ from unittest import mock
 import pytest
 
 import pycozmo
-from pycozmo import event, robot
+from pycozmo import event
+from pycozmo import robot
 from pycozmo.motion_detector import Motion, PeripheralMotion
 from pycozmo.vision import get_image_point_angles
 

@@ -43,7 +43,8 @@ Code layout
 - `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs.
 
 Order each module as: module docstring, imports (standard library, third-party, local, separated by blank lines),
-`__all__`, constants, variables, classes, functions.
+`__all__`, constants, variables, classes, functions. Import PyCozmo modules one per line (`from . import event`,
+`from pycozmo import robot`), not several in one statement.
 
 
 Conventions

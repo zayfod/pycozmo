@@ -3,7 +3,11 @@ from unittest import mock
 import pytest
 
 import pycozmo
-from pycozmo import anim, anim_encoder, event, protocol_encoder, robot
+from pycozmo import anim
+from pycozmo import anim_encoder
+from pycozmo import event
+from pycozmo import protocol_encoder
+from pycozmo import robot
 
 
 class FakeConnection:
