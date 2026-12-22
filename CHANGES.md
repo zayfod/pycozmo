@@ -32,6 +32,7 @@ Unreleased
     PounceOnMotion behavior.
 - The brain enables stopping at cliffs and drives off the charger at start, with the DriveOffCharger behavior. Added
     Client.enable_stop_on_cliff().
+- Moved behaviors to the pycozmo.behavior package, with a module for each behavior class.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
