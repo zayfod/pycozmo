@@ -135,7 +135,7 @@ ID                 Min     Max      Name
 0x39	     	    20	    20		TurnInPlace                 
 0x3b	     	     0	     0		StopAllMotors
 0x3d								DriveStraight             
-0x45	     	    24	    24		                              
+0x45	     	    24	    24		SetOrigin                     
 0x4b	     	     8	     8		EnableBodyACC		                              
 0x4c	     	     2	     2		EnableCamera                  
 0x50	     	     2	     2		                              
@@ -146,16 +146,16 @@ ID                 Min     Max      Name
 0x66	     	     1	     1		EnableColorImages             
 0x80	     	     4	     4		                              
 0x81	     	    12	   144	*	NvStorageOp                   
-0x8d	     	     0	     0		                              
+0x8d	     	     0	     0		AbortAnimation                
 0x8e	     	   744	   744		OutputAudio                   
 0x8f	     	     0	     0		OutputSilence                     
-0x93	     	     3	     3		                              
-0x94	     	     3	     3		                              
+0x93	     	     3	     3		AnimHead                      
+0x94	     	     3	     3		AnimLift                      
 0x97	     	     4	   188	*	DisplayImage                  
-0x98	     	    10	    10		                              
-0x99	     	     4	     4		                              
-0x9a	     	     0	     0		                              
-0x9b	     	     1	     1		                              
+0x98	     	    10	    10		AnimBackpackLights            
+0x99	     	     4	     4		AnimBody                      
+0x9a	     	     0	     0		EndAnimation                  
+0x9b	     	     1	     1		StartAnimation                
 0x9d	     	     1	     1		                              
 0x9e	     	     1	     1		                              
 0x9f	     	     0	     0		EnableAnimationState		                              
@@ -172,13 +172,13 @@ ID                 Min     Max      Name
 0xc4	     	     1	     1		AcknowledgeAction            
 0xc8	     	    29	    29		                              
 0xc9	     	     6	     6		HardwareInfo                  
-0xca	     	     1	     1		                              
-0xcb	     	     1	     1		                              
+0xca	     	     1	     1		AnimationStarted              
+0xcb	     	     1	     1		AnimationEnded                
 0xcd	     	    12	  1036	*	NvStorageOpResult             
 0xce	     	     9	     9		ObjectPowerLevel              
 0xcf	     	     8	     8		                              
 0xd0	     	    13	    13		ObjectConnectionState         
-0xd1	     	     3	     3		                              
+0xd1	     	     3	     3		MotorCalibration              
 0xd2	     	    44	    44		                              
 0xd7	     	     9	     9		ObjectUpAxisChanged           
 0xec	     	     4	     4		                              
