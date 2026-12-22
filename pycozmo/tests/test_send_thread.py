@@ -31,3 +31,16 @@ class TestSendThread(unittest.TestCase):
         sender = SendThread(sock, ("127.0.0.1", 5551))
         sender._send_packets([], 0)
         sock.sendto.assert_not_called()
+
+    def test_errors_are_logged(self) -> None:
+        sender = SendThread(Mock(), ("127.0.0.1", 5551))
+
+        def fail(pkts: list[tuple[int, protocol_encoder.Packet]], last_ack: int) -> None:
+            sender.stop_flag = True
+            raise RuntimeError("Test error.")
+
+        sender._send_packets = fail  # type: ignore[method-assign]
+        with self.assertLogs("pycozmo.general", "ERROR") as logs:
+            sender.run()
+        self.assertIn("Failed to send packets.", logs.output[0])
+        self.assertIn("Test error.", logs.output[0])

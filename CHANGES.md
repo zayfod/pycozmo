@@ -17,6 +17,7 @@ Unreleased
     lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / ssavrim).
 - Fixed animations failing with a ValueError after 255 animations, because the animation ID was not wrapped to one
     byte (thanks to Sebastien Savrimoutou / ssavrim and Gaétan / gaetsiffert).
+- Errors in the connection send thread are now logged instead of ignored (thanks to Arthur / RetroAndDev).
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

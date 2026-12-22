@@ -82,7 +82,7 @@ class SendThread(Thread):
                 new_pkts, last_ack = self._collect_messages()
                 self._send_packets(resend_pkts + new_pkts, last_ack)
             except Exception:
-                pass
+                logger.exception("Failed to send packets.")
 
     def _collect_messages(self) -> tuple[list[tuple[int, Packet]], int]:
         with self.lock:
