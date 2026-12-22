@@ -18,6 +18,7 @@ from . import event
 from . import emotions
 from . import json_loader
 from . import motion_detector
+from . import vision
 from . import behavior
 from . import activity
 from . import util
@@ -27,6 +28,16 @@ from . import robot
 __all__ = [
     "Brain"
 ]
+
+
+#: Behavior that pounces on motion.
+POUNCE_BEHAVIOR_ID = "PounceOnMotion_Socialize"
+#: Seconds after a behavior ends before pouncing on motion again.
+POUNCE_COOLDOWN = 30.0
+#: Smallest fraction of the image that has to move to pounce on it.
+POUNCE_MIN_AREA = 0.01
+#: Seconds between turns toward motion at the edges of the camera image.
+TURN_INTERVAL = 3.0
 
 
 class Brain:
@@ -74,6 +85,8 @@ class Brain:
         self.activity = self.activities["Freeplay"]
         # Current behavior
         self.behavior: behavior.Behavior | None = None
+        self.behavior_end_time = 0.0
+        self.last_turn_time = 0.0
 
     def start(self) -> None:
         """ Start the brain threads. """
@@ -81,8 +94,9 @@ class Brain:
         self.reaction_thread.start()
         self.heartbeat_thread.start()
 
-        # TODO: Enable stop on cliff.
-        # TODO: Drive off if on charger.
+        self.cli.enable_stop_on_cliff(True)
+        if self.cli.robot_on_charger:
+            self.activate_behavior("DriveOffCharger")
 
         vision_modes = self.vision_config.get("InitialVisionModes", {})
         if vision_modes.get("DetectingMotion"):
@@ -105,6 +119,7 @@ class Brain:
         if self.behavior:
             logger_reaction.info("Done.")
             self.deactivate_behavior()
+        self.behavior_end_time = time.monotonic()
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
         """ React to a cliff while moving. """
@@ -140,15 +155,30 @@ class Brain:
         if state:
             self.post_reaction("PlacedOnCharger")
 
+    def can_move(self) -> bool:
+        """ Return whether the robot is free to move: idle, not picked up and not on the charger. """
+        return self.behavior is None and not self.cli.robot_on_charger and not self.cli.robot_picked_up
+
     def on_motion_detected(self, cli: client.Client, motion: motion_detector.Motion) -> None:
-        """ Handle motion in the camera image. """
-        # TODO: Activate PounceOnMotion for motion on the ground in front of the robot.
+        """ Pounce on motion when idle. """
         logger.debug("Motion: {:.1%} at ({:.0f}, {:.0f}).".format(motion.area, motion.centroid[0], motion.centroid[1]))
+        if motion.area >= POUNCE_MIN_AREA and self.can_move() and \
+                time.monotonic() - self.behavior_end_time > POUNCE_COOLDOWN:
+            self.activate_behavior(POUNCE_BEHAVIOR_ID)
 
     def on_peripheral_motion(self, cli: client.Client, motion: motion_detector.PeripheralMotion) -> None:
-        """ Handle motion at the edges of the camera image. """
-        # TODO: Turn towards the motion.
+        """ Turn toward motion at the edges of the camera image when idle. """
         logger.debug("Peripheral motion at the {} edge.".format(motion.region))
+        now = time.monotonic()
+        if not self.can_move() or now - self.last_turn_time < TURN_INTERVAL:
+            return
+        self.last_turn_time = now
+        turn_angle, head_angle = vision.get_image_point_angles(cli, *motion.centroid)
+        logger_reaction.info("Turning toward motion at the {} edge.".format(motion.region))
+        cli.turn_in_place(turn_angle)
+        head_angle = min(max(cli.head_angle.radians + head_angle, robot.MIN_HEAD_ANGLE.radians),
+                         robot.MAX_HEAD_ANGLE.radians)
+        cli.set_head_angle(head_angle)
 
     def on_camera_image(self, cli: client.Client, new_im: Image.Image) -> None:
         """ Process images, coming from the robot camera. """

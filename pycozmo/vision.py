@@ -8,6 +8,8 @@ EvtPeripheralMotion. Processing is slower than the camera at times, so only the 
 """
 
 from threading import Condition, Thread, current_thread
+import math
+import time
 from typing import TYPE_CHECKING, Any
 
 from PIL import Image
@@ -23,9 +25,14 @@ if TYPE_CHECKING:
 
 __all__ = [
     "Vision",
+
+    "get_image_point_angles",
 ]
 
 
+# Camera focal length and image center, in pixels, used before the camera calibration is read from the robot.
+DEFAULT_FOCAL_LENGTH = 290.0
+DEFAULT_CENTER = (160.0, 120.0)
 # Status flags that are set while the robot moves.
 MOVING_FLAGS = robot.RobotStatusFlag.IS_MOVING | robot.RobotStatusFlag.ARE_WHEELS_MOVING
 # Status flags that are cleared while the head or the lift moves.
@@ -37,12 +44,15 @@ class Vision:
     Camera image processing, available as Client.vision .
 
     The camera must be enabled with Client.enable_camera(). While the robot, its head or its lift move, the whole
-    image moves, so motion detection restarts after the movement.
+    image moves, so motion detection restarts settle_time seconds after the movement. Images arrive later than the
+    robot status that reports the end of the movement.
     """
 
     def __init__(self, cli: "client.Client") -> None:
         self.cli = cli
         self.motion_detector: motion_detector.MotionDetector | None = None
+        self.settle_time = 0.5
+        self._moving_until = 0.0
         self._cv = Condition()
         self._image: tuple[Image.Image, bool] | None = None
         self._stop_flag = False
@@ -87,7 +97,12 @@ class Vision:
 
     def _on_camera_image(self, cli: Any, image: Image.Image) -> None:
         del cli
+        now = time.monotonic()
         moving = self.is_robot_moving()
+        if moving:
+            self._moving_until = now + self.settle_time
+        else:
+            moving = now < self._moving_until
         with self._cv:
             # Replace an image that was not processed yet.
             self._image = (image, moving)
@@ -119,3 +134,18 @@ class Vision:
             self.cli.dispatch(event.EvtMotionDetected, self.cli, motion)
         for p in peripheral:
             self.cli.dispatch(event.EvtPeripheralMotion, self.cli, p)
+
+
+def get_image_point_angles(cli: "client.Client", x: float, y: float) -> tuple[float, float]:
+    """
+    Return the angles, in radians, to turn the robot by (positive to the left) and to raise the head by (positive up),
+    to look at a point of a 320x240 camera image.
+    """
+    config = cli.camera_config
+    if config is not None:
+        fx, fy = config.focal_length.x, config.focal_length.y
+        cx, cy = config.center.x, config.center.y
+    else:
+        fx = fy = DEFAULT_FOCAL_LENGTH
+        cx, cy = DEFAULT_CENTER
+    return math.atan2(cx - x, fx), math.atan2(cy - y, fy)
