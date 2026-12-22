@@ -23,6 +23,7 @@ __all__ = [
 
 
 class Struct(ABC):
+    """ Base class for protocol structures and packets. """
 
     @abstractmethod
     def __len__(self) -> int:
@@ -34,24 +35,29 @@ class Struct(ABC):
 
     @abstractmethod
     def to_bytes(self) -> bytes:
+        """ Encode to bytes. """
         raise NotImplementedError
 
     @abstractmethod
     def to_writer(self, writer: BinaryWriter) -> None:
+        """ Encode to a binary writer. """
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
     def from_bytes(cls, buffer: bytes) -> Self:
+        """ Decode from bytes. """
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
     def from_reader(cls, reader: BinaryReader) -> Self:
+        """ Decode from a binary reader. """
         raise NotImplementedError
 
 
 class Packet(Struct, ABC):
+    """ Base class for protocol packets. """
 
     __slots__ = (
         "_type",
@@ -68,6 +74,7 @@ class Packet(Struct, ABC):
 
     @property
     def type(self) -> PacketType:
+        """ Packet type. """
         return self._type
 
     @type.setter
@@ -76,6 +83,7 @@ class Packet(Struct, ABC):
 
     @property
     def id(self) -> int | None:
+        """ Command or event ID. None for other packet types. """
         return self._id
 
     @id.setter
@@ -83,10 +91,12 @@ class Packet(Struct, ABC):
         self._id = value
 
     def is_oob(self) -> bool:
+        """ Return whether the packet is out-of-band, i.e. not tracked by sequence numbers. """
         res: bool = self.type.value >= PacketType.EVENT.value
         return res
 
     def is_from_robot(self) -> bool:
+        """ Return whether the packet is sent by the robot. """
         if self.id is not None:
             res = self.id >= FIRST_ROBOT_PACKET_ID
         else:
@@ -94,10 +104,12 @@ class Packet(Struct, ABC):
         return res
 
     def is_from_engine(self) -> bool:
+        """ Return whether the packet is sent by the engine (the client). """
         return not self.is_from_robot()
 
 
 class UnknownPacket(Packet):
+    """ Packet that PyCozmo cannot decode. Keeps the raw data. """
 
     __slots__ = (
         "_data",
@@ -109,6 +121,7 @@ class UnknownPacket(Packet):
 
     @property
     def data(self) -> bytes:
+        """ Raw packet data. """
         return self._data
 
     @data.setter
@@ -142,6 +155,7 @@ class UnknownPacket(Packet):
 
 
 class UnknownCommand(UnknownPacket):
+    """ Command that PyCozmo cannot decode. """
 
     def __init__(self, packet_id: int, data: bytes = b"") -> None:
         super().__init__(PacketType.COMMAND, data, packet_id=packet_id)
@@ -162,6 +176,7 @@ class UnknownCommand(UnknownPacket):
 
 
 class UnknownEvent(UnknownPacket):
+    """ Event that PyCozmo cannot decode. """
 
     def __init__(self, packet_id: int, data: bytes = b"") -> None:
         super().__init__(PacketType.EVENT, data, packet_id=packet_id)

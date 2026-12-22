@@ -39,6 +39,7 @@ RESAMPLE = Image.Resampling.NEAREST
 
 
 class ProceduralBase:
+    """ Base class for procedural face parts. Parameters are stored in a list shared by the face, eyes and lids. """
 
     __slots__ = (
         "params",
@@ -71,6 +72,7 @@ class ProceduralBase:
 
 
 class ProceduralLid(ProceduralBase):
+    """ Procedural eye lid. """
 
     __slots__ = (
         "y_offset",
@@ -91,6 +93,7 @@ class ProceduralLid(ProceduralBase):
 
     @property
     def y(self) -> float:
+        """ Vertical position, 0.0-1.0. """
         return self.params[self.offset + 0]
 
     @y.setter
@@ -99,6 +102,7 @@ class ProceduralLid(ProceduralBase):
 
     @property
     def angle(self) -> float:
+        """ Angle in degrees. """
         return self.params[self.offset + 1]
 
     @angle.setter
@@ -107,6 +111,7 @@ class ProceduralLid(ProceduralBase):
 
     @property
     def bend(self) -> float:
+        """ Bend, 0.0-1.0. """
         return self.params[self.offset + 2]
 
     @bend.setter
@@ -116,9 +121,11 @@ class ProceduralLid(ProceduralBase):
     @classmethod
     @lru_cache(maxsize=3)
     def get_black(cls, width: int, height: int) -> Image.Image:
+        """ Return a black image of the given size. """
         return Image.new("1", (width, height), color=0)
 
     def render(self, im: Image.Image) -> None:
+        """ Draw the lid onto an eye image. """
         # Lid image
         lid = Image.new("1", (self.width * 2, self.height * 2), color=0)
 
@@ -155,6 +162,7 @@ class ProceduralLid(ProceduralBase):
 
 
 class ProceduralEye(ProceduralBase):
+    """ Procedural eye with upper and lower lids. """
 
     __slots__ = (
         "corner_radius",
@@ -178,6 +186,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def center_x(self) -> float:
+        """ Horizontal offset. """
         return self.params[self.offset + 0]
 
     @center_x.setter
@@ -186,6 +195,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def center_y(self) -> float:
+        """ Vertical offset. """
         return self.params[self.offset + 1]
 
     @center_y.setter
@@ -194,6 +204,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def scale_x(self) -> float:
+        """ Horizontal scale. """
         return self.params[self.offset + 2]
 
     @scale_x.setter
@@ -202,6 +213,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def scale_y(self) -> float:
+        """ Vertical scale. """
         return self.params[self.offset + 3]
 
     @scale_y.setter
@@ -210,6 +222,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def angle(self) -> float:
+        """ Angle in degrees. """
         return self.params[self.offset + 4]
 
     @angle.setter
@@ -218,6 +231,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def lower_inner_radius_x(self) -> float:
+        """ Horizontal radius of the lower inner corner, 0.0-1.0. """
         return self.params[self.offset + 5]
 
     @lower_inner_radius_x.setter
@@ -226,6 +240,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def lower_inner_radius_y(self) -> float:
+        """ Vertical radius of the lower inner corner, 0.0-1.0. """
         return self.params[self.offset + 6]
 
     @lower_inner_radius_y.setter
@@ -234,6 +249,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def lower_outer_radius_x(self) -> float:
+        """ Horizontal radius of the lower outer corner, 0.0-1.0. """
         return self.params[self.offset + 7]
 
     @lower_outer_radius_x.setter
@@ -242,6 +258,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def lower_outer_radius_y(self) -> float:
+        """ Vertical radius of the lower outer corner, 0.0-1.0. """
         return self.params[self.offset + 8]
 
     @lower_outer_radius_y.setter
@@ -250,6 +267,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def upper_inner_radius_x(self) -> float:
+        """ Horizontal radius of the upper inner corner, 0.0-1.0. """
         return self.params[self.offset + 9]
 
     @upper_inner_radius_x.setter
@@ -258,6 +276,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def upper_inner_radius_y(self) -> float:
+        """ Vertical radius of the upper inner corner, 0.0-1.0. """
         return self.params[self.offset + 10]
 
     @upper_inner_radius_y.setter
@@ -266,6 +285,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def upper_outer_radius_x(self) -> float:
+        """ Horizontal radius of the upper outer corner, 0.0-1.0. """
         return self.params[self.offset + 11]
 
     @upper_outer_radius_x.setter
@@ -274,6 +294,7 @@ class ProceduralEye(ProceduralBase):
 
     @property
     def upper_outer_radius_y(self) -> float:
+        """ Vertical radius of the upper outer corner, 0.0-1.0. """
         return self.params[self.offset + 12]
 
     @upper_outer_radius_y.setter
@@ -351,6 +372,7 @@ class ProceduralEye(ProceduralBase):
         draw.pieslice(((x3, y3), (x4, y4)), 90, 180, fill=1)
 
     def render(self, im: Image.Image) -> None:
+        """ Draw the eye onto a face image. """
         # Eye image
         eye = Image.new("1", (self.width, self.height), color=0)
 
@@ -392,6 +414,7 @@ class ProceduralEye(ProceduralBase):
 
 
 class ProceduralFace(ProceduralBase):
+    """ Procedural face with two eyes, described by 43 parameters: 5 for the face and 19 for each eye. """
 
     __slots__ = (
         "eyes",
@@ -436,6 +459,7 @@ class ProceduralFace(ProceduralBase):
 
     @property
     def center_x(self) -> float:
+        """ Horizontal offset. """
         return self.params[self.offset + 0]
 
     @center_x.setter
@@ -444,6 +468,7 @@ class ProceduralFace(ProceduralBase):
 
     @property
     def center_y(self) -> float:
+        """ Vertical offset. """
         return self.params[self.offset + 1]
 
     @center_y.setter
@@ -452,6 +477,7 @@ class ProceduralFace(ProceduralBase):
 
     @property
     def scale_x(self) -> float:
+        """ Horizontal scale. """
         return self.params[self.offset + 2]
 
     @scale_x.setter
@@ -460,6 +486,7 @@ class ProceduralFace(ProceduralBase):
 
     @property
     def scale_y(self) -> float:
+        """ Vertical scale. """
         return self.params[self.offset + 3]
 
     @scale_y.setter
@@ -468,6 +495,7 @@ class ProceduralFace(ProceduralBase):
 
     @property
     def angle(self) -> float:
+        """ Angle in degrees. """
         return self.params[self.offset + 4]
 
     @angle.setter
@@ -475,6 +503,7 @@ class ProceduralFace(ProceduralBase):
         self.params[self.offset + 4] = value
 
     def render(self) -> Image.Image:
+        """ Render the face to a black and white image. """
         # Background image
         im = Image.new("1", (self.width, self.height), color=0)
 

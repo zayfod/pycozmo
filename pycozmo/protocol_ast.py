@@ -78,6 +78,7 @@ class Argument(ABC):
         self.default = default
 
     def type_hint(self) -> str | None:
+        """ Return the protocol type name, e.g. uint16 or LightState[3], or None if not known. """
         return None
 
 

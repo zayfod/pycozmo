@@ -38,6 +38,7 @@ class ReactionTrigger:
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(name=data['reactionTrigger'],
                    behavior_id=data['behaviorID'],
                    should_resume_last=data.get('genericStrategyParams', {}).get('shouldResumeLast'))
@@ -52,13 +53,16 @@ class Behavior(event.Dispatcher):
         self.conf = conf
 
     def get_id(self) -> str:
+        """ Return the behavior ID. """
         return str(self.conf["behaviorID"])
 
     def activate(self) -> None:
+        """ Start the behavior. Behaviors trigger EvtBehaviorDone when done. """
         logger.warning("Behavior '{}' not implemented.".format(self.get_id()))
         self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
 
     def deactivate(self) -> None:
+        """ Stop the behavior. """
         pass
 
 
@@ -72,6 +76,7 @@ class BehaviorPlayAnim(Behavior):
         self.add_handler(event.EvtAnimationCompleted, self._on_animation_completed)
 
     def activate(self) -> None:
+        """ Play the first animation trigger. """
         self.current_trigger = 0
         if self.anim_triggers:
             anim_trigger = self.anim_triggers[self.current_trigger]
@@ -83,6 +88,7 @@ class BehaviorPlayAnim(Behavior):
         self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
 
     def deactivate(self) -> None:
+        """ Cancel the animation. """
         self.cli.cancel_anim()
 
 
@@ -90,6 +96,7 @@ class BehaviorPlayArbitraryAnim(BehaviorPlayAnim):
     """ Play a random animation trigger. """
 
     def activate(self) -> None:
+        """ Play the first animation trigger. """
         # TODO: Pick random animation trigger and put it in sequence
         super().activate()
 
@@ -98,19 +105,23 @@ class BehaviorReactToCliff(BehaviorPlayAnim):
     """ ReactToCliff behavior - currently, just plays animation. """
 
     def activate(self) -> None:
+        """ Play the ReactToCliff animation trigger. """
         self.anim_triggers = ("ReactToCliff", )
         super().activate()
 
 
 class BehaviorDriveOffCharger(Behavior):
+    """ Drive off the charger. Not implemented yet. """
 
     def activate(self) -> None:
+        """ Complete immediately. Not implemented yet. """
         # extraDistanceToDrive_mm = float(self.conf["extraDistanceToDrive_mm"])
         # TODO: Play wake up animation?
         # TODO: Drive and wait for completion.
         self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
 
     def deactivate(self) -> None:
+        """ Stop the behavior. """
         # TODO: Cancel
         pass
 
@@ -129,6 +140,7 @@ def get_behavior_class_from_dict(data: dict[str, Any]) -> type[Behavior]:
 
 
 def load_behaviors(resource_dir: str, cli: client.Client) -> dict[str, Behavior]:
+    """ Load behaviors from Cozmo's resources, by behavior ID. """
 
     start_time = time.perf_counter()
 
@@ -146,6 +158,7 @@ def load_behaviors(resource_dir: str, cli: client.Client) -> dict[str, Behavior]
 
 
 def load_reaction_trigger_behavior_map(resource_dir: str) -> dict[str, ReactionTrigger]:
+    """ Load the behaviors that react to reaction triggers, by reaction trigger name. """
 
     start_time = time.perf_counter()
 

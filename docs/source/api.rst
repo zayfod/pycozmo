@@ -9,6 +9,7 @@ pycozmo package
     pycozmo.audiokinetic.exception
     pycozmo.audiokinetic.soundbank
     pycozmo.audiokinetic.soundbanksinfo
+    pycozmo.audiokinetic.vorbis
     pycozmo.audiokinetic.wem
     pycozmo.expressions.expressions
     pycozmo.activity
@@ -27,6 +28,7 @@ pycozmo package
     pycozmo.filter
     pycozmo.frame
     pycozmo.image_encoder
+    pycozmo.json_loader
     pycozmo.lights
     pycozmo.logger
     pycozmo.objects

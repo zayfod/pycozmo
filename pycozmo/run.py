@@ -27,6 +27,7 @@ def setup_basic_logging(
         protocol_log_level: int | str | None = None,
         robot_log_level: int | str | None = None,
         target: TextIO = sys.stderr) -> None:
+    """ Set up logging to a stream, with levels for the general, protocol and robot loggers. """
 
     if log_level is None:
         log_level = os.environ.get('PYCOZMO_LOG_LEVEL') or logging.INFO
@@ -63,6 +64,7 @@ def connect(
         auto_initialize: bool = True,
         enable_animations: bool = True,
         enable_procedural_face: bool = True) -> Iterator[client.Client]:
+    """ Context manager that connects to the robot, yields a Client and disconnects at the end. """
 
     setup_basic_logging(log_level=log_level, protocol_log_level=protocol_log_level, robot_log_level=robot_log_level)
 

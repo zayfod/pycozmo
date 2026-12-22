@@ -24,12 +24,16 @@ __all__ = [
 
 
 class Node:
+    """ Point on a graph. """
+
     def __init__(self, x: float, y: float):
         self.x = float(x)
         self.y = float(y)
 
 
 class DecayGraph:
+    """ Piecewise linear graph. """
+
     __slots__ = [
         "nodes_x",
         "nodes_y",
@@ -40,6 +44,7 @@ class DecayGraph:
         self.nodes_y = [node.y for node in nodes]
 
     def evaluate(self, x: float) -> float:
+        """ Return the graph value at x, interpolating between nodes. """
         y = np.interp(x, self.nodes_x, self.nodes_y)
         return y
 
@@ -75,11 +80,13 @@ class EmotionType:
         self.value = self.last_value
 
     def set(self, value: float) -> None:
+        """ Set the value, limited to the range of the emotion. """
         self.last_change = time.perf_counter()
         self.last_value = np.clip(value, self.min, self.max)
         self.value = self.last_value
 
     def add(self, delta: float) -> None:
+        """ Change the value by delta, limited to the range of the emotion. """
         self.last_change = time.perf_counter()
         self.last_value = np.clip(self.last_value + delta, self.min, self.max)
         self.value = self.last_value
@@ -106,6 +113,7 @@ class EmotionEvent:
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         affectors = {}
         for affector in data['emotionAffectors']:
             affectors[affector['emotionType']] = affector['value']
@@ -113,6 +121,7 @@ class EmotionEvent:
 
 
 def load_emotion_types(resource_dir: str) -> dict[str, EmotionType]:
+    """ Load emotion types from Cozmo's resources, by name. """
 
     start_time = time.perf_counter()
 
@@ -143,6 +152,7 @@ def load_emotion_types(resource_dir: str) -> dict[str, EmotionType]:
 
 
 def load_emotion_events(resource_dir: str) -> dict[str, EmotionEvent]:
+    """ Load emotion events from Cozmo's resources, by name. """
 
     start_time = time.perf_counter()
 

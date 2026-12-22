@@ -73,6 +73,8 @@ FRAME_RATE = 30
 
 
 class RobotStatusFlag(object):
+    """ Robot status flags, reported in RobotState.status. """
+
     # Robot status flags.
     IS_MOVING = 0x1
     IS_CARRYING_BLOCK = 0x2

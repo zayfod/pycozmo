@@ -116,6 +116,7 @@ class Client(event.Dispatcher):
         self.animation_groups: dict[str, anim.AnimationGroup] = {}
 
     def start(self) -> None:
+        """ Start the connection and animation threads. """
         logger.debug("Starting client...")
         self.add_handler(protocol_encoder.HardwareInfo, self._on_hardware_info)
         self.add_handler(protocol_encoder.FirmwareSignature, self._on_firmware_signature)
@@ -135,16 +136,19 @@ class Client(event.Dispatcher):
         self.conn.start()
 
     def stop(self) -> None:
+        """ Stop the connection and animation threads. """
         logger.debug("Stopping client...")
         self.conn.stop()
         self.anim_controller.stop()
         self.del_all_handlers()
 
     def connect(self) -> None:
+        """ Start connecting to the robot. Use wait_for_robot() to wait for the connection. """
         logger.debug("Connecting...")
         self.conn.connect()
 
     def disconnect(self) -> None:
+        """ Disconnect from the robot. """
         logger.debug("Disconnecting...")
         self.conn.disconnect()
 
@@ -202,6 +206,7 @@ class Client(event.Dispatcher):
         self.dispatch(event.EvtRobotFound, self)
 
     def wait_for_robot(self, timeout: float = 5.0) -> None:
+        """ Wait for the robot to connect. Raises ConnectionTimeout after timeout seconds. """
         if not self.robot_fw_sig:
             try:
                 self.wait_for(event.EvtRobotFound, timeout=timeout)
@@ -426,27 +431,34 @@ class Client(event.Dispatcher):
 
     def set_head_angle(self, angle: float, accel: float = 10.0, max_speed: float = 10.0,
                        duration: float = 0.0) -> None:
+        """ Move the head to an angle in radians, with acceleration and maximum speed in rad/s^2 and rad/s. """
         pkt = protocol_encoder.SetHeadAngle(angle_rad=angle, accel_rad_per_sec2=accel,
                                             max_speed_rad_per_sec=max_speed, duration_sec=duration)
         self.conn.send(pkt)
 
     def move_head(self, speed: float) -> None:
+        """ Move the head at a speed in rad/s. Negative values move it down. """
         pkt = protocol_encoder.MoveHead(speed_rad_per_sec=speed)
         self.conn.send(pkt)
 
     def set_lift_height(self, height: float, accel: float = 10.0, max_speed: float = 10.0,
                         duration: float = 0.0) -> None:
+        """ Move the lift to a height in mm, with acceleration and maximum speed in rad/s^2 and rad/s. """
         pkt = protocol_encoder.SetLiftHeight(height_mm=height, accel_rad_per_sec2=accel,
                                              max_speed_rad_per_sec=max_speed, duration_sec=duration)
         self.conn.send(pkt)
 
     def move_lift(self, speed: float) -> None:
+        """ Move the lift at a speed in rad/s. Negative values move it down. """
         pkt = protocol_encoder.MoveLift(speed_rad_per_sec=speed)
         self.conn.send(pkt)
 
     def drive_wheels(self, lwheel_speed: float, rwheel_speed: float,
                      lwheel_acc: float = 0.0, rwheel_acc: float = 0.0,
                      duration: float | None = None) -> None:
+        """
+        Drive the wheels at speeds in mm/s, with accelerations in mm/s^2. Stops after duration seconds, if given.
+        """
         pkt = protocol_encoder.DriveWheels(lwheel_speed_mmps=lwheel_speed, rwheel_speed_mmps=rwheel_speed,
                                            lwheel_accel_mmps2=lwheel_acc, rwheel_accel_mmps2=rwheel_acc)
         self.conn.send(pkt)
@@ -501,6 +513,7 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def stop_all_motors(self) -> None:
+        """ Stop all motors. """
         pkt = protocol_encoder.StopAllMotors()
         self.conn.send(pkt)
 
@@ -540,22 +553,27 @@ class Client(event.Dispatcher):
                             center_light: protocol_encoder.LightState,
                             rear_light: protocol_encoder.LightState,
                             right_light: protocol_encoder.LightState) -> None:
+        """ Set the five backpack lights. """
         pkt: protocol_encoder.Packet = protocol_encoder.LightStateCenter(states=(front_light, center_light, rear_light))
         self.conn.send(pkt)
         pkt = protocol_encoder.LightStateSide(states=(left_light, right_light))
         self.conn.send(pkt)
 
     def set_center_backpack_lights(self, light: protocol_encoder.LightState) -> None:
+        """ Set the three center backpack lights to the same state and turn the side lights off. """
         self.set_backpack_lights(lights.off_light, light, light, light, lights.off_light)
 
     def set_all_backpack_lights(self, light: protocol_encoder.LightState) -> None:
+        """ Set all backpack lights to the same state. """
         self.set_backpack_lights(light, light, light, light, light)
 
     def set_backpack_lights_off(self) -> None:
+        """ Turn all backpack lights off. """
         self.set_backpack_lights(lights.off_light, lights.off_light, lights.off_light,
                                  lights.off_light, lights.off_light)
 
     def set_head_light(self, enable: bool) -> None:
+        """ Turn the IR head light on or off. """
         pkt = protocol_encoder.SetHeadLight(enable=enable)
         self.conn.send(pkt)
 
@@ -603,6 +621,7 @@ class Client(event.Dispatcher):
         logger.debug("Loaded {} in {:.02f} s.".format(fspec, time.perf_counter() - start_time))
 
     def play_anim_ppclip(self, ppclip: anim.PreprocessedClip) -> None:
+        """ Play a preprocessed animation clip, canceling any animation that is playing. """
 
         # Ensure no other animation is playing.
         self.cancel_anim()
@@ -648,6 +667,7 @@ class Client(event.Dispatcher):
         self.anim_controller.play_anim_frame(None, None, (pkt, ))
 
     def play_anim(self, name: str) -> None:
+        """ Play an animation by name. Requires load_anims(). """
         if not self._clip_metadata:
             raise ValueError("Animations not loaded.")
         elif name not in self._clip_metadata:
@@ -663,9 +683,11 @@ class Client(event.Dispatcher):
         self.play_anim_ppclip(ppclip)
 
     def cancel_anim(self) -> None:
+        """ Cancel the animation that is playing. """
         self.anim_controller.cancel_anim()
 
     def play_anim_group(self, anim_group_name: str) -> None:
+        """ Play a random member of an animation group. Requires load_anims(). """
         logger_animation.info("Playing animation group {}".format(anim_group_name))
         animation_group = self.animation_groups.get(anim_group_name)
         if not animation_group:
@@ -676,6 +698,7 @@ class Client(event.Dispatcher):
         self.play_anim(member.name)
 
     def load_anims(self) -> None:
+        """ Load animation and animation group metadata from Cozmo's resources. """
         util.check_assets()
         anim_dir = str(util.get_cozmo_anim_dir())
         self._clip_metadata = anim_encoder.get_clip_metadata(anim_dir)
@@ -684,10 +707,12 @@ class Client(event.Dispatcher):
         self.animation_groups = anim.load_animation_groups(resource_dir)
 
     def get_anim_names(self) -> set[str]:
+        """ Return the names of the loaded animations. """
         return set(self._clip_metadata.keys())
 
     @property
     def anim_names(self) -> set[str]:
+        """ Names of the loaded animations. """
         return self.get_anim_names()
 
     def set_volume(self, level: int) -> None:
@@ -696,19 +721,24 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def play_audio(self, fspec: str) -> None:
+        """ Play a 16-bit WAV file. """
         pkts = audio.load_wav(fspec)
         self.anim_controller.play_audio(pkts)
 
     def activate_behavior(self, behavior: "Behavior") -> None:
+        """ Activate a behavior and dispatch events to it. """
         self.add_child_dispatcher(behavior)
         behavior.activate()
 
     def deactivate_behavior(self, behavior: "Behavior") -> None:
+        """ Deactivate a behavior and stop dispatching events to it. """
         self.del_child_dispatcher(behavior)
         behavior.deactivate()
 
     def enable_animations(self, enabled: bool = True) -> None:
+        """ Enable or disable sending animation frames to the robot. """
         self.anim_controller.enable_animations(enabled)
 
     def enable_procedural_face(self, enabled: bool = True) -> None:
+        """ Enable or disable the procedural face, shown when no animation is playing. """
         self.anim_controller.enable_procedural_face(enabled)

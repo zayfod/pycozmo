@@ -40,6 +40,7 @@ __all__ = [
 
 
 class Neutral(ProceduralFace):
+    """ Neutral facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -56,6 +57,7 @@ class Neutral(ProceduralFace):
 # Six universal expressions by Ekman - https://en.wikipedia.org/wiki/Facial_expression
 
 class Anger(ProceduralFace):
+    """ Anger facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -70,6 +72,7 @@ class Anger(ProceduralFace):
 
 
 class Sadness(ProceduralFace):
+    """ Sadness facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -84,6 +87,7 @@ class Sadness(ProceduralFace):
 
 
 class Happiness(ProceduralFace):
+    """ Happiness facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -102,6 +106,7 @@ class Happiness(ProceduralFace):
 
 
 class Surprise(ProceduralFace):
+    """ Surprise facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -116,6 +121,7 @@ class Surprise(ProceduralFace):
 
 
 class Disgust(ProceduralFace):
+    """ Disgust facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -133,6 +139,7 @@ class Disgust(ProceduralFace):
 
 
 class Fear(ProceduralFace):
+    """ Fear facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -153,6 +160,7 @@ class Fear(ProceduralFace):
 # Sub-expressions of sadness.
 
 class Pleading(ProceduralFace):
+    """ Pleading facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -167,6 +175,7 @@ class Pleading(ProceduralFace):
 
 
 class Vulnerability(ProceduralFace):
+    """ Vulnerability facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -185,6 +194,7 @@ class Vulnerability(ProceduralFace):
 
 
 class Despair(ProceduralFace):
+    """ Despair facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -199,6 +209,7 @@ class Despair(ProceduralFace):
 
 
 class Guilt(ProceduralFace):
+    """ Guilt facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -215,6 +226,7 @@ class Guilt(ProceduralFace):
 
 
 class Disappointment(ProceduralFace):
+    """ Disappointment facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -231,6 +243,7 @@ class Disappointment(ProceduralFace):
 
 
 class Embarrassment(ProceduralFace):
+    """ Embarrassment facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -251,6 +264,7 @@ class Embarrassment(ProceduralFace):
 # Sub-expressions of disgust.
 
 class Horror(ProceduralFace):
+    """ Horror facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -265,6 +279,7 @@ class Horror(ProceduralFace):
 # Sub-expressions of anger.
 
 class Skepticism(ProceduralFace):
+    """ Skepticism facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -279,6 +294,7 @@ class Skepticism(ProceduralFace):
 
 
 class Annoyance(ProceduralFace):
+    """ Annoyance facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -315,6 +331,7 @@ class Fury(ProceduralFace):
 
 
 class Suspicion(ProceduralFace):
+    """ Suspicion facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -331,6 +348,7 @@ class Suspicion(ProceduralFace):
 
 
 class Rejection(ProceduralFace):
+    """ Rejection facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -347,6 +365,7 @@ class Rejection(ProceduralFace):
 # Sub expressions of negative emotions.
 
 class Boredom(ProceduralFace):
+    """ Boredom facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -359,6 +378,7 @@ class Boredom(ProceduralFace):
 
 
 class Tiredness(ProceduralFace):
+    """ Tiredness facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -375,6 +395,7 @@ class Tiredness(ProceduralFace):
 
 
 class Asleep(ProceduralFace):
+    """ Asleep facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -393,6 +414,7 @@ class Asleep(ProceduralFace):
 # Sub-expressions of confusion.
 
 class Confusion(ProceduralFace):
+    """ Confusion facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -410,6 +432,7 @@ class Confusion(ProceduralFace):
 
 
 class Amazement(ProceduralFace):
+    """ Amazement facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,
@@ -422,6 +445,7 @@ class Amazement(ProceduralFace):
 
 
 class Excitement(ProceduralFace):
+    """ Excitement facial expression. """
 
     def __init__(self,
                  params: list[float] | None = None,

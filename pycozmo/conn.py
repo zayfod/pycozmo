@@ -72,6 +72,7 @@ class SendThread(Thread):
         self.sent_bytes = 0
 
     def stop(self) -> None:
+        """ Stop the thread and wait for it to finish. """
         self.stop_flag = True
         self.join()
 
@@ -180,6 +181,7 @@ class SendThread(Thread):
             self.discarded_frames += 1
 
     def send(self, data: Packet) -> None:
+        """ Queue a packet for sending. """
         if not self.server and isinstance(data, protocol_encoder.Ping):
             # Send pings right away, even when the send window is full. The robot drops the connection when it accepts
             # no packets for 5 seconds, and pings count.
@@ -189,6 +191,7 @@ class SendThread(Thread):
         self.queue.put(data)
 
     def ack(self, seq: int, last_ack: int) -> None:
+        """ Handle an acknowledgement from the peer and record the peer's last sequence number. """
         now = time.perf_counter()
         with self.lock:
             expected_seq = self.window.expected_seq
@@ -201,6 +204,7 @@ class SendThread(Thread):
                 self.last_ack_time = now
 
     def reset(self) -> None:
+        """ Reset the send window and acknowledgements, e.g. on a new connection. """
         with self.lock:
             self.window.reset()
             self.last_ack = 0
@@ -244,6 +248,7 @@ class ReceiveThread(Thread):
         self.delivered_packets = 0
 
     def stop(self) -> None:
+        """ Stop the thread and wait for it to finish. """
         self.stop_flag = True
         self.join()
 
@@ -285,6 +290,7 @@ class ReceiveThread(Thread):
                 continue
 
     def handle_reset(self, address: tuple[str, int]) -> None:
+        """ Handle a reset frame, which starts a new connection on server connections. """
         if not self.server:
             logger_protocol.debug("Got unexpected reset from {}.".format(address))
             return
@@ -298,6 +304,7 @@ class ReceiveThread(Thread):
         self.deliver(pkt)
 
     def handle_fin(self) -> None:
+        """ Handle a FIN frame, which ends the connection on server connections. """
         if not self.server:
             logger_protocol.debug("Got unexpected FIN.")
             return
@@ -305,6 +312,7 @@ class ReceiveThread(Thread):
         self.disconnect()
 
     def disconnect(self) -> None:
+        """ End the connection on server connections. """
         if not self.server:
             logger_protocol.debug("Got unexpected disconnect.")
             return
@@ -315,6 +323,7 @@ class ReceiveThread(Thread):
         self.deliver(pkt)
 
     def handle_frame(self, frame: Frame) -> None:
+        """ Handle a received frame, acknowledging it and processing its packets. """
         self.received_frames += 1
         self.send_thread.ack(frame.ack, frame.seq)
         for pkt in frame.pkts:
@@ -325,6 +334,7 @@ class ReceiveThread(Thread):
         self.deliver_sequence()
 
     def handle_pkt(self, pkt: Packet) -> None:
+        """ Deliver an out-of-band packet, or put a packet in the receive window. """
         self.received_packets += 1
         if pkt.is_oob():
             # Deliver out-of-band packets immediately.
@@ -333,6 +343,7 @@ class ReceiveThread(Thread):
             self.window.put(pkt.seq, pkt)
 
     def deliver_sequence(self) -> None:
+        """ Deliver the packets that are next in sequence from the receive window. """
         while True:
             pkt = self.window.get()
             if pkt is None:
@@ -340,10 +351,12 @@ class ReceiveThread(Thread):
             self.deliver(pkt)
 
     def deliver(self, pkt: Packet) -> None:
+        """ Deliver a packet to the connection. """
         self.delivered_packets += 1
         self.delivery_handler(pkt)
 
     def reset(self) -> None:
+        """ Reset the receive window and statistics. """
         self.window.reset()
         self.received_bytes = 0
         self.discarded_frames = 0
@@ -405,6 +418,7 @@ class Connection(Thread, event.Dispatcher):
         super().start()
 
     def stop(self) -> None:
+        """ Stop the connection and its threads, and close the socket. """
         logger.debug("Stopping...")
         self.stop_flag = True
         self.join()
@@ -442,6 +456,7 @@ class Connection(Thread, event.Dispatcher):
                     logger.error("Failed to process event {}. {}".format(evt, e))
 
     def connect(self) -> None:
+        """ Connect to the robot. Connect is dispatched when the robot accepts the connection. """
         if self.server:
             raise exception.InvalidOperation("connect() not available on server connections.")
 
@@ -458,14 +473,17 @@ class Connection(Thread, event.Dispatcher):
             pass
 
     def send(self, pkt: Packet) -> None:
+        """ Send a packet. """
         self.send_thread.send(pkt)
         if not self.packet_type_filter.filter(pkt.type.value) and not self.packet_id_filter.filter(pkt.id):
             logger_protocol.debug("Sent %s", pkt)
 
     def post_event(self, evt: Any, *args: Any, **kwargs: Any) -> None:
+        """ Queue an event for dispatching from the connection thread. """
         self.queue.put((evt, args, kwargs))
 
     def disconnect(self) -> None:
+        """ Disconnect from the robot. """
         if self.server:
             raise exception.InvalidOperation("disconnect() not available on server connections.")
         logger_protocol.debug("Disconnecting...")
@@ -504,6 +522,7 @@ class Connection(Thread, event.Dispatcher):
             pass
 
     def log_stats(self) -> None:
+        """ Log send and receive statistics. """
         logger_protocol.info("Recv: {}B, {}F (disc.), {}F, {}P, {}P ({:.02f}%); "
                              "Sent: {}P, {}P ({:.02f}%), {}F, {}F (disc.), {}B;".format(
                                 self.recv_thread.received_bytes,

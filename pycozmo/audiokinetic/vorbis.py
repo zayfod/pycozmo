@@ -9,7 +9,7 @@ rebuilds a standard Ogg Vorbis stream and decodes it with libsndfile, through th
 Only the WWise version that Cozmo uses is supported: Vorbis parameters in a 0x42-byte fmt chunk, modified audio
 packets and external aoTuV 6.03 codebooks. The codebooks are downloaded with "pycozmo_resources download".
 
-The rebuild follows ww2ogg:
+The rebuild follows ww2ogg::
 
     Copyright (c) 2002, Xiph.org Foundation
     Copyright (c) 2009-2016, Adam Gashlin
@@ -100,6 +100,7 @@ class BitReader:
         self.bits_read = 0
 
     def read(self, num_bits: int) -> int:
+        """ Read an integer of num_bits bits. """
         while self.acc_bits < num_bits:
             if self.pos >= len(self.data):
                 raise exception.AudioKineticFormatError("Truncated WWise Vorbis data.")
@@ -122,6 +123,7 @@ class BitWriter:
         self.acc_bits = 0
 
     def write(self, value: int, num_bits: int) -> None:
+        """ Write the num_bits lowest bits of an integer. """
         self.acc |= (value & ((1 << num_bits) - 1)) << self.acc_bits
         self.acc_bits += num_bits
         while self.acc_bits >= 8:
@@ -130,6 +132,7 @@ class BitWriter:
             self.acc_bits -= 8
 
     def copy(self, reader: BitReader, num_bits: int) -> int:
+        """ Copy num_bits bits from a reader and return them. """
         value = reader.read(num_bits)
         self.write(value, num_bits)
         return value
@@ -156,6 +159,7 @@ class CodebookLibrary:
 
     @classmethod
     def load(cls, fspec: str | pathlib.Path) -> "CodebookLibrary":
+        """ Load a codebook library from a file. """
         with open(fspec, "rb") as f:
             return cls(f.read())
 
@@ -163,6 +167,7 @@ class CodebookLibrary:
         return len(self.offsets) - 1
 
     def get(self, codebook_id: int) -> bytes:
+        """ Return a codebook by ID. """
         if not 0 <= codebook_id < len(self):
             raise exception.AudioKineticFormatError("Invalid codebook ID {}.".format(codebook_id))
         return self.data[self.offsets[codebook_id]:self.offsets[codebook_id + 1]]
@@ -238,6 +243,7 @@ class _OggWriter:
 
 
 def ilog(value: int) -> int:
+    """ Return the number of bits needed to represent a value. """
     return value.bit_length()
 
 
