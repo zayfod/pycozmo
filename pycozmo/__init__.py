@@ -31,6 +31,7 @@ from . import objects
 from . import filter
 from . import anim
 from . import anim_encoder
+from . import anim_audio
 from . import image_encoder
 from . import procedural_face
 from . import activity

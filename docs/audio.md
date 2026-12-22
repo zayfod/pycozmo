@@ -46,6 +46,21 @@ hash. Without them, WWise Vorbis sounds can't be decoded.
 
 `pycozmo.audiokinetic.wem` decodes both formats.
 
+### From events to sound files
+
+Animation audio keyframes refer to WWise events by ID, with a probability for each, and a volume. An event's play
+actions refer to sounds or containers in the soundbanks' `HIRC` chunk. Containers don't list their children; each sound
+or container names its parent in its node base parameters, also across soundbanks. A sound refers to a WEM file, either
+a file of its own in `cozmo_resources/sound` or one embedded in a soundbank's `DATA` chunk.
+
+`pycozmo.audiokinetic.resolver.EventResolver` follows this hierarchy. Random/sequence and switch containers play one
+of their children, and layer containers play all of them together. WWise picks by container settings and game state,
+which are not modelled: callers pick at random. 357 of the 380 events used by the stock animations resolve.
+
+`pycozmo.anim_audio.AnimAudioMixer` picks events and alternatives at random, decodes the sounds, resamples them to
+22,320 Hz and mixes them at their trigger times. Each 744-sample block of the result belongs to one animation frame.
+No external decoder is needed, but most sounds need the downloaded WWise Vorbis codebooks.
+
 ## Playback
 
 Audio is sent only while animations are enabled. While they are disabled, queued audio is kept.

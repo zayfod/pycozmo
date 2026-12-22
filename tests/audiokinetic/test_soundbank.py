@@ -1,4 +1,5 @@
 import io
+import struct
 
 import pytest
 
@@ -130,3 +131,38 @@ class TestLoadSoundBank:
         assert event_action.file_id == 3
         assert event_action.length == 4
         assert event_action.type == 1
+
+    def test_sfx_parent(self) -> None:
+        # Node base parameters: override parent FX, no effects, one more byte, override bus ID, parent ID.
+        base_params = b"\0\0\0" + b"\0\0\0\0" + b"\x05\0\0\0"
+        obj_data = b"\x01\0\0\0" + b"\x02" + b"\x03\0\0\0" + b"\x04\0\0\0" + b"\x01" + base_params
+        soundbank = load_hirc(b"\x02", 1, obj_data)
+        sfx = soundbank.objs[1]
+        assert isinstance(sfx, pycozmo.audiokinetic.soundbank.SFX)
+        assert sfx.file_id == 3
+        assert sfx.parent_id == 5
+
+    @pytest.mark.parametrize("container_type", pycozmo.audiokinetic.soundbank.CONTAINER_TYPES)
+    def test_container(self, container_type: int) -> None:
+        # One effect: bypass bits and index, FX ID, share set and rendered flags, before the override bus ID.
+        base_params = b"\0\x01\0" + b"\0" + b"\0\x11\0\0\0\0\0" + b"\0\0\0\0" + b"\x06\0\0\0"
+        soundbank = load_hirc(bytes([container_type]), 2, base_params)
+        container = soundbank.objs[2]
+        assert isinstance(container, pycozmo.audiokinetic.soundbank.Container)
+        assert container.soundbank_id == soundbank.id
+        assert container.type == container_type
+        assert container.parent_id == 6
+
+    def test_container_invalid(self) -> None:
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticIOError):
+            load_hirc(b"\x05", 2, b"\0\0")
+
+
+def load_hirc(object_type: bytes, object_id: int, obj_data: bytes) -> pycozmo.audiokinetic.soundbank.SoundBank:
+    """ Load a SoundBank with one HIRC object. """
+    obj = object_type + struct.pack("<LL", len(obj_data) + 4, object_id) + obj_data
+    hirc = struct.pack("<L", 1) + obj
+    f = io.BytesIO(
+        b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+        b"HIRC" + struct.pack("<L", len(hirc)) + hirc)
+    return pycozmo.audiokinetic.soundbank.SoundBankReader({}).load_file(f, "test")
