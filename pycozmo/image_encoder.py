@@ -6,8 +6,9 @@ Cozmo image run-length encoding and decoding.
 
 import sys
 from collections.abc import Sequence
+from functools import lru_cache
 from io import StringIO
-from typing import cast
+from itertools import groupby
 
 from PIL import Image
 
@@ -178,119 +179,51 @@ class ImageEncoder(object):
                 im.size[0], im.size[1]))
         if im.mode != "1":
             raise ValueError("Invalid pixel format. Only binary images are supported.")
-        px = im.load()
-        if px is None:
-            raise ValueError("Failed to access image pixels.")
-        self.px = px
+        # Image columns, from left to right. Each column is 4 bytes with 1 bit per pixel, from top to bottom.
+        self.columns = im.transpose(Image.Transpose.TRANSPOSE).tobytes()
         self.buffer = bytearray()
-        self.last_col = bytearray()
-        self.cur_col = bytearray()
-        self.skip_cols = 0
-        self.repeat_cols = 0
-        self.x = 0
-        self.y = 0
 
-    def _encode_seq(self, color: int, cnt: int) -> int | None:
-        """ Encode a sequence of pixels with the same color. """
-        cmd: int | None = None
-        if color:
-            # Draw
-            if cnt <= 15:
-                cmd = 0x80 + (cnt << 2) + 0x01
-            else:
-                assert 15 <= cnt <= 31
-                cmd = 0xc0 + ((cnt - 16) << 2) + 0x01
-        else:
-            # Skip
-            if cnt <= 15:
-                cmd = 0x80 + (cnt << 2)
-            elif cnt < 31:
-                cmd = 0xc0 + ((cnt - 16) << 2)
-            else:
-                # Skip column
-                assert cnt == 31
-                self.skip_cols += 1
-        return cmd
+    def _remove_skip(self) -> None:
+        """ Remove a skip at the end of the buffer. It is not needed before column skips and repeats. """
+        if self.buffer and self.buffer[-1] & 0x83 == 0x80:
+            self.buffer.pop()
 
-    def _count_color(self, color: int) -> int:
-        """ Count pixels with the same color, down a column. """
-        cnt = 0
-        if self.y < 32:
-            while self.px[self.x, self.y] == color:
-                cnt += 1
-                self.y += 1
-                if self.y > 31:
-                    self.x += 1
-                    self.y = 0
-                    break
-        else:
-            self.x += 1
-            self.y = 0
-        return cnt
-
-    def _skip_cols(self) -> None:
-        """ Handle columns skipping. """
-        if self.skip_cols:
-            self.repeat_cols = 0
-            self.last_col = bytearray()
-            # Optimization: Remove skips, right before column skips.
-            if self.buffer:
-                cmd = self.buffer[-1]
-                if (cmd & 0xc3 == 0x80) or (cmd & 0xc3 == 0xc0):
-                    self.buffer.pop()
-        while self.skip_cols >= 64:
-            self.buffer.append(63)
-            self.skip_cols -= 64
-        if self.skip_cols:
-            cmd = self.skip_cols - 1
-            self.buffer.append(cmd)
-            self.skip_cols = 0
-
-    def _repeat_cols(self) -> None:
-        """ Handle column repetition. """
-        if self.repeat_cols:
-            # Optimization: Remove skips, right before column repeats.
-            if self.buffer:
-                cmd = self.buffer[-1]
-                if (cmd & 0xc3 == 0x80) or (cmd & 0xc3 == 0xc0):
-                    self.buffer.pop()
-        while self.repeat_cols >= 64:
-            cmd = 0x40 + 0x3f
-            self.buffer.append(cmd)
-            self.repeat_cols -= 64
-        if self.repeat_cols:
-            cmd = 0x40 + self.repeat_cols - 1
-            self.buffer.append(cmd)
-            self.repeat_cols = 0
+    def _add_columns(self, cmd: int, cnt: int) -> None:
+        """ Add a skip column or repeat column command for a number of columns. """
+        self._remove_skip()
+        while cnt > 0:
+            self.buffer.append(cmd + min(cnt, 64) - 1)
+            cnt -= 64
 
     def encode(self) -> bytearray:
         """ Encode the image. """
-        while self.x < 128 and self.y < 32:
-            # Binary images have integer pixel values.
-            color = cast(int, self.px[self.x, self.y])
-            self.y += 1
-            cnt = self._count_color(color)
-            cmd = self._encode_seq(color, cnt)
-            if cmd is not None:
-                if self.y == 0:
-                    self._skip_cols()
-                    # TODO: Not clear exactly how the 2 draw bits work...
-                    if (cmd & 0xc3 == 0x81) or (cmd & 0xc3 == 0xc1):
-                        cmd += 1
-                self.cur_col.append(cmd)
-            # Handle column repetition
-            if self.y == 0:
-                if not self.skip_cols:
-                    if self.cur_col == self.last_col:
-                        self.repeat_cols += 1
-                    else:
-                        self._repeat_cols()
-                        self.buffer.extend(self.cur_col)
-                        self.last_col = self.cur_col
-                else:
-                    self._repeat_cols()
-                self.cur_col = bytearray()
-        if self.y == 0:
-            self._skip_cols()
-            self._repeat_cols()
+        self.buffer.clear()
+        for column, group in groupby(self.columns[i:i + 4] for i in range(0, len(self.columns), 4)):
+            cnt = sum(1 for _ in group)
+            commands = _encode_column(column)
+            if commands:
+                self.buffer += commands
+                if cnt > 1:
+                    self._add_columns(0x40, cnt - 1)
+            else:
+                self._add_columns(0x00, cnt)
         return self.buffer
+
+
+@lru_cache(maxsize=1024)
+def _encode_column(column: bytes) -> bytes:
+    """ Encode an image column with 1 bit per pixel to draw and skip commands. Blank columns give no commands. """
+    pixels = "{:032b}".format(int.from_bytes(column, "big"))
+    if "1" not in pixels:
+        return b""
+    commands = bytearray()
+    for color, group in groupby(pixels):
+        cnt = sum(1 for _ in group) - 1
+        cmd = 0x80 + (cnt << 2) if cnt < 16 else 0xc0 + ((cnt - 16) << 2)
+        if color == "1":
+            cmd += 1
+        commands.append(cmd)
+    # TODO: Not clear exactly how the 2 draw bits work...
+    if commands[-1] & 0x01:
+        commands[-1] += 1
+    return bytes(commands)

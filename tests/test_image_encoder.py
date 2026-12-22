@@ -245,3 +245,7 @@ class TestImageEncoder:
         actual = self._encode(sim)
         assert expected == actual
         self.assert_same_image(sim, actual)
+
+    def test_encode_twice(self) -> None:
+        encoder = ImageEncoder(str_to_image(FIXTURES["diagonal"]["image"]))
+        assert bytes(encoder.encode()) == bytes(encoder.encode())
