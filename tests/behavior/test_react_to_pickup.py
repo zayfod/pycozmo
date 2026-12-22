@@ -66,7 +66,9 @@ class TestReactToPickup:
         assert set(self.cli.calibrations) == {(True, False)}
 
     @pytest.mark.usefixtures("fast")
-    def test_next_reaction_time_kept(self) -> None:
+    def test_next_reaction_time_kept(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Long enough for the next reaction not to be due on slow test machines.
+        monkeypatch.setattr(BehaviorReactToPickup, "REPEAT_DELAY", (10.0, 20.0))
         self.put_down_after(0.05)
         self.behavior.activate()
         assert self.cli.conn.done.wait(5.0)

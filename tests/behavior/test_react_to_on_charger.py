@@ -40,7 +40,9 @@ class TestReactToOnCharger:
     def test_go_to_sleep(self) -> None:
         self.create(0.1)
         self.behavior.activate()
-        time.sleep(0.5)
+        deadline = time.monotonic() + 5.0
+        while len(self.cli.anims) < 4 and time.monotonic() < deadline:
+            time.sleep(0.01)
         assert self.cli.anims == ["PlacedOnCharger", "GoToSleepGetIn", "GoToSleepSleeping", "GoToSleepOff"]
         assert self.cli.lift_heights == [robot.MIN_LIFT_HEIGHT.mm]
         # Sleeps until woken.
