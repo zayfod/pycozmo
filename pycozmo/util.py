@@ -619,26 +619,32 @@ class Quaternion:
 
     @property
     def q0(self) -> float:
+        """ The q0 (w) component. """
         return self._q0
 
     @property
     def q1(self) -> float:
+        """ The q1 (x) component. """
         return self._q1
 
     @property
     def q2(self) -> float:
+        """ The q2 (y) component. """
         return self._q2
 
     @property
     def q3(self) -> float:
+        """ The q3 (z) component. """
         return self._q3
 
     @property
     def q0_q1_q2_q3(self) -> tuple[float, float, float, float]:
+        """ The q0, q1, q2 and q3 components. """
         return self._q0, self._q1, self._q2, self._q3
 
     @property
     def angle_z(self) -> Angle:
+        """ The rotation around the z axis. """
         radians = math.atan2(2 * (self.q1 * self.q2 + self.q0 * self.q3),
                              1 - 2 * (self.q2 ** 2 + self.q3 ** 2))
         return Angle(radians=radians)
@@ -819,16 +825,19 @@ class Pose:
 
 
 def hex_dump(data: bytes | bytearray) -> str:
+    """ Format bytes as colon-separated hexadecimal values. """
     res = ":".join("{:02x}".format(b) for b in data)
     return res
 
 
 def hex_load(data: str) -> bytearray:
+    """ Parse colon-separated hexadecimal values, as written by hex_dump(). """
     res = bytearray.fromhex(data.replace(":", ""))
     return res
 
 
 def frange(start: float, stop: float, step: float) -> Iterator[float]:
+    """ Like range(), but for floats. """
     x = start
     while x < stop:
         yield x

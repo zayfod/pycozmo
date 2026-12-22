@@ -68,6 +68,7 @@ class Brain:
         self.behavior: behavior.Behavior | None = None
 
     def start(self) -> None:
+        """ Start the brain threads. """
         # Connect to robot
         self.reaction_thread.start()
         self.heartbeat_thread.start()
@@ -77,6 +78,7 @@ class Brain:
         # TODO: Drive off if on charger.
 
     def stop(self) -> None:
+        """ Stop the brain threads. """
         # Disconnect from robot
         self.stop_flag = True
         if self.heartbeat_thread.is_alive():
@@ -85,15 +87,18 @@ class Brain:
             self.reaction_thread.join()
 
     def on_behavior_done(self, cli: client.Client) -> None:
+        """ Deactivate the behavior that has completed. """
         if self.behavior:
             logger_reaction.info("Done.")
             self.deactivate_behavior()
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
+        """ React to a cliff while moving. """
         if state and not cli.robot_picked_up and cli.robot_moving:
             self.post_reaction("CliffDetected")
 
     def on_robot_orientation_change(self, cli: client.Client, orientation: robot.RobotOrientation) -> None:
+        """ React to an orientation change. Disabled for now. """
         # FIXME: These are not working well at present.
         # if orientation == robot.RobotOrientation.ON_THREADS:
         #     self.post_reaction("ReturnedToTreads")
@@ -107,14 +112,17 @@ class Brain:
         pass
 
     def on_robot_picked_up_change(self, cli: client.Client, state: bool) -> None:
+        """ React to being picked up. """
         if state:
             self.post_reaction("RobotPickedUp")
 
     def on_robot_falling_change(self, cli: client.Client, state: bool) -> None:
+        """ React to falling. """
         if state:
             self.post_reaction("RobotFalling")
 
     def on_robot_on_charger_change(self, cli: client.Client, state: bool) -> None:
+        """ React to being placed on the charger. """
         if state:
             self.post_reaction("PlacedOnCharger")
 
@@ -170,6 +178,7 @@ class Brain:
             logger_reaction.warning("Failed to find emotion event for {}.".format(reaction_trigger))
 
     def process_reaction(self, reaction_trigger: str) -> None:
+        """ Activate the behavior for a reaction trigger. """
         reaction = self.reaction_trigger_beahvior_map.get(reaction_trigger)
         if reaction:
             # TODO: Handle should_resume_last.
@@ -178,6 +187,7 @@ class Brain:
             logger_reaction.error("Failed to find reaction for {}.".format(reaction_trigger))
 
     def activate_behavior(self, behavior_id: str) -> None:
+        """ Activate a behavior by ID, deactivating the active behavior. """
         behavior = self.behaviors.get(behavior_id)
         if behavior:
             self.deactivate_behavior()
@@ -188,6 +198,7 @@ class Brain:
             logger_reaction.error("Failed to find behavior {}.".format(behavior_id))
 
     def deactivate_behavior(self) -> None:
+        """ Deactivate the active behavior. """
         if self.behavior:
             logger_behavior.info("Deactivating {}".format(self.behavior.get_id()))
             self.cli.deactivate_behavior(self.behavior)

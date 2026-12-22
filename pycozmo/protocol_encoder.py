@@ -281,6 +281,7 @@ class LightState(Struct):
 
     @property
     def on_color(self) -> int:
+        """ uint16: Color while on. """
         return self._on_color
 
     @on_color.setter
@@ -289,6 +290,7 @@ class LightState(Struct):
 
     @property
     def off_color(self) -> int:
+        """ uint16: Color while off. """
         return self._off_color
 
     @off_color.setter
@@ -297,6 +299,7 @@ class LightState(Struct):
 
     @property
     def on_frames(self) -> int:
+        """ uint8: Number of frames to stay on. """
         return self._on_frames
 
     @on_frames.setter
@@ -305,6 +308,7 @@ class LightState(Struct):
 
     @property
     def off_frames(self) -> int:
+        """ uint8: Number of frames to stay off. """
         return self._off_frames
 
     @off_frames.setter
@@ -313,6 +317,7 @@ class LightState(Struct):
 
     @property
     def transition_on_frames(self) -> int:
+        """ uint8: Number of frames to fade from off to on. """
         return self._transition_on_frames
 
     @transition_on_frames.setter
@@ -321,6 +326,7 @@ class LightState(Struct):
 
     @property
     def transition_off_frames(self) -> int:
+        """ uint8: Number of frames to fade from on to off. """
         return self._transition_off_frames
 
     @transition_off_frames.setter
@@ -329,6 +335,7 @@ class LightState(Struct):
 
     @property
     def offset(self) -> int:
+        """ int16: Phase offset in frames. """
         return self._offset
 
     @offset.setter
@@ -428,6 +435,7 @@ class PathSegmentSpeed(Struct):
 
     @property
     def speed_mmps(self) -> float:
+        """ float: Speed in millimeters per second. """
         return self._speed_mmps
 
     @speed_mmps.setter
@@ -436,6 +444,7 @@ class PathSegmentSpeed(Struct):
 
     @property
     def accel_mmps2(self) -> float:
+        """ float: Acceleration in millimeters per second squared. """
         return self._accel_mmps2
 
     @accel_mmps2.setter
@@ -444,6 +453,7 @@ class PathSegmentSpeed(Struct):
 
     @property
     def decel_mmps2(self) -> float:
+        """ float: Deceleration in millimeters per second squared. """
         return self._decel_mmps2
 
     @decel_mmps2.setter
@@ -494,6 +504,7 @@ class PathSegmentSpeed(Struct):
 
 
 class Connect(Packet):
+    """ Connect packet. """
 
     __slots__ = (
     )
@@ -530,6 +541,7 @@ class Connect(Packet):
 
 
 class Disconnect(Packet):
+    """ Disconnect packet. """
 
     __slots__ = (
     )
@@ -566,6 +578,7 @@ class Disconnect(Packet):
 
 
 class Ping(Packet):
+    """ Ping packet. """
 
     __slots__ = (
         "_time_sent_ms",  # double
@@ -592,6 +605,7 @@ class Ping(Packet):
 
     @property
     def time_sent_ms(self) -> float:
+        """ double """
         return self._time_sent_ms
 
     @time_sent_ms.setter
@@ -600,6 +614,7 @@ class Ping(Packet):
 
     @property
     def counter(self) -> int:
+        """ uint32 """
         return self._counter
 
     @counter.setter
@@ -608,6 +623,7 @@ class Ping(Packet):
 
     @property
     def last(self) -> int:
+        """ uint32 """
         return self._last
 
     @last.setter
@@ -616,6 +632,7 @@ class Ping(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint8 """
         return self._unknown
 
     @unknown.setter
@@ -672,6 +689,7 @@ class Ping(Packet):
 
 
 class Keyframe(Packet):
+    """ Keyframe packet. """
 
     __slots__ = (
     )
@@ -728,6 +746,7 @@ class LightStateCenter(Packet):
 
     @property
     def states(self) -> Sequence[LightState]:
+        """ LightState[3]: Top, middle, and bottom light state. """
         return self._states
 
     @states.setter
@@ -737,6 +756,7 @@ class LightStateCenter(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint8 """
         return self._unknown
 
     @unknown.setter
@@ -797,6 +817,7 @@ class CubeLights(Packet):
 
     @property
     def states(self) -> Sequence[LightState]:
+        """ LightState[4]: One state per LED. """
         return self._states
 
     @states.setter
@@ -857,6 +878,7 @@ class ObjectConnect(Packet):
 
     @property
     def factory_id(self) -> int:
+        """ uint32: Factory ID, or 0 to disconnect the slot. """
         return self._factory_id
 
     @factory_id.setter
@@ -865,6 +887,7 @@ class ObjectConnect(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint8: Connection slot 0-3. """
         return self._object_id
 
     @object_id.setter
@@ -928,6 +951,7 @@ class StreamObjectAccel(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -936,6 +960,7 @@ class StreamObjectAccel(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -995,6 +1020,7 @@ class SetAccessoryDiscovery(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -1048,6 +1074,7 @@ class SetHeadLight(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -1105,6 +1132,7 @@ class CubeId(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -1113,6 +1141,7 @@ class CubeId(Packet):
 
     @property
     def rotation_period_frames(self) -> int:
+        """ uint8 """
         return self._rotation_period_frames
 
     @rotation_period_frames.setter
@@ -1177,6 +1206,7 @@ class LightStateSide(Packet):
 
     @property
     def states(self) -> Sequence[LightState]:
+        """ LightState[2]: Left and right light state. """
         return self._states
 
     @states.setter
@@ -1186,6 +1216,7 @@ class LightStateSide(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint8 """
         return self._unknown
 
     @unknown.setter
@@ -1294,6 +1325,7 @@ class DriveWheels(Packet):
 
     @property
     def lwheel_speed_mmps(self) -> float:
+        """ float """
         return self._lwheel_speed_mmps
 
     @lwheel_speed_mmps.setter
@@ -1302,6 +1334,7 @@ class DriveWheels(Packet):
 
     @property
     def rwheel_speed_mmps(self) -> float:
+        """ float """
         return self._rwheel_speed_mmps
 
     @rwheel_speed_mmps.setter
@@ -1310,6 +1343,7 @@ class DriveWheels(Packet):
 
     @property
     def lwheel_accel_mmps2(self) -> float:
+        """ float """
         return self._lwheel_accel_mmps2
 
     @lwheel_accel_mmps2.setter
@@ -1318,6 +1352,7 @@ class DriveWheels(Packet):
 
     @property
     def rwheel_accel_mmps2(self) -> float:
+        """ float """
         return self._rwheel_accel_mmps2
 
     @rwheel_accel_mmps2.setter
@@ -1400,6 +1435,7 @@ class DriveArc(Packet):
 
     @property
     def speed(self) -> float:
+        """ float: Speed in mm/s, or rad/s when turning in place. """
         return self._speed
 
     @speed.setter
@@ -1408,6 +1444,7 @@ class DriveArc(Packet):
 
     @property
     def accel(self) -> float:
+        """ float: Acceleration in mm/s^2, or rad/s^2 when turning in place. """
         return self._accel
 
     @accel.setter
@@ -1416,6 +1453,7 @@ class DriveArc(Packet):
 
     @property
     def radius_mm(self) -> int:
+        """ int16: Positive turns left. See robot.RADIUS_STRAIGHT and robot.RADIUS_TURN_IN_PLACE. """
         return self._radius_mm
 
     @radius_mm.setter
@@ -1481,6 +1519,7 @@ class MoveLift(Packet):
 
     @property
     def speed_rad_per_sec(self) -> float:
+        """ float """
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
@@ -1534,6 +1573,7 @@ class MoveHead(Packet):
 
     @property
     def speed_rad_per_sec(self) -> float:
+        """ float """
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
@@ -1604,6 +1644,7 @@ class SetLiftHeight(Packet):
 
     @property
     def height_mm(self) -> float:
+        """ float """
         return self._height_mm
 
     @height_mm.setter
@@ -1612,6 +1653,7 @@ class SetLiftHeight(Packet):
 
     @property
     def max_speed_rad_per_sec(self) -> float:
+        """ float """
         return self._max_speed_rad_per_sec
 
     @max_speed_rad_per_sec.setter
@@ -1620,6 +1662,7 @@ class SetLiftHeight(Packet):
 
     @property
     def accel_rad_per_sec2(self) -> float:
+        """ float """
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
@@ -1628,6 +1671,7 @@ class SetLiftHeight(Packet):
 
     @property
     def duration_sec(self) -> float:
+        """ float """
         return self._duration_sec
 
     @duration_sec.setter
@@ -1636,6 +1680,7 @@ class SetLiftHeight(Packet):
 
     @property
     def action_id(self) -> int:
+        """ uint8: Not present in v2214 and older. """
         return self._action_id
 
     @action_id.setter
@@ -1730,6 +1775,7 @@ class SetHeadAngle(Packet):
 
     @property
     def angle_rad(self) -> float:
+        """ float """
         return self._angle_rad
 
     @angle_rad.setter
@@ -1738,6 +1784,7 @@ class SetHeadAngle(Packet):
 
     @property
     def max_speed_rad_per_sec(self) -> float:
+        """ float """
         return self._max_speed_rad_per_sec
 
     @max_speed_rad_per_sec.setter
@@ -1746,6 +1793,7 @@ class SetHeadAngle(Packet):
 
     @property
     def accel_rad_per_sec2(self) -> float:
+        """ float """
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
@@ -1754,6 +1802,7 @@ class SetHeadAngle(Packet):
 
     @property
     def duration_sec(self) -> float:
+        """ float """
         return self._duration_sec
 
     @duration_sec.setter
@@ -1762,6 +1811,7 @@ class SetHeadAngle(Packet):
 
     @property
     def action_id(self) -> int:
+        """ uint8: Not present in v2214 and older. """
         return self._action_id
 
     @action_id.setter
@@ -1868,6 +1918,7 @@ class TurnInPlace(Packet):
 
     @property
     def angle_rad(self) -> float:
+        """ float """
         return self._angle_rad
 
     @angle_rad.setter
@@ -1876,6 +1927,7 @@ class TurnInPlace(Packet):
 
     @property
     def speed_rad_per_sec(self) -> float:
+        """ float """
         return self._speed_rad_per_sec
 
     @speed_rad_per_sec.setter
@@ -1884,6 +1936,7 @@ class TurnInPlace(Packet):
 
     @property
     def accel_rad_per_sec2(self) -> float:
+        """ float """
         return self._accel_rad_per_sec2
 
     @accel_rad_per_sec2.setter
@@ -1892,6 +1945,7 @@ class TurnInPlace(Packet):
 
     @property
     def angle_tolerance_rad(self) -> float:
+        """ float """
         return self._angle_tolerance_rad
 
     @angle_tolerance_rad.setter
@@ -1900,6 +1954,7 @@ class TurnInPlace(Packet):
 
     @property
     def unknown4(self) -> int:
+        """ uint8 """
         return self._unknown4
 
     @unknown4.setter
@@ -1908,6 +1963,7 @@ class TurnInPlace(Packet):
 
     @property
     def unknown5(self) -> int:
+        """ uint8 """
         return self._unknown5
 
     @unknown5.setter
@@ -1916,6 +1972,7 @@ class TurnInPlace(Packet):
 
     @property
     def is_absolute(self) -> bool:
+        """ bool: Turn to an absolute heading instead of by an angle. """
         return self._is_absolute
 
     @is_absolute.setter
@@ -1924,6 +1981,7 @@ class TurnInPlace(Packet):
 
     @property
     def action_id(self) -> int:
+        """ uint8 """
         return self._action_id
 
     @action_id.setter
@@ -2056,6 +2114,7 @@ class ClearPath(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint16 """
         return self._unknown
 
     @unknown.setter
@@ -2133,6 +2192,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def from_x(self) -> float:
+        """ float """
         return self._from_x
 
     @from_x.setter
@@ -2141,6 +2201,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def from_y(self) -> float:
+        """ float """
         return self._from_y
 
     @from_y.setter
@@ -2149,6 +2210,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def to_x(self) -> float:
+        """ float """
         return self._to_x
 
     @to_x.setter
@@ -2157,6 +2219,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def to_y(self) -> float:
+        """ float """
         return self._to_y
 
     @to_y.setter
@@ -2165,6 +2228,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def speed_mmps(self) -> float:
+        """ float """
         return self._speed_mmps
 
     @speed_mmps.setter
@@ -2173,6 +2237,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def accel_mmps2(self) -> float:
+        """ float """
         return self._accel_mmps2
 
     @accel_mmps2.setter
@@ -2181,6 +2246,7 @@ class AppendPathSegLine(Packet):
 
     @property
     def decel_mmps2(self) -> float:
+        """ float """
         return self._decel_mmps2
 
     @decel_mmps2.setter
@@ -2298,6 +2364,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def center_x(self) -> float:
+        """ float """
         return self._center_x
 
     @center_x.setter
@@ -2306,6 +2373,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def center_y(self) -> float:
+        """ float """
         return self._center_y
 
     @center_y.setter
@@ -2314,6 +2382,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def radius_mm(self) -> float:
+        """ float """
         return self._radius_mm
 
     @radius_mm.setter
@@ -2322,6 +2391,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def start_angle_rad(self) -> float:
+        """ float """
         return self._start_angle_rad
 
     @start_angle_rad.setter
@@ -2330,6 +2400,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def sweep_rad(self) -> float:
+        """ float """
         return self._sweep_rad
 
     @sweep_rad.setter
@@ -2338,6 +2409,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def speed_mmps(self) -> float:
+        """ float """
         return self._speed_mmps
 
     @speed_mmps.setter
@@ -2346,6 +2418,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def accel_mmps2(self) -> float:
+        """ float """
         return self._accel_mmps2
 
     @accel_mmps2.setter
@@ -2354,6 +2427,7 @@ class AppendPathSegArc(Packet):
 
     @property
     def decel_mmps2(self) -> float:
+        """ float """
         return self._decel_mmps2
 
     @decel_mmps2.setter
@@ -2477,6 +2551,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def x(self) -> float:
+        """ float """
         return self._x
 
     @x.setter
@@ -2485,6 +2560,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def y(self) -> float:
+        """ float """
         return self._y
 
     @y.setter
@@ -2493,6 +2569,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def angle_rad(self) -> float:
+        """ float """
         return self._angle_rad
 
     @angle_rad.setter
@@ -2501,6 +2578,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def angle_tolerance_rad(self) -> float:
+        """ float """
         return self._angle_tolerance_rad
 
     @angle_tolerance_rad.setter
@@ -2509,6 +2587,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def speed_mmps(self) -> float:
+        """ float """
         return self._speed_mmps
 
     @speed_mmps.setter
@@ -2517,6 +2596,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def accel_mmps2(self) -> float:
+        """ float """
         return self._accel_mmps2
 
     @accel_mmps2.setter
@@ -2525,6 +2605,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def decel_mmps2(self) -> float:
+        """ float """
         return self._decel_mmps2
 
     @decel_mmps2.setter
@@ -2533,6 +2614,7 @@ class AppendPathSegPointTurn(Packet):
 
     @property
     def unknown(self) -> bool:
+        """ bool """
         return self._unknown
 
     @unknown.setter
@@ -2632,6 +2714,7 @@ class TrimPath(Packet):
 
     @property
     def head(self) -> int:
+        """ uint8 """
         return self._head
 
     @head.setter
@@ -2640,6 +2723,7 @@ class TrimPath(Packet):
 
     @property
     def tail(self) -> int:
+        """ uint8 """
         return self._tail
 
     @tail.setter
@@ -2704,6 +2788,7 @@ class ExecutePath(Packet):
 
     @property
     def event_id(self) -> int:
+        """ uint16: Reported in PathFollowingEvent. """
         return self._event_id
 
     @event_id.setter
@@ -2712,6 +2797,7 @@ class ExecutePath(Packet):
 
     @property
     def unknown(self) -> bool:
+        """ bool """
         return self._unknown
 
     @unknown.setter
@@ -2791,6 +2877,7 @@ class SetOrigin(Packet):
 
     @property
     def unknown0(self) -> int:
+        """ uint32 """
         return self._unknown0
 
     @unknown0.setter
@@ -2799,6 +2886,7 @@ class SetOrigin(Packet):
 
     @property
     def pose_frame_id(self) -> int:
+        """ uint32 """
         return self._pose_frame_id
 
     @pose_frame_id.setter
@@ -2807,6 +2895,7 @@ class SetOrigin(Packet):
 
     @property
     def pose_origin_id(self) -> int:
+        """ uint32 """
         return self._pose_origin_id
 
     @pose_origin_id.setter
@@ -2815,6 +2904,7 @@ class SetOrigin(Packet):
 
     @property
     def pose_x(self) -> float:
+        """ float """
         return self._pose_x
 
     @pose_x.setter
@@ -2823,6 +2913,7 @@ class SetOrigin(Packet):
 
     @property
     def pose_y(self) -> float:
+        """ float """
         return self._pose_y
 
     @pose_y.setter
@@ -2831,6 +2922,7 @@ class SetOrigin(Packet):
 
     @property
     def unknown5(self) -> int:
+        """ uint32 """
         return self._unknown5
 
     @unknown5.setter
@@ -2918,6 +3010,7 @@ class SyncTime(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -2926,6 +3019,7 @@ class SyncTime(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint32 """
         return self._unknown
 
     @unknown.setter
@@ -2989,6 +3083,7 @@ class EnableCamera(Packet):
 
     @property
     def image_send_mode(self) -> ImageSendMode:
+        """ ImageSendMode """
         return self._image_send_mode
 
     @image_send_mode.setter
@@ -2998,6 +3093,7 @@ class EnableCamera(Packet):
 
     @property
     def image_resolution(self) -> ImageResolution:
+        """ ImageResolution """
         return self._image_resolution
 
     @image_resolution.setter
@@ -3066,6 +3162,7 @@ class SetCameraParams(Packet):
 
     @property
     def gain(self) -> float:
+        """ float """
         return self._gain
 
     @gain.setter
@@ -3074,6 +3171,7 @@ class SetCameraParams(Packet):
 
     @property
     def exposure_ms(self) -> int:
+        """ uint16 """
         return self._exposure_ms
 
     @exposure_ms.setter
@@ -3082,6 +3180,7 @@ class SetCameraParams(Packet):
 
     @property
     def auto_exposure_enabled(self) -> bool:
+        """ bool """
         return self._auto_exposure_enabled
 
     @auto_exposure_enabled.setter
@@ -3151,6 +3250,7 @@ class StartMotorCalibration(Packet):
 
     @property
     def head(self) -> bool:
+        """ bool """
         return self._head
 
     @head.setter
@@ -3159,6 +3259,7 @@ class StartMotorCalibration(Packet):
 
     @property
     def lift(self) -> bool:
+        """ bool """
         return self._lift
 
     @lift.setter
@@ -3218,6 +3319,7 @@ class EnableStopOnCliff(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -3272,6 +3374,7 @@ class SetRobotVolume(Packet):
 
     @property
     def level(self) -> int:
+        """ uint16: 0-65535. """
         return self._level
 
     @level.setter
@@ -3325,6 +3428,7 @@ class EnableColorImages(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -3394,6 +3498,7 @@ class NvStorageOp(Packet):
 
     @property
     def tag(self) -> NvEntryTag:
+        """ NvEntryTag """
         return self._tag
 
     @tag.setter
@@ -3403,6 +3508,7 @@ class NvStorageOp(Packet):
 
     @property
     def length(self) -> int:
+        """ int32 """
         return self._length
 
     @length.setter
@@ -3411,6 +3517,7 @@ class NvStorageOp(Packet):
 
     @property
     def op(self) -> NvOperation:
+        """ NvOperation """
         return self._op
 
     @op.setter
@@ -3420,6 +3527,7 @@ class NvStorageOp(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint8 """
         return self._unknown
 
     @unknown.setter
@@ -3428,6 +3536,7 @@ class NvStorageOp(Packet):
 
     @property
     def data(self) -> Sequence[int]:
+        """ uint8[uint16] """
         return self._data
 
     @data.setter
@@ -3544,6 +3653,7 @@ class OutputAudio(Packet):
 
     @property
     def samples(self) -> Sequence[int]:
+        """ uint8[744]: 744 samples at 22,320 Hz. """
         return self._samples
 
     @samples.setter
@@ -3697,6 +3807,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def offset_deg(self) -> int:
+        """ int16: Added to the recorded heading. """
         return self._offset_deg
 
     @offset_deg.setter
@@ -3705,6 +3816,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def speed_deg_per_sec(self) -> int:
+        """ int16 """
         return self._speed_deg_per_sec
 
     @speed_deg_per_sec.setter
@@ -3713,6 +3825,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def accel_deg_per_sec_2(self) -> int:
+        """ int16 """
         return self._accel_deg_per_sec_2
 
     @accel_deg_per_sec_2.setter
@@ -3721,6 +3834,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def decel_deg_per_sec_2(self) -> int:
+        """ int16 """
         return self._decel_deg_per_sec_2
 
     @decel_deg_per_sec_2.setter
@@ -3729,6 +3843,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def tolerance_deg(self) -> int:
+        """ uint16 """
         return self._tolerance_deg
 
     @tolerance_deg.setter
@@ -3737,6 +3852,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def num_half_revs(self) -> int:
+        """ uint16 """
         return self._num_half_revs
 
     @num_half_revs.setter
@@ -3745,6 +3861,7 @@ class TurnToRecordedHeading(Packet):
 
     @property
     def use_shortest_dir(self) -> bool:
+        """ bool """
         return self._use_shortest_dir
 
     @use_shortest_dir.setter
@@ -3838,6 +3955,7 @@ class AnimHead(Packet):
 
     @property
     def duration_ms(self) -> int:
+        """ uint16 """
         return self._duration_ms
 
     @duration_ms.setter
@@ -3846,6 +3964,7 @@ class AnimHead(Packet):
 
     @property
     def angle_deg(self) -> int:
+        """ int8 """
         return self._angle_deg
 
     @angle_deg.setter
@@ -3909,6 +4028,7 @@ class AnimLift(Packet):
 
     @property
     def duration_ms(self) -> int:
+        """ uint16 """
         return self._duration_ms
 
     @duration_ms.setter
@@ -3917,6 +4037,7 @@ class AnimLift(Packet):
 
     @property
     def height_mm(self) -> int:
+        """ uint8 """
         return self._height_mm
 
     @height_mm.setter
@@ -3976,6 +4097,7 @@ class DisplayImage(Packet):
 
     @property
     def image(self) -> Sequence[int]:
+        """ uint8[uint16] """
         return self._image
 
     @image.setter
@@ -4031,6 +4153,7 @@ class AnimBackpackLights(Packet):
 
     @property
     def colors(self) -> Sequence[int]:
+        """ uint16[5]: Left, front, middle, back, and right. """
         return self._colors
 
     @colors.setter
@@ -4091,6 +4214,7 @@ class AnimBody(Packet):
 
     @property
     def speed(self) -> int:
+        """ int16: Speed in mm/s, or degrees per second when turning in place. """
         return self._speed
 
     @speed.setter
@@ -4099,6 +4223,7 @@ class AnimBody(Packet):
 
     @property
     def radius_mm(self) -> int:
+        """ int16: 0 turns in place. 32767 drives straight. """
         return self._radius_mm
 
     @radius_mm.setter
@@ -4195,6 +4320,7 @@ class StartAnimation(Packet):
 
     @property
     def anim_id(self) -> int:
+        """ uint8 """
         return self._anim_id
 
     @anim_id.setter
@@ -4307,6 +4433,7 @@ class ShutdownRobot(Packet):
 
 
 class WifiOff(Packet):
+    """ Command 0xae. """
 
     __slots__ = (
         "_enable",  # bool
@@ -4321,6 +4448,7 @@ class WifiOff(Packet):
 
     @property
     def enable(self) -> bool:
+        """ bool """
         return self._enable
 
     @enable.setter
@@ -4378,6 +4506,7 @@ class FirmwareUpdate(Packet):
 
     @property
     def chunk_id(self) -> int:
+        """ uint16 """
         return self._chunk_id
 
     @chunk_id.setter
@@ -4386,6 +4515,7 @@ class FirmwareUpdate(Packet):
 
     @property
     def data(self) -> Sequence[int]:
+        """ uint8[1024] """
         return self._data
 
     @data.setter
@@ -4466,6 +4596,7 @@ class DebugData(Packet):
 
     @property
     def format_id(self) -> int:
+        """ uint16: AnkiLogStringTables.json formatTable key. """
         return self._format_id
 
     @format_id.setter
@@ -4474,6 +4605,7 @@ class DebugData(Packet):
 
     @property
     def unused(self) -> int:
+        """ uint16: Always 0. """
         return self._unused
 
     @unused.setter
@@ -4482,6 +4614,7 @@ class DebugData(Packet):
 
     @property
     def name_id(self) -> int:
+        """ uint16: AnkiLogStringTables.json nameTable key. """
         return self._name_id
 
     @name_id.setter
@@ -4490,6 +4623,7 @@ class DebugData(Packet):
 
     @property
     def level(self) -> int:
+        """ int8: Log level. Observed: -1, 1, 2, 3, 5. """
         return self._level
 
     @level.setter
@@ -4498,6 +4632,7 @@ class DebugData(Packet):
 
     @property
     def args(self) -> Sequence[int]:
+        """ uint32[uint8] """
         return self._args
 
     @args.setter
@@ -4596,6 +4731,7 @@ class ObjectMoved(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -4604,6 +4740,7 @@ class ObjectMoved(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -4612,6 +4749,7 @@ class ObjectMoved(Packet):
 
     @property
     def active_accel_x(self) -> float:
+        """ float """
         return self._active_accel_x
 
     @active_accel_x.setter
@@ -4620,6 +4758,7 @@ class ObjectMoved(Packet):
 
     @property
     def active_accel_y(self) -> float:
+        """ float """
         return self._active_accel_y
 
     @active_accel_y.setter
@@ -4628,6 +4767,7 @@ class ObjectMoved(Packet):
 
     @property
     def active_accel_z(self) -> float:
+        """ float """
         return self._active_accel_z
 
     @active_accel_z.setter
@@ -4636,6 +4776,7 @@ class ObjectMoved(Packet):
 
     @property
     def axis_of_accel(self) -> UpAxis:
+        """ UpAxis """
         return self._axis_of_accel
 
     @axis_of_accel.setter
@@ -4724,6 +4865,7 @@ class ObjectStoppedMoving(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -4732,6 +4874,7 @@ class ObjectStoppedMoving(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -4811,6 +4954,7 @@ class ObjectTapped(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -4819,6 +4963,7 @@ class ObjectTapped(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -4827,6 +4972,7 @@ class ObjectTapped(Packet):
 
     @property
     def num_taps(self) -> int:
+        """ uint8 """
         return self._num_taps
 
     @num_taps.setter
@@ -4835,6 +4981,7 @@ class ObjectTapped(Packet):
 
     @property
     def tap_time(self) -> int:
+        """ uint8 """
         return self._tap_time
 
     @tap_time.setter
@@ -4843,6 +4990,7 @@ class ObjectTapped(Packet):
 
     @property
     def tap_neg(self) -> int:
+        """ int8 """
         return self._tap_neg
 
     @tap_neg.setter
@@ -4851,6 +4999,7 @@ class ObjectTapped(Packet):
 
     @property
     def tap_pos(self) -> int:
+        """ int8 """
         return self._tap_pos
 
     @tap_pos.setter
@@ -4919,6 +5068,7 @@ class ObjectTapped(Packet):
 
 
 class ObjectTapFiltered(Packet):
+    """ Command 0xb9. """
 
     __slots__ = (
         "_timestamp",  # uint32
@@ -4945,6 +5095,7 @@ class ObjectTapFiltered(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -4953,6 +5104,7 @@ class ObjectTapFiltered(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -4961,6 +5113,7 @@ class ObjectTapFiltered(Packet):
 
     @property
     def time(self) -> int:
+        """ uint8 """
         return self._time
 
     @time.setter
@@ -4969,6 +5122,7 @@ class ObjectTapFiltered(Packet):
 
     @property
     def intensity(self) -> int:
+        """ uint8 """
         return self._intensity
 
     @intensity.setter
@@ -5040,6 +5194,7 @@ class AcknowledgeAction(Packet):
 
     @property
     def action_id(self) -> int:
+        """ uint8 """
         return self._action_id
 
     @action_id.setter
@@ -5171,6 +5326,7 @@ class PathFollowingEvent(Packet):
 
     @property
     def event_id(self) -> int:
+        """ uint16 """
         return self._event_id
 
     @event_id.setter
@@ -5179,6 +5335,7 @@ class PathFollowingEvent(Packet):
 
     @property
     def event_type(self) -> PathEventType:
+        """ PathEventType """
         return self._event_type
 
     @event_type.setter
@@ -5248,6 +5405,7 @@ class HardwareInfo(Packet):
 
     @property
     def serial_number_head(self) -> int:
+        """ uint32: Head serial number. """
         return self._serial_number_head
 
     @serial_number_head.setter
@@ -5256,6 +5414,7 @@ class HardwareInfo(Packet):
 
     @property
     def unknown1(self) -> int:
+        """ uint8 """
         return self._unknown1
 
     @unknown1.setter
@@ -5264,6 +5423,7 @@ class HardwareInfo(Packet):
 
     @property
     def unknown2(self) -> int:
+        """ uint8 """
         return self._unknown2
 
     @unknown2.setter
@@ -5329,6 +5489,7 @@ class AnimationStarted(Packet):
 
     @property
     def anim_id(self) -> int:
+        """ uint8 """
         return self._anim_id
 
     @anim_id.setter
@@ -5382,6 +5543,7 @@ class AnimationEnded(Packet):
 
     @property
     def anim_id(self) -> int:
+        """ uint8 """
         return self._anim_id
 
     @anim_id.setter
@@ -5451,6 +5613,7 @@ class NvStorageOpResult(Packet):
 
     @property
     def tag(self) -> NvEntryTag:
+        """ NvEntryTag """
         return self._tag
 
     @tag.setter
@@ -5460,6 +5623,7 @@ class NvStorageOpResult(Packet):
 
     @property
     def length(self) -> int:
+        """ int32 """
         return self._length
 
     @length.setter
@@ -5468,6 +5632,7 @@ class NvStorageOpResult(Packet):
 
     @property
     def op(self) -> NvOperation:
+        """ NvOperation """
         return self._op
 
     @op.setter
@@ -5477,6 +5642,7 @@ class NvStorageOpResult(Packet):
 
     @property
     def result(self) -> NvResult:
+        """ NvResult """
         return self._result
 
     @result.setter
@@ -5486,6 +5652,7 @@ class NvStorageOpResult(Packet):
 
     @property
     def data(self) -> Sequence[int]:
+        """ uint8[uint16] """
         return self._data
 
     @data.setter
@@ -5572,6 +5739,7 @@ class ObjectPowerLevel(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -5580,6 +5748,7 @@ class ObjectPowerLevel(Packet):
 
     @property
     def missed_packets(self) -> int:
+        """ uint32 """
         return self._missed_packets
 
     @missed_packets.setter
@@ -5588,6 +5757,7 @@ class ObjectPowerLevel(Packet):
 
     @property
     def battery_level(self) -> int:
+        """ uint8 """
         return self._battery_level
 
     @battery_level.setter
@@ -5665,6 +5835,7 @@ class ObjectConnectionState(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -5673,6 +5844,7 @@ class ObjectConnectionState(Packet):
 
     @property
     def factory_id(self) -> int:
+        """ uint32 """
         return self._factory_id
 
     @factory_id.setter
@@ -5681,6 +5853,7 @@ class ObjectConnectionState(Packet):
 
     @property
     def object_type(self) -> ObjectType:
+        """ ObjectType """
         return self._object_type
 
     @object_type.setter
@@ -5690,6 +5863,7 @@ class ObjectConnectionState(Packet):
 
     @property
     def connected(self) -> bool:
+        """ bool """
         return self._connected
 
     @connected.setter
@@ -5769,6 +5943,7 @@ class MotorCalibration(Packet):
 
     @property
     def motor_id(self) -> MotorID:
+        """ MotorID """
         return self._motor_id
 
     @motor_id.setter
@@ -5778,6 +5953,7 @@ class MotorCalibration(Packet):
 
     @property
     def calib_started(self) -> bool:
+        """ bool """
         return self._calib_started
 
     @calib_started.setter
@@ -5786,6 +5962,7 @@ class MotorCalibration(Packet):
 
     @property
     def auto_started(self) -> bool:
+        """ bool """
         return self._auto_started
 
     @auto_started.setter
@@ -5859,6 +6036,7 @@ class ObjectUpAxisChanged(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -5867,6 +6045,7 @@ class ObjectUpAxisChanged(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -5875,6 +6054,7 @@ class ObjectUpAxisChanged(Packet):
 
     @property
     def axis(self) -> UpAxis:
+        """ UpAxis """
         return self._axis
 
     @axis.setter
@@ -5945,6 +6125,7 @@ class MotorAutoEnabled(Packet):
 
     @property
     def motor_id(self) -> MotorID:
+        """ MotorID """
         return self._motor_id
 
     @motor_id.setter
@@ -5954,6 +6135,7 @@ class MotorAutoEnabled(Packet):
 
     @property
     def enabled(self) -> bool:
+        """ bool """
         return self._enabled
 
     @enabled.setter
@@ -6013,6 +6195,7 @@ class ButtonPressed(Packet):
 
     @property
     def pressed(self) -> bool:
+        """ bool """
         return self._pressed
 
     @pressed.setter
@@ -6066,6 +6249,7 @@ class FallingStarted(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint32 """
         return self._unknown
 
     @unknown.setter
@@ -6127,6 +6311,7 @@ class FallingStopped(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint32 """
         return self._unknown
 
     @unknown.setter
@@ -6135,6 +6320,7 @@ class FallingStopped(Packet):
 
     @property
     def duration_ms(self) -> int:
+        """ uint32 """
         return self._duration_ms
 
     @duration_ms.setter
@@ -6143,6 +6329,7 @@ class FallingStopped(Packet):
 
     @property
     def impact_intensity(self) -> float:
+        """ float """
         return self._impact_intensity
 
     @impact_intensity.setter
@@ -6217,6 +6404,7 @@ class BodyInfo(Packet):
 
     @property
     def serial_number(self) -> int:
+        """ uint32 """
         return self._serial_number
 
     @serial_number.setter
@@ -6225,6 +6413,7 @@ class BodyInfo(Packet):
 
     @property
     def body_hw_version(self) -> int:
+        """ uint32: Production units report 5. Development units report 7. """
         return self._body_hw_version
 
     @body_hw_version.setter
@@ -6233,6 +6422,7 @@ class BodyInfo(Packet):
 
     @property
     def body_color(self) -> BodyColor:
+        """ BodyColor """
         return self._body_color
 
     @body_color.setter
@@ -6304,6 +6494,7 @@ class FirmwareSignature(Packet):
 
     @property
     def unknown(self) -> int:
+        """ uint16: Last 2 bytes of head s/n? """
         return self._unknown
 
     @unknown.setter
@@ -6312,6 +6503,7 @@ class FirmwareSignature(Packet):
 
     @property
     def signature(self) -> str:
+        """ str """
         return self._signature
 
     @signature.setter
@@ -6380,6 +6572,7 @@ class FirmwareUpdateResult(Packet):
 
     @property
     def byte_count(self) -> int:
+        """ uint32 """
         return self._byte_count
 
     @byte_count.setter
@@ -6388,6 +6581,7 @@ class FirmwareUpdateResult(Packet):
 
     @property
     def chunk_id(self) -> int:
+        """ uint16 """
         return self._chunk_id
 
     @chunk_id.setter
@@ -6396,6 +6590,7 @@ class FirmwareUpdateResult(Packet):
 
     @property
     def status(self) -> int:
+        """ uint8: 0=OK; 0x0a=complete? """
         return self._status
 
     @status.setter
@@ -6554,6 +6749,7 @@ class RobotState(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -6562,6 +6758,7 @@ class RobotState(Packet):
 
     @property
     def pose_frame_id(self) -> int:
+        """ uint32 """
         return self._pose_frame_id
 
     @pose_frame_id.setter
@@ -6570,6 +6767,7 @@ class RobotState(Packet):
 
     @property
     def pose_origin_id(self) -> int:
+        """ uint32 """
         return self._pose_origin_id
 
     @pose_origin_id.setter
@@ -6578,6 +6776,7 @@ class RobotState(Packet):
 
     @property
     def pose_x(self) -> float:
+        """ float """
         return self._pose_x
 
     @pose_x.setter
@@ -6586,6 +6785,7 @@ class RobotState(Packet):
 
     @property
     def pose_y(self) -> float:
+        """ float """
         return self._pose_y
 
     @pose_y.setter
@@ -6594,6 +6794,7 @@ class RobotState(Packet):
 
     @property
     def pose_z(self) -> float:
+        """ float """
         return self._pose_z
 
     @pose_z.setter
@@ -6602,6 +6803,7 @@ class RobotState(Packet):
 
     @property
     def pose_angle_rad(self) -> float:
+        """ float """
         return self._pose_angle_rad
 
     @pose_angle_rad.setter
@@ -6610,6 +6812,7 @@ class RobotState(Packet):
 
     @property
     def pose_pitch_rad(self) -> float:
+        """ float """
         return self._pose_pitch_rad
 
     @pose_pitch_rad.setter
@@ -6618,6 +6821,7 @@ class RobotState(Packet):
 
     @property
     def lwheel_speed_mmps(self) -> float:
+        """ float """
         return self._lwheel_speed_mmps
 
     @lwheel_speed_mmps.setter
@@ -6626,6 +6830,7 @@ class RobotState(Packet):
 
     @property
     def rwheel_speed_mmps(self) -> float:
+        """ float """
         return self._rwheel_speed_mmps
 
     @rwheel_speed_mmps.setter
@@ -6634,6 +6839,7 @@ class RobotState(Packet):
 
     @property
     def head_angle_rad(self) -> float:
+        """ float """
         return self._head_angle_rad
 
     @head_angle_rad.setter
@@ -6642,6 +6848,7 @@ class RobotState(Packet):
 
     @property
     def lift_angle_rad(self) -> float:
+        """ float: Lift arm angle in radians. """
         return self._lift_angle_rad
 
     @lift_angle_rad.setter
@@ -6650,6 +6857,7 @@ class RobotState(Packet):
 
     @property
     def accel_x(self) -> float:
+        """ float """
         return self._accel_x
 
     @accel_x.setter
@@ -6658,6 +6866,7 @@ class RobotState(Packet):
 
     @property
     def accel_y(self) -> float:
+        """ float """
         return self._accel_y
 
     @accel_y.setter
@@ -6666,6 +6875,7 @@ class RobotState(Packet):
 
     @property
     def accel_z(self) -> float:
+        """ float """
         return self._accel_z
 
     @accel_z.setter
@@ -6674,6 +6884,7 @@ class RobotState(Packet):
 
     @property
     def gyro_x(self) -> float:
+        """ float """
         return self._gyro_x
 
     @gyro_x.setter
@@ -6682,6 +6893,7 @@ class RobotState(Packet):
 
     @property
     def gyro_y(self) -> float:
+        """ float """
         return self._gyro_y
 
     @gyro_y.setter
@@ -6690,6 +6902,7 @@ class RobotState(Packet):
 
     @property
     def gyro_z(self) -> float:
+        """ float """
         return self._gyro_z
 
     @gyro_z.setter
@@ -6698,6 +6911,7 @@ class RobotState(Packet):
 
     @property
     def battery_voltage(self) -> float:
+        """ float: Battery voltage in volts. """
         return self._battery_voltage
 
     @battery_voltage.setter
@@ -6706,6 +6920,7 @@ class RobotState(Packet):
 
     @property
     def status(self) -> int:
+        """ uint32: Status flags. See robot.RobotStatusFlag. """
         return self._status
 
     @status.setter
@@ -6714,6 +6929,7 @@ class RobotState(Packet):
 
     @property
     def cliff_data_raw(self) -> Sequence[int]:
+        """ uint16[4]: Raw cliff sensor readings. """
         return self._cliff_data_raw
 
     @cliff_data_raw.setter
@@ -6723,6 +6939,7 @@ class RobotState(Packet):
 
     @property
     def backpack_touch_sensor_raw(self) -> int:
+        """ uint16: Raw backpack touch sensor reading. """
         return self._backpack_touch_sensor_raw
 
     @backpack_touch_sensor_raw.setter
@@ -6731,6 +6948,7 @@ class RobotState(Packet):
 
     @property
     def curr_path_segment(self) -> int:
+        """ uint8 """
         return self._curr_path_segment
 
     @curr_path_segment.setter
@@ -6937,6 +7155,7 @@ class AnimationState(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -6945,6 +7164,7 @@ class AnimationState(Packet):
 
     @property
     def num_anim_bytes_played(self) -> int:
+        """ int32 """
         return self._num_anim_bytes_played
 
     @num_anim_bytes_played.setter
@@ -6953,6 +7173,7 @@ class AnimationState(Packet):
 
     @property
     def num_audio_frames_played(self) -> int:
+        """ int32 """
         return self._num_audio_frames_played
 
     @num_audio_frames_played.setter
@@ -6961,6 +7182,7 @@ class AnimationState(Packet):
 
     @property
     def enabled_anim_tracks(self) -> int:
+        """ uint8 """
         return self._enabled_anim_tracks
 
     @enabled_anim_tracks.setter
@@ -6969,6 +7191,7 @@ class AnimationState(Packet):
 
     @property
     def tag(self) -> int:
+        """ uint8 """
         return self._tag
 
     @tag.setter
@@ -6977,6 +7200,7 @@ class AnimationState(Packet):
 
     @property
     def client_drop_count(self) -> int:
+        """ uint8: Not present in v2214 and older. """
         return self._client_drop_count
 
     @client_drop_count.setter
@@ -7092,6 +7316,7 @@ class ImageChunk(Packet):
 
     @property
     def frame_timestamp(self) -> int:
+        """ uint32 """
         return self._frame_timestamp
 
     @frame_timestamp.setter
@@ -7100,6 +7325,7 @@ class ImageChunk(Packet):
 
     @property
     def image_id(self) -> int:
+        """ uint32 """
         return self._image_id
 
     @image_id.setter
@@ -7108,6 +7334,7 @@ class ImageChunk(Packet):
 
     @property
     def chunk_debug(self) -> int:
+        """ uint32 """
         return self._chunk_debug
 
     @chunk_debug.setter
@@ -7116,6 +7343,7 @@ class ImageChunk(Packet):
 
     @property
     def image_encoding(self) -> ImageEncoding:
+        """ ImageEncoding """
         return self._image_encoding
 
     @image_encoding.setter
@@ -7125,6 +7353,7 @@ class ImageChunk(Packet):
 
     @property
     def image_resolution(self) -> ImageResolution:
+        """ ImageResolution """
         return self._image_resolution
 
     @image_resolution.setter
@@ -7134,6 +7363,7 @@ class ImageChunk(Packet):
 
     @property
     def image_chunk_count(self) -> int:
+        """ uint8 """
         return self._image_chunk_count
 
     @image_chunk_count.setter
@@ -7142,6 +7372,7 @@ class ImageChunk(Packet):
 
     @property
     def chunk_id(self) -> int:
+        """ uint8 """
         return self._chunk_id
 
     @chunk_id.setter
@@ -7150,6 +7381,7 @@ class ImageChunk(Packet):
 
     @property
     def status(self) -> int:
+        """ uint16 """
         return self._status
 
     @status.setter
@@ -7158,6 +7390,7 @@ class ImageChunk(Packet):
 
     @property
     def data(self) -> Sequence[int]:
+        """ uint8[uint16] """
         return self._data
 
     @data.setter
@@ -7269,6 +7502,7 @@ class ObjectAvailable(Packet):
 
     @property
     def factory_id(self) -> int:
+        """ uint32 """
         return self._factory_id
 
     @factory_id.setter
@@ -7277,6 +7511,7 @@ class ObjectAvailable(Packet):
 
     @property
     def object_type(self) -> ObjectType:
+        """ ObjectType """
         return self._object_type
 
     @object_type.setter
@@ -7286,6 +7521,7 @@ class ObjectAvailable(Packet):
 
     @property
     def rssi(self) -> int:
+        """ int8: Received signal strength. """
         return self._rssi
 
     @rssi.setter
@@ -7336,6 +7572,7 @@ class ObjectAvailable(Packet):
 
 
 class ImageImuData(Packet):
+    """ Event 0xf4. """
 
     __slots__ = (
         "_image_id",  # uint32
@@ -7366,6 +7603,7 @@ class ImageImuData(Packet):
 
     @property
     def image_id(self) -> int:
+        """ uint32 """
         return self._image_id
 
     @image_id.setter
@@ -7374,6 +7612,7 @@ class ImageImuData(Packet):
 
     @property
     def rate_x(self) -> float:
+        """ float """
         return self._rate_x
 
     @rate_x.setter
@@ -7382,6 +7621,7 @@ class ImageImuData(Packet):
 
     @property
     def rate_y(self) -> float:
+        """ float """
         return self._rate_y
 
     @rate_y.setter
@@ -7390,6 +7630,7 @@ class ImageImuData(Packet):
 
     @property
     def rate_z(self) -> float:
+        """ float """
         return self._rate_z
 
     @rate_z.setter
@@ -7398,6 +7639,7 @@ class ImageImuData(Packet):
 
     @property
     def line_2_number(self) -> int:
+        """ uint8 """
         return self._line_2_number
 
     @line_2_number.setter
@@ -7491,6 +7733,7 @@ class ObjectAccel(Packet):
 
     @property
     def timestamp(self) -> int:
+        """ uint32 """
         return self._timestamp
 
     @timestamp.setter
@@ -7499,6 +7742,7 @@ class ObjectAccel(Packet):
 
     @property
     def object_id(self) -> int:
+        """ uint32 """
         return self._object_id
 
     @object_id.setter
@@ -7507,6 +7751,7 @@ class ObjectAccel(Packet):
 
     @property
     def accel_x(self) -> float:
+        """ float """
         return self._accel_x
 
     @accel_x.setter
@@ -7515,6 +7760,7 @@ class ObjectAccel(Packet):
 
     @property
     def accel_y(self) -> float:
+        """ float """
         return self._accel_y
 
     @accel_y.setter
@@ -7523,6 +7769,7 @@ class ObjectAccel(Packet):
 
     @property
     def accel_z(self) -> float:
+        """ float """
         return self._accel_z
 
     @accel_z.setter

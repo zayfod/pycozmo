@@ -389,25 +389,30 @@ class AnimClips(AnimBase):
         return clips
 
     def to_json_stream(self, f: TextIO) -> None:
+        """ Save clips to a JSON stream. """
         data = self.to_dict()
         json.dump(data, f, indent=2, separators=(",", ": "))
 
     def to_json_file(self, fspec: str) -> None:
+        """ Save clips to a JSON file. """
         with open(fspec, "w") as f:
             self.to_json_stream(f)
 
     @classmethod
     def from_json_stream(cls, f: TextIO) -> "AnimClips":
+        """ Load clips from a JSON stream. """
         data = json.load(f)
         clips = cls.from_dict(data)
         return clips
 
     @classmethod
     def from_json_file(cls, fspec: str) -> "AnimClips":
+        """ Load clips from a JSON file. """
         with open(fspec) as f:
             return cls.from_json_stream(f)
 
     def to_fb_stream(self, f: BinaryIO) -> None:
+        """ Save clips to a FlatBuffers stream. """
         builder = flatbuffers.Builder(1024)
         fbclips = self.to_fb(builder)
         builder.Finish(fbclips)
@@ -415,11 +420,13 @@ class AnimClips(AnimBase):
         f.write(buf)
 
     def to_fb_file(self, fspec: str) -> None:
+        """ Save clips to a FlatBuffers file. """
         with open(fspec, "wb") as f:
             self.to_fb_stream(f)
 
     @classmethod
     def from_fb_stream(cls, f: BinaryIO) -> "AnimClips":
+        """ Load clips from a FlatBuffers stream. """
         buf = f.read()
         fbclips = CozmoAnim.AnimClips.AnimClips.GetRootAsAnimClips(buf, 0)
         clips = cls.from_fb(fbclips)
@@ -427,6 +434,7 @@ class AnimClips(AnimBase):
 
     @classmethod
     def from_fb_file(cls, fspec: str) -> "AnimClips":
+        """ Load clips from a FlatBuffers file. """
         with open(fspec, "rb") as f:
             return cls.from_fb_stream(f)
 
@@ -708,6 +716,7 @@ class AnimLight(object):
         self.ir = int(ir)
 
     def to_dict(self) -> list[int]:
+        """ Convert to a dictionary. """
         return [
             self.red,
             self.green,
@@ -717,6 +726,7 @@ class AnimLight(object):
 
     @classmethod
     def from_dict(cls, data: list[int]) -> "AnimLight":
+        """ Create from a dictionary. """
         return cls(
             red=data[0],
             green=data[1],

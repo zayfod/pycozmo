@@ -153,6 +153,7 @@ class SoundBank:
 
 
 class SoundBankReader:
+    """ WWise sound bank reader. """
 
     def __init__(self, soundbankinfo: dict[int, soundbanksinfo.Info]) -> None:
         self.soundbankinfo = soundbankinfo

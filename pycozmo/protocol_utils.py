@@ -41,6 +41,7 @@ class Writable(Protocol):
     """ An object that can write itself to a BinaryWriter. """
 
     def to_writer(self, writer: "BinaryWriter") -> None:
+        """ Encode to a binary writer. """
         ...
 
 
@@ -55,6 +56,7 @@ def _get_struct(fmt: str, length: int) -> struct.Struct:
 
 
 def validate_float(name: Name, value: Any) -> float:
+    """ Convert a value to float, or raise ValueError. """
     try:
         res = float(value)
     except ValueError:
@@ -63,6 +65,7 @@ def validate_float(name: Name, value: Any) -> float:
 
 
 def validate_bool(name: Name, value: Any) -> bool:
+    """ Convert a value to bool, or raise ValueError. """
     try:
         res = bool(value)
     except ValueError:
@@ -71,6 +74,7 @@ def validate_bool(name: Name, value: Any) -> bool:
 
 
 def validate_integer(name: Name, value: Any, minimum: int, maximum: int) -> int:
+    """ Convert a value to an integer in the range minimum-maximum, or raise ValueError. """
     try:
         res = int(value)
     except ValueError:
@@ -82,6 +86,7 @@ def validate_integer(name: Name, value: Any, minimum: int, maximum: int) -> int:
 
 
 def validate_object(name: Name, value: Any, expected_type: type[T]) -> T:
+    """ Check that a value is an instance of a type, or raise ValueError. """
     if not isinstance(value, expected_type):
         raise ValueError("{name} must be a {expected_type}. Got a {value_type}.".format(
             name=name, expected_type=expected_type.__name__, value_type=type(value).__name__))
@@ -89,6 +94,7 @@ def validate_object(name: Name, value: Any, expected_type: type[T]) -> T:
 
 
 def validate_farray(name: Name, value: Any, length: int, element_validation: Callable[[Name, Any], Any]) -> Any:
+    """ Validate a fixed-length array with a function for each element. Byte arrays are not validated. """
     if not isinstance(value, (bytes, bytearray)):
         try:
             value = tuple(value)
@@ -109,6 +115,7 @@ def validate_farray(name: Name, value: Any, length: int, element_validation: Cal
 
 def validate_varray(name: Name, value: Any, maximum_length: int,
                     element_validation: Callable[[Name, Any], Any]) -> Any:
+    """ Validate a variable-length array with a function for each element. Byte arrays are not validated. """
     if not isinstance(value, (bytes, bytearray)):
         try:
             value = tuple(value)
@@ -128,6 +135,7 @@ def validate_varray(name: Name, value: Any, maximum_length: int,
 
 
 def validate_string(name: Name, value: str, maximum_length: int) -> str:
+    """ Check that a string is not longer than a maximum length, or raise ValueError. """
     if len(value) > maximum_length:
         raise ValueError(("{name} must be a string with less than or equal to {maximum_length}. "
                           "Got a string of length {value_length}.").format(
@@ -180,17 +188,20 @@ class BinaryReader(object):
 
     @property
     def buffer(self) -> bytes:
+        """ The buffer being read. """
         return self._buffer
 
     def __len__(self) -> int:
         return len(self._buffer)
 
     def seek_set(self, offset: int) -> None:
+        """ Move to an offset from the start of the buffer. """
         if offset < 0 or offset > len(self._buffer):
             raise ValueError("Invalid offset.")
         self._index = offset
 
     def seek_cur(self, offset: int) -> None:
+        """ Move by an offset from the current position. """
         offset += self._index
         if offset < 0 or offset > len(self._buffer):
             raise ValueError("Invalid offset.")
@@ -267,9 +278,11 @@ class BinaryWriter(object):
         return len(self._buffer)
 
     def clear(self) -> None:
+        """ Clear the written data. """
         del self._buffer[:]
 
     def dumps(self) -> bytes:
+        """ Return the written data. """
         return b"".join(self._buffer)
 
     def write_bytes(self, value: bytes) -> None:

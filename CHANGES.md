@@ -21,6 +21,8 @@ Unreleased
 - Fixed animations playing slower than intended. An empty frame was added after every keyframe. Keyframes are now
     sent in the frame that contains their trigger time (thanks to MarkDrei and Gaétan / gaetsiffert).
 - Renamed the EnableAnimationState command to InitAnimController, after its name in the Cozmo app.
+- Added docstrings to all public classes, methods and functions, and the vorbis and json_loader modules to the API
+    documentation.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

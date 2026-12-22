@@ -10,6 +10,7 @@ from typing import Any
 
 
 def load_json_file(filename: str) -> Any:
+    """ Load a JSON file that may contain // comments. """
     with open(filename, 'r') as f:
         filtered_json = ''
         for line in f.readlines():
@@ -19,6 +20,7 @@ def load_json_file(filename: str) -> Any:
 
 
 def get_json_files(resource_dir: str, base_names: list[str]) -> list[str]:
+    """ Return the JSON files at the given paths under a resource directory, searching directories. """
     file_addr = []
 
     for name in base_names:
@@ -38,6 +40,7 @@ def get_json_files(resource_dir: str, base_names: list[str]) -> list[str]:
 
 
 def find_file(directory: str, name: str) -> str | None:
+    """ Return the path of a file with the given name under a directory, or None. """
     for root, _, files in os.walk(directory):
         if name in files:
             return os.path.join(root, name)

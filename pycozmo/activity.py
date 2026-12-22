@@ -23,6 +23,8 @@ __all__ = [
 
 
 class BehaviorChooser:
+    """ Chooses the behaviors of an activity by selection, strict priority or scoring. """
+
     __slots__ = [
         "choice_type",
         "behaviors",
@@ -44,16 +46,19 @@ class BehaviorChooser:
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             choice_type=data['type'],
             behaviors=data.get('behaviors', [])
         )
 
     def reset(self) -> None:
+        """ Reset the iteration count and behavior scores. """
         self.iteration = 0
         self.init_scores()
 
     def init_scores(self) -> None:
+        """ Initialize behavior scores from the behavior definitions. """
         self.behavior_scores: list[float] = []
         self.behavior_names: list[str] = []
         self.behavior_repetitions: list[int] = []
@@ -64,6 +69,7 @@ class BehaviorChooser:
         self.total_score = sum(self.behavior_scores)
 
     def init_repetition_penalty(self) -> None:
+        """ Initialize behavior repetition penalties from the behavior definitions. """
         self.repetition_penalties: list[DecayGraph] = []
         for b in self.behaviors:
             if 'repetitionPenalty' in b['scoring']:
@@ -73,6 +79,7 @@ class BehaviorChooser:
                 self.repetition_penalties.append(DecayGraph([Node(x=1, y=0)]))
 
     def apply_repetition_penalty(self, ref: str | int) -> None:
+        """ Lower the score of a behavior, given by name or index, after it was run. """
         if self.choice_type == 'Scoring':
             if isinstance(ref, str):
                 idx = self.behavior_names.index(ref)
@@ -86,6 +93,7 @@ class BehaviorChooser:
             self.total_score = sum(self.behavior_scores)
 
     def get_sorted_choices(self) -> list[Any] | None:
+        """ Return behaviors in the order to try them, or None if there is nothing to choose. """
         if self.choice_type == 'Selection':
             return None
         if self.choice_type == 'StrictPriority':
@@ -109,6 +117,8 @@ class BehaviorChooser:
 
 
 class Objective:
+    """ Activity objective. """
+
     __slots__ = [
         "objective",
         "behavior_id",
@@ -136,6 +146,7 @@ class Objective:
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(objective=data['objective'],
                    behavior_id=data['behaviorID'],
                    ignore_if_locked=data['ignoreIfLocked'],
@@ -163,6 +174,7 @@ class Activity:
         self.strategy = str(strategy)
 
     def choose(self) -> None:
+        """ Choose a behavior. Not implemented yet. """
         # TODO: method to choose from list of options
         # Some notes for this:
         # The Behavior chooser will provide a list of behaviors to try one at the time.
@@ -175,6 +187,8 @@ class Activity:
 
 
 class BehaviorsActivity(Activity):
+    """ Activity that only runs behaviors. """
+
     __slots__ = [
         "behavior_chooser"
     ]
@@ -187,6 +201,7 @@ class BehaviorsActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             BehaviorChooser.from_json(data['behaviorChooser'])
             if 'behaviorChooser' in data else None,
@@ -196,11 +211,14 @@ class BehaviorsActivity(Activity):
 
 
 class VoiceCommandActivity(Activity):
+    """ Voice command activity. """
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             activity_id=data['activityID'],
             activity_type=data['activityType'],
@@ -208,6 +226,8 @@ class VoiceCommandActivity(Activity):
 
 
 class FeedingActivity(Activity):
+    """ Feeding activity. """
+
     __slots__ = [
         "universal_chooser",
     ]
@@ -220,6 +240,7 @@ class FeedingActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             universal_chooser=data['universalChooser']['behaviors']
             if 'universalChooser' in data else None,
@@ -229,6 +250,8 @@ class FeedingActivity(Activity):
 
 
 class FreeplayActivity(Activity):
+    """ Freeplay activity. """
+
     __slots__ = [
         "cube_only_activity",
         "face_only_activity",
@@ -254,6 +277,7 @@ class FreeplayActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             cube_only_activity=data['desiredActivityNames']['cubeOnlyActivityName'],
             face_only_activity=data['desiredActivityNames']['faceOnlyActivityName'],
@@ -266,6 +290,8 @@ class FreeplayActivity(Activity):
 
 
 class SparkedActivity(Activity):
+    """ Sparked activity. """
+
     __slots__ = [
         "require_spark",
         "min_time",
@@ -317,6 +343,7 @@ class SparkedActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         if 'subActivityDelegate' in data:
             sub_act_delegate = from_dict(data['subActivityDelegate'])
         else:
@@ -342,6 +369,8 @@ class SparkedActivity(Activity):
 
 
 class PyramidActivity(Activity):
+    """ Pyramid building activity. """
+
     __slots__ = [
         "setup_chooser",
         "build_chooser",
@@ -364,6 +393,7 @@ class PyramidActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             setup_chooser=BehaviorChooser.from_json(data['setupChooser']),
             build_chooser=BehaviorChooser.from_json(data['buildChooser']),
@@ -376,6 +406,8 @@ class PyramidActivity(Activity):
 
 
 class SocializeActivity(Activity):
+    """ Socializing activity. """
+
     __slots__ = [
         "behavior_chooser",
         "interlude_chooser",
@@ -398,6 +430,7 @@ class SocializeActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             behavior_chooser=BehaviorChooser.from_json(data['behaviorChooser']),
             interlude_chooser=BehaviorChooser.from_json(data['interludeBehaviorChooser']),
@@ -409,6 +442,8 @@ class SocializeActivity(Activity):
 
 
 class NeedsActivity(Activity):
+    """ Needs activity. """
+
     __slots__ = [
         "behavior_chooser"
     ]
@@ -421,6 +456,7 @@ class NeedsActivity(Activity):
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
+        """ Create from JSON data. """
         return cls(
             behavior_chooser=BehaviorChooser.from_json(data['behaviorChooser']),
             activity_id=data['activityID'],
@@ -429,6 +465,7 @@ class NeedsActivity(Activity):
 
 
 def from_dict(info: dict[str, Any]) -> Activity:
+    """ Create an activity of the right type from its JSON data. """
     if info['activityType'] == 'VoiceCommand':
         return VoiceCommandActivity.from_json(info)
 
