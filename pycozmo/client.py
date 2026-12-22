@@ -615,13 +615,18 @@ class Client(event.Dispatcher):
 
         # Send frames to the animation controller.
         frames = list(sorted(ppclip.keyframes.keys()))
-        num_frames = len(frames)
+        # Start time of the next animation frame.
         time_ms = 0
-        for i in range(num_frames):
+        for frame_ms in frames:
+            # Pause until the frame that contains the keyframe.
+            while time_ms + 33 <= frame_ms:
+                self.anim_controller.play_anim_frame(None, None, None)
+                time_ms += 33
+
             audio_pkt = None
             image_pkt = None
             pkts = []
-            for action in ppclip.keyframes[frames[i]]:
+            for action in ppclip.keyframes[frame_ms]:
                 if isinstance(action, protocol_encoder.OutputAudio):
                     audio_pkt = action
                 elif isinstance(action, protocol_encoder.DisplayImage):
@@ -630,13 +635,6 @@ class Client(event.Dispatcher):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
             time_ms += 33
-
-            # Pause.
-            if i < num_frames - 1:
-                target_ms = time_ms + frames[i + 1] - frames[i]
-                while target_ms > time_ms:
-                    self.anim_controller.play_anim_frame(None, None, None)
-                    time_ms += 33
 
         # Let the last keyframes finish before ending the animation.
         tail_ms = ppclip.duration_ms - (frames[-1] if frames else 0)
