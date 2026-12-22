@@ -52,7 +52,7 @@ Unreleased
     (thanks to MarkDrei).
 - Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
     WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
-    SoundBankReader now reads containers and parent IDs.
+    SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
