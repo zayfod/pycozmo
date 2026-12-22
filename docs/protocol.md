@@ -183,7 +183,7 @@ ID                 Min     Max      Name
 0xd7	     	     9	     9		ObjectUpAxisChanged           
 0xec	     	     4	     4		                              
 0xed	     	    12	    12		BodyInfo                      
-0xee	     	   449	   449		FirmwareSignature             
+0xee	     	   449	   449	*	FirmwareSignature             
 0xef	     	     7	     7		FirmwareUpdateResult          
 0xf0	     	    91	    91		RobotState                    
 0xf1	     	    15	    15		AnimationState                
