@@ -91,6 +91,8 @@ class Client(event.Dispatcher):
         self.robot_moving = False
         self.robot_on_charger = False
         self.robot_charging = False
+        # Raw cliff sensor readings. Cozmo has one cliff sensor, at index 0.
+        self.cliff_data_raw: tuple[int, ...] = (0, 0, 0, 0)
         # Whether the head and lift motors are enabled. The robot disables them when they are forced out of position.
         self.head_motor_enabled = True
         self.lift_motor_enabled = True
@@ -319,6 +321,7 @@ class Client(event.Dispatcher):
         self.battery_voltage = pkt.battery_voltage
         self.accel = util.Vector3(pkt.accel_x, pkt.accel_y, pkt.accel_z)
         self.gyro = util.Vector3(pkt.gyro_x, pkt.gyro_y, pkt.gyro_z)
+        self.cliff_data_raw = tuple(pkt.cliff_data_raw)
         old_status = self.robot_status
         self.robot_status = pkt.status
         self.dispatch(event.EvtRobotStateUpdated, self)
@@ -445,6 +448,11 @@ class Client(event.Dispatcher):
         """ Move the lift to a height in mm, with acceleration and maximum speed in rad/s^2 and rad/s. """
         pkt = protocol_encoder.SetLiftHeight(height_mm=height, accel_rad_per_sec2=accel,
                                              max_speed_rad_per_sec=max_speed, duration_sec=duration)
+        self.conn.send(pkt)
+
+    def calibrate_motors(self, head: bool = True, lift: bool = True) -> None:
+        """ Calibrate the head and lift motors. """
+        pkt = protocol_encoder.StartMotorCalibration(head=head, lift=lift)
         self.conn.send(pkt)
 
     def move_lift(self, speed: float) -> None:

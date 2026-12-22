@@ -18,6 +18,8 @@ from .play_anim import BehaviorPlayAnim
 from .play_arbitrary_anim import BehaviorPlayArbitraryAnim
 from .pounce_on_motion import BehaviorPounceOnMotion
 from .react_to_cliff import BehaviorReactToCliff
+from .react_to_on_charger import BehaviorReactToOnCharger
+from .react_to_pickup import BehaviorReactToPickup
 from .reaction_trigger import ReactionTrigger
 
 
@@ -36,6 +38,8 @@ def get_behavior_class_from_dict(data: dict[str, Any]) -> type[Behavior]:
         "ReactToCliff": BehaviorReactToCliff,
         "DriveOffCharger": BehaviorDriveOffCharger,
         "PounceOnMotion": BehaviorPounceOnMotion,
+        "ReactToOnCharger": BehaviorReactToOnCharger,
+        "ReactToPickup": BehaviorReactToPickup,
     }
     cls = class_map.get(data["behaviorClass"], Behavior)
     return cls

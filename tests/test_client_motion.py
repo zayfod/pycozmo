@@ -76,6 +76,16 @@ class TestClientMotion:
         assert self.cli.lift_position.height.mm == pytest.approx(robot.MAX_LIFT_HEIGHT.mm, abs=5e-4)
         assert self.cli.lift_position.ratio == pytest.approx(1.0, abs=5e-6)
 
+    def test_cliff_data_raw(self) -> None:
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(cliff_data_raw=(412, 0, 0, 0)))
+        assert self.cli.cliff_data_raw == (412, 0, 0, 0)
+
+    def test_calibrate_motors(self) -> None:
+        self.cli.calibrate_motors(head=True, lift=False)
+        pkt = self.conn.sent[0]
+        assert isinstance(pkt, protocol_encoder.StartMotorCalibration)
+        assert (pkt.head, pkt.lift) == (True, False)
+
     def test_anim_id_wraps(self) -> None:
         # The animation ID is one byte.
         self.cli._next_anim_id = 255

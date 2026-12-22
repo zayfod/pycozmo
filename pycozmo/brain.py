@@ -231,6 +231,10 @@ class Brain:
 
     def process_reaction(self, reaction_trigger: str) -> None:
         """ Activate the behavior for a reaction trigger. """
+        behavior = self.behavior
+        if behavior and reaction_trigger in behavior.disabled_reaction_triggers:
+            logger_reaction.info("{} is disabled by {}.".format(reaction_trigger, behavior.get_id()))
+            return
         reaction = self.reaction_trigger_beahvior_map.get(reaction_trigger)
         if reaction:
             # TODO: Handle should_resume_last.
