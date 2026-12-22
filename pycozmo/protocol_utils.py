@@ -187,13 +187,13 @@ class BinaryReader(object):
 
     def seek_set(self, offset: int) -> None:
         if offset < 0 or offset > len(self._buffer):
-            ValueError("Invalid offset.")
+            raise ValueError("Invalid offset.")
         self._index = offset
 
     def seek_cur(self, offset: int) -> None:
         offset += self._index
         if offset < 0 or offset > len(self._buffer):
-            ValueError("Invalid offset.")
+            raise ValueError("Invalid offset.")
         self._index = offset
 
     def tell(self) -> int:

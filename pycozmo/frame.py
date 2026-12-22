@@ -130,6 +130,8 @@ class Frame(object):
                 pkt_type = PacketType(reader.read("B"))
                 pkt_len = reader.read("H")
                 expected_offset = reader.tell() + pkt_len
+                if expected_offset > len(reader):
+                    raise ValueError("Packet length exceeds the frame.")
                 try:
                     pkt = cls._decode_packet(pkt_type, pkt_len, reader)
                     if reader.tell() != expected_offset:
