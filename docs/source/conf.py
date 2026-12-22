@@ -54,6 +54,9 @@ exclude_patterns = ['**tests**']
 
 master_doc = 'index'
 
+# Type hints such as type[T] are ambiguous to Sphinx, because many classes have a "type" attribute.
+suppress_warnings = ['ref.python']
+
 
 # -- Options for HTML output -------------------------------------------------
 

@@ -259,7 +259,7 @@ class Client(event.Dispatcher):
             # No image in progress.
             return
         offset = self._partial_size
-        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(pkt.data, dtype=np.uint8)
+        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(bytes(pkt.data), dtype=np.uint8)
         self._partial_size += len(pkt.data)
         self._last_chunk_id = pkt.chunk_id
         # The first chunks of an image carry a frame timestamp of 0. Keep the one from the last chunk.
