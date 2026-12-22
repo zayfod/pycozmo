@@ -10,7 +10,9 @@ import pytest
 import soundfile
 
 import pycozmo
-from pycozmo.audiokinetic import exception, vorbis, wem
+from pycozmo.audiokinetic import exception
+from pycozmo.audiokinetic import vorbis
+from pycozmo.audiokinetic import wem
 
 
 SOUND_DIR = pycozmo.util.get_cozmo_asset_dir() / "cozmo_resources" / "sound"

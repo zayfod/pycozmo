@@ -1,7 +1,8 @@
 from typing import Any
 
 import pycozmo
-from pycozmo import anim_encoder, protocol_encoder
+from pycozmo import anim_encoder
+from pycozmo import protocol_encoder
 from pycozmo.anim import PreprocessedClip
 
 

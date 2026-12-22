@@ -26,11 +26,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import IO
 
 from PIL import Image, ImageDraw, ImageFont
 
 import pycozmo
-from pycozmo import anim_encoder, anim_renderer, robot
+from pycozmo import anim_encoder
+from pycozmo import anim_renderer
+from pycozmo import robot
 
 
 WIDTH, HEIGHT = 640, 400
@@ -156,6 +159,20 @@ def compose(state: anim_renderer.RenderState, fname: str, clip_name: str, durati
     return canvas
 
 
+def write_frames(stream: IO[bytes], items: list[Item], face_dir: str, hud: bool, interpolate: bool) -> None:
+    """ Write the frames of clips to a stream as raw RGB images. """
+    frame = None
+    for index, total, fname, clip in items:
+        renderer = anim_renderer.ClipRenderer(clip, face_anim_dir=face_dir, interpolate=interpolate)
+        for state in renderer:
+            frame = compose(state, fname, clip.name, renderer.duration_ms, index, total, hud)
+            stream.write(frame.tobytes())
+        # Short pause after each clip, holding the last frame, so clips are distinguishable.
+        if frame is not None:
+            for _ in range(robot.FRAME_RATE // 3):
+                stream.write(frame.tobytes())
+
+
 def render_segment(args: Segment) -> str:
     """ Render a contiguous list of clips to one video file (runs in a worker process). """
     items, out, ffmpeg, face_dir, hud, interpolate = args
@@ -166,16 +183,13 @@ def render_segment(args: Segment) -> str:
          "-pix_fmt", "yuv420p", "-g", str(robot.FRAME_RATE * 2), out],
         stdin=subprocess.PIPE)
     assert proc.stdin is not None
-    frame = None
-    for index, total, fname, clip in items:
-        renderer = anim_renderer.ClipRenderer(clip, face_anim_dir=face_dir, interpolate=interpolate)
-        for state in renderer:
-            frame = compose(state, fname, clip.name, renderer.duration_ms, index, total, hud)
-            proc.stdin.write(frame.tobytes())
-        # Short pause after each clip, holding the last frame, so clips are distinguishable.
-        if frame is not None:
-            for _ in range(robot.FRAME_RATE // 3):
-                proc.stdin.write(frame.tobytes())
+    try:
+        write_frames(proc.stdin, items, face_dir, hud, interpolate)
+    except BaseException:
+        # Don't leave ffmpeg running, e.g. on Ctrl+C or a rendering error.
+        proc.kill()
+        proc.wait()
+        raise
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError(f"ffmpeg failed for {out}")

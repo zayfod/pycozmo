@@ -99,13 +99,15 @@ class _Track:
 
     def value(self, t: float) -> float:
         value = self.initial
-        for start, duration, target in self.keyframes:
+        for i, (start, duration, target) in enumerate(self.keyframes):
             if t < start:
                 break
-            if duration <= 0 or t >= start + duration:
+            # The next keyframe interrupts this movement when it starts.
+            end = min(t, self.keyframes[i + 1][0]) if i + 1 < len(self.keyframes) else t
+            if duration <= 0 or end >= start + duration:
                 value = target
             else:
-                value = value + (target - value) * (t - start) / duration
+                value = value + (target - value) * (end - start) / duration
         return value
 
 

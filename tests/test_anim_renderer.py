@@ -4,7 +4,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from pycozmo import anim_encoder, anim_renderer, procedural_face, robot
+from pycozmo import anim_encoder
+from pycozmo import anim_renderer
+from pycozmo import procedural_face
+from pycozmo import robot
 
 
 def face_kf(t: int, center_x: float = 0.0) -> anim_encoder.AnimProceduralFace:
@@ -64,6 +67,16 @@ class TestClipRenderer:
         assert renderer.state_at(1000).head_angle_deg == pytest.approx(40.0)
         # Lift height is clamped to the physical range.
         assert renderer.state_at(100).lift_height_mm == pytest.approx(robot.MIN_LIFT_HEIGHT.mm)
+
+    def test_interrupted_head_movement(self) -> None:
+        # The second keyframe starts halfway through the first one and continues from 20 degrees.
+        clip = anim_encoder.AnimClip("test", [
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=1000, angle_deg=40),
+            anim_encoder.AnimHeadAngle(trigger_time_ms=500, duration_ms=500, angle_deg=-20),
+        ])
+        renderer = anim_renderer.ClipRenderer(clip)
+        assert renderer.state_at(750).head_angle_deg == pytest.approx(0.0)
+        assert renderer.state_at(1000).head_angle_deg == pytest.approx(-20.0)
 
     def test_backpack_lights(self) -> None:
         red = anim_encoder.AnimLight(red=255)

@@ -7,7 +7,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from pycozmo import audio, protocol_encoder
+from pycozmo import audio
+from pycozmo import protocol_encoder
 
 
 def decode_sample(code: int) -> int:

@@ -3,7 +3,8 @@ import time
 
 import pytest
 
-from pycozmo import event, robot
+from pycozmo import event
+from pycozmo import robot
 from pycozmo.behavior import BehaviorPounceOnMotion
 from pycozmo.motion_detector import Motion
 

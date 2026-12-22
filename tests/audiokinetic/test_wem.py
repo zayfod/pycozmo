@@ -3,7 +3,8 @@ import struct
 import numpy as np
 import pytest
 
-from pycozmo.audiokinetic import exception, wem
+from pycozmo.audiokinetic import exception
+from pycozmo.audiokinetic import wem
 
 
 class TestWem:

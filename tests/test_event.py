@@ -5,7 +5,9 @@ from typing import Any
 
 import pytest
 
-from pycozmo import event, exception, robot
+from pycozmo import event
+from pycozmo import exception
+from pycozmo import robot
 
 
 class EvtTest(event.Event):
