@@ -45,6 +45,7 @@ Unreleased
 - Loading animation groups, and so starting the brain, is about 1 s faster. Resource files are indexed once instead of
     being searched for each group.
 - Made the conversion of camera images to JPEG about 60 times faster.
+- Made the encoding of display images about 10 times faster. Animations start sooner when first played.
 - Added off-line animation rendering: pycozmo.anim_renderer turns animation clips into per-frame display,
     head, lift and backpack light states, and pycozmo_render renders them to MP4 or GIF without a robot.
 
