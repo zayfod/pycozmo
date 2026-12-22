@@ -181,34 +181,9 @@ def minicolor_to_jpeg(minicolor: npt.NDArray[np.uint8], width: int, height: int)
 def mini_to_jpeg_helper(mini: npt.NDArray[np.uint8], width: int, height: int,
                         header: npt.NDArray[np.uint8]) -> npt.NDArray[np.uint8]:
     """ Low-level mini*ToJpeg format to normal JPEG format conversion. """
-    buffer_in = mini.tolist()
-    curr_len = len(mini)
-
-    header_length = len(header)
-    # For worst case expansion
-    buffer_out = np.array([0] * (curr_len * 2 + header_length), dtype=np.uint8)
-
-    for i in range(header_length):
-        buffer_out[i] = header[i]
-
-    buffer_out[0x5e] = height >> 8
-    buffer_out[0x5f] = height & 0xff
-    buffer_out[0x60] = width >> 8
-    buffer_out[0x61] = width & 0xff
-    # Remove padding at the end
-    while buffer_in[curr_len - 1] == 0xff:
-        curr_len -= 1
-
-    off = header_length
-    for i in range(curr_len - 1):
-        buffer_out[off] = buffer_in[i + 1]
-        off += 1
-        if buffer_in[i + 1] == 0xff:
-            buffer_out[off] = 0
-            off += 1
-
-    buffer_out[off] = 0xff
-    off += 1
-    buffer_out[off] = 0xD9
-
-    return np.asarray(buffer_out)
+    # The first byte tells color from grayscale. Remove it and the padding at the end.
+    data = mini.tobytes().rstrip(b"\xff")[1:]
+    # JPEG requires a zero byte after each 0xff byte of image data.
+    buffer_out = bytearray(header.tobytes() + data.replace(b"\xff", b"\xff\x00") + b"\xff\xd9")
+    buffer_out[0x5e:0x62] = struct.pack(">HH", height, width)
+    return np.frombuffer(buffer_out, dtype=np.uint8)
