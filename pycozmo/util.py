@@ -32,6 +32,7 @@ __all__ = [
     'get_cozmo_asset_dir',
     'check_assets',
     'get_cozmo_anim_dir',
+    'get_cozmo_sound_dir',
 ]
 
 
@@ -875,6 +876,12 @@ def check_assets() -> None:
 def get_cozmo_anim_dir() -> pathlib.Path:
     """ Get Cozmo animation asset directory. """
     path = get_cozmo_asset_dir() / "cozmo_resources" / "assets" / "animations"
+    return path
+
+
+def get_cozmo_sound_dir() -> pathlib.Path:
+    """ Get Cozmo sound asset directory, with the WWise SoundBanks and WEM files. """
+    path = get_cozmo_asset_dir() / "cozmo_resources" / "sound"
     return path
 
 

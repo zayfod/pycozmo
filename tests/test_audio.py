@@ -31,6 +31,17 @@ class TestAudio:
                 stream.writeframes(np.asarray(samples, dtype="<i2").tobytes())
             return audio.load_wav(filename)
 
+    def test_encode_pcm_matches_encode_sample(self) -> None:
+        pcm = np.arange(-32768, 32768, dtype=np.int16)
+        encoded = b"".join(bytes(pkt.samples) for pkt in audio.encode_pcm(pcm))
+        assert list(encoded[:len(pcm)]) == [audio.encode_sample(int(sample)) for sample in pcm]
+
+    def test_encode_pcm_pads_last_packet(self) -> None:
+        pkts = audio.encode_pcm(np.full(audio.SAMPLES_PER_FRAME + 1, 1000, dtype=np.int16))
+        assert len(pkts) == 2
+        assert pkts[1].samples[0] == audio.encode_sample(1000)
+        assert not any(pkts[1].samples[1:])
+
     def test_codec_vectors(self) -> None:
         # Includes silence, exponent boundaries, sign and full-scale PCM.
         vectors = [
