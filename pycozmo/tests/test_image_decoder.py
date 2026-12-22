@@ -10,11 +10,7 @@ class TestImageDecoder(unittest.TestCase):
 
     @staticmethod
     def _decode(seq: str) -> ImageDecoder:
-        if isinstance(seq, str):
-            buffer = hex_load(seq)
-        else:
-            buffer = bytes(seq)
-        decoder = ImageDecoder(buffer)
+        decoder = ImageDecoder(hex_load(seq))
         decoder.decode()
         return decoder
 

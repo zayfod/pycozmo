@@ -88,7 +88,7 @@ class AnimClip(AnimBase):
         self.name = str(name)
         self.keyframes = list(keyframes)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
             "Name": self.name,
             "keyframes": {
@@ -345,7 +345,7 @@ class AnimClips(AnimBase):
         super().__init__()
         self.clips = list(clips)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
             "clips": [],
         }
@@ -445,7 +445,7 @@ class AnimHeadAngle(AnimKeyframe):
         self.angle_deg = int(angle_deg)  # int8
         self.variability_deg = int(variability_deg)  # uint8 = 0
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "durationTime_ms": self.duration_ms,
@@ -495,7 +495,7 @@ class AnimLiftHeight(AnimKeyframe):
         self.height_mm = int(height_mm)  # uint8
         self.variability_mm = int(variability_mm)  # uint8 = 0
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "durationTime_ms": self.duration_ms,
@@ -539,7 +539,7 @@ class AnimRecordHeading(AnimKeyframe):
         super().__init__()
         self.trigger_time_ms = int(trigger_time_ms)  # uint32
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
         }
@@ -587,7 +587,7 @@ class AnimTurnToRecordedHeading(AnimKeyframe):
         self.num_half_revs = int(num_half_revs)  # uint16 = 0
         self.use_shortest_dir = bool(use_shortest_dir)  # boot = false
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "durationTime_ms": self.duration_ms,
@@ -661,7 +661,7 @@ class AnimBodyMotion(AnimKeyframe):
             self.radius_mm = str(radius_mm)  # string (required)
         self.speed = int(speed)  # int16
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "durationTime_ms": self.duration_ms,
@@ -707,7 +707,7 @@ class AnimLight(object):
         self.blue = int(blue)
         self.ir = int(ir)
 
-    def to_dict(self) -> list:
+    def to_dict(self) -> list[int]:
         return [
             self.red,
             self.green,
@@ -745,7 +745,7 @@ class AnimBackpackLights(AnimKeyframe):
         self.back = back  # [float]
         self.right = right  # [float]
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "durationTime_ms": self.duration_ms,
@@ -819,7 +819,7 @@ class AnimFaceAnimation(AnimKeyframe):
         self.trigger_time_ms = int(trigger_time_ms)  # uint32
         self.anim_name = str(anim_name)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "animName": self.anim_name,
@@ -872,7 +872,7 @@ class AnimProceduralFace(AnimKeyframe):
         self.right_eye = list(right_eye)  # [float]
         assert len(self.right_eye) == 19
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "faceAngle": self.angle,
@@ -953,7 +953,7 @@ class AnimRobotAudio(AnimKeyframe):
         self.probabilities = list(probabilities) if isinstance(probabilities, list) else [probabilities]  # [float]
         self.has_alts = bool(has_alts)  # bool = true
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "audioEventId": list(self.audio_event_ids),
@@ -1020,7 +1020,7 @@ class AnimEvent(AnimKeyframe):
         self.trigger_time_ms = int(trigger_time_ms)  # uint32
         self.event_id = str(event_id)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "triggerTime_ms": self.trigger_time_ms,
             "event_id": self.event_id,

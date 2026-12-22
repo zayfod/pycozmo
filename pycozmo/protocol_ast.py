@@ -229,7 +229,7 @@ class FArrayArgument(Argument):
     """ Fixed-length array. """
 
     def __init__(self, name: str | None = None, description: str | None = None,
-                 data_type: Argument = UInt8Argument(), length: int = 0, default: tuple = ()) -> None:
+                 data_type: Argument = UInt8Argument(), length: int = 0, default: tuple[Any, ...] = ()) -> None:
         super().__init__(name, description, tuple(default))
         self.data_type = data_type
         self.length = length
@@ -244,7 +244,7 @@ class VArrayArgument(Argument):
 
     def __init__(self, name: str | None = None, description: str | None = None,
                  data_type: Argument = UInt8Argument(), length_type: Argument = UInt16Argument(),
-                 default: tuple = ()) -> None:
+                 default: tuple[Any, ...] = ()) -> None:
         super().__init__(name, description, tuple(default))
         self.data_type = data_type
         self.length_type = length_type

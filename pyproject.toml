@@ -88,21 +88,27 @@ python_version = "3.11"
 files = ["pycozmo", "examples"]
 exclude = ["^pycozmo/CozmoAnim/"]
 warn_unused_configs = true
-#disallow_any_generics = true
+disallow_any_generics = true
 disallow_subclassing_any = true
-#disallow_untyped_calls = true
-#disallow_untyped_defs = true
 disallow_incomplete_defs = true
 check_untyped_defs = true
 disallow_untyped_decorators = true
-no_implicit_optional = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 warn_return_any = true
-#no_implicit_reexport = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "possibly-undefined", "truthy-bool"]
 
 [[tool.mypy.overrides]]
 # Generated FlatBuffers code, libraries without type hints, and optional dependencies of tools and examples.
 module = ["pycozmo.CozmoAnim.*", "flatbuffers.*", "dpkt.*", "evdev.*", "pcap.*", "soundfile.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# Linux-only example: on other platforms, the code after its platform check is unreachable.
+module = ["rc"]
+warn_unreachable = false

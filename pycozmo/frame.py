@@ -90,7 +90,7 @@ class Frame(object):
     def _decode_packet(cls, pkt_type, pkt_len, reader):
         if pkt_type == PacketType.COMMAND or pkt_type == PacketType.EVENT:
             pkt_id = reader.read("B")
-            pkt_class = PACKETS_BY_ID.get(pkt_id)   # type: Packet  # type: ignore
+            pkt_class = PACKETS_BY_ID.get(pkt_id)
             if pkt_class:
                 res = pkt_class.from_reader(reader)
             elif pkt_type == PacketType.COMMAND:
@@ -143,7 +143,7 @@ class Frame(object):
                 except (ValueError, IndexError) as e:
                     logger_protocol.debug("Failed to decode packet. Ignoring. {}".format(e))
                     reader.seek_set(expected_offset)
-            assert seq == OOB_SEQ or seq + 1 == pkt_seq or pkt.type == PacketType.PING
+            assert seq == OOB_SEQ or seq + 1 == pkt_seq or (pkts and pkts[-1].type == PacketType.PING)
         elif frame_type == FrameType.PING:
             pkt = Ping.from_reader(reader)
             pkts.append(pkt)

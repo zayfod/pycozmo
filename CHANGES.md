@@ -4,6 +4,8 @@ Revision History
 Unreleased
 ----------
 - Replaced flake8 with ruff for linting.
+- Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
+    code, and fixed their findings.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

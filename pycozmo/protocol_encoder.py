@@ -11,7 +11,7 @@ Do not modify.
 import enum
 
 from .protocol_ast import PacketType
-from .protocol_base import Struct, Packet
+from .protocol_base import Struct, Packet as Packet
 from .protocol_utils import \
     validate_float, validate_bool, validate_integer, validate_object, \
     validate_farray, validate_varray, validate_string, \
@@ -7143,7 +7143,7 @@ class ObjectAccel(Packet):
             accel_z=accel_z)
 
 
-PACKETS_BY_ID = {
+PACKETS_BY_ID: dict[int, type[Packet]] = {
     0x03: LightStateCenter,  # 3
     0x04: CubeLights,  # 4
     0x05: ObjectConnect,  # 5

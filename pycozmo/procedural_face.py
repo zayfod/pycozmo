@@ -425,7 +425,7 @@ class ProceduralFace(ProceduralBase):
                 0.0, 0.0, 0.0,
                 0.0, 0.0, 0.0,
             ]
-        if not isinstance(params, list) or len(params) < 5 + 19 + 19:
+        if len(params) < 5 + 19 + 19:
             raise ValueError("Procedural face parameters must be a list of 43 floating point values.")
         super().__init__(params, 0, width, height)
         eye_offset = int(self.width / 5)

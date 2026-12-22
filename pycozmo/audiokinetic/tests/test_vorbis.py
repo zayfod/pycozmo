@@ -111,6 +111,8 @@ class TestCozmoSounds(unittest.TestCase):
             w = wem.load(fspec.read_bytes())
             if w.format_tag == wem.FORMAT_VORBIS:
                 break
+        else:
+            self.fail("No Vorbis WEM file found.")
         samples = w.decode()
         self.assertEqual(samples.shape[1], w.channels)
         self.assertEqual(len(samples), struct.unpack_from("<I", w.fmt, vorbis.VORBIS_PARAMS_OFFSET)[0])

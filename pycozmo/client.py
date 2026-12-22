@@ -45,7 +45,7 @@ class Client(event.Dispatcher):
 
     def __init__(self,
                  robot_addr: tuple[str, int] | None = None,
-                 protocol_log_messages: list | None = None,
+                 protocol_log_messages: list[str] | None = None,
                  auto_initialize: bool = True,
                  enable_animations: bool = True,
                  enable_procedural_face: bool = True) -> None:
@@ -681,11 +681,11 @@ class Client(event.Dispatcher):
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
 
-    def get_anim_names(self) -> set:
+    def get_anim_names(self) -> set[str]:
         return set(self._clip_metadata.keys())
 
     @property
-    def anim_names(self) -> set:
+    def anim_names(self) -> set[str]:
         return self.get_anim_names()
 
     def set_volume(self, level: int) -> None:
