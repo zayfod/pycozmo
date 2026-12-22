@@ -24,6 +24,7 @@ pycozmo package
     pycozmo.anim
     pycozmo.anim_controller
     pycozmo.anim_encoder
+    pycozmo.anim_renderer
     pycozmo.audio
     pycozmo.brain
     pycozmo.camera

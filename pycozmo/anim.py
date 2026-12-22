@@ -47,9 +47,7 @@ class PreprocessedClip(object):
     @classmethod
     def keyframe_to_im(cls, keyframe: anim_encoder.AnimProceduralFace) -> Image.Image:
         """ Render a procedural face keyframe to a 128x32 image. """
-        params = [keyframe.center_x, keyframe.center_y, keyframe.scale_x, keyframe.scale_y, keyframe.angle] + \
-                 keyframe.left_eye + keyframe.right_eye
-        face = procedural_face.ProceduralFace(params)
+        face = procedural_face.ProceduralFace(keyframe.face_params())
         im = face.render()
         # The Cozmo protocol expects a 128x32 image, so take only the even lines.
         np_im = np.array(im)
