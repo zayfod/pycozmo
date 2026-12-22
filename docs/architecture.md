@@ -139,4 +139,4 @@ The application layer implements high-level off-board functions:
 Events from the client layer are converted to reactions. The reaction thread reads events from its incoming event
 queue and handles them appropriately. Reactions normally trigger behaviors.
 
-The heartbeat thread drives the personality engine and timers for activities and behaviors.
+The reaction thread also drives the personality engine and timers for activities and behaviors, once per second.
