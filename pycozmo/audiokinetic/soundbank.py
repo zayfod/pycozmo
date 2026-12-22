@@ -17,6 +17,26 @@ from .chunk import Chunk
 from . import soundbanksinfo
 
 
+# HIRC object types.
+OBJ_SFX = 2
+OBJ_EVENT_ACTION = 3
+OBJ_EVENT = 4
+OBJ_RANDOM_SEQUENCE_CONTAINER = 5
+OBJ_SWITCH_CONTAINER = 6
+OBJ_ACTOR_MIXER = 7
+OBJ_LAYER_CONTAINER = 9
+CONTAINER_TYPES = (OBJ_RANDOM_SEQUENCE_CONTAINER, OBJ_SWITCH_CONTAINER, OBJ_ACTOR_MIXER, OBJ_LAYER_CONTAINER)
+
+# Event action type that plays its reference.
+ACTION_PLAY = 4
+
+# Offset of the node base parameters in an SFX object: plugin ID (4), location (1), file ID (4), length (4),
+# source bits (1).
+SFX_BASE_PARAMS_OFFSET = 14
+# Node base parameters up to the parent ID, without effects.
+NODE_BASE_PARAMS_MIN_SIZE = 11
+
+
 class File:
     """ AudioKinetic WWise WEM File. """
 
@@ -49,10 +69,11 @@ class SFX:
         "file_id",
         "length",
         "type",
+        "parent_id",
     ]
 
     def __init__(self, soundbank_id: int, sfx_id: int, name: str,
-                 location: int, file_id: int, length: int, sfx_type: int) -> None:
+                 location: int, file_id: int, length: int, sfx_type: int, parent_id: int = 0) -> None:
         # SoundBank ID.
         self.soundbank_id = int(soundbank_id)
         # SFX ID.
@@ -78,6 +99,33 @@ class SFX:
         #   - 0: SFX
         #   - 1: voice
         self.type = int(sfx_type)
+        # Parent container ID, 0 if none.
+        self.parent_id = int(parent_id)
+
+
+class Container:
+    """
+    AudioKinetic WWise container: random/sequence, switch or layer container, or actor-mixer.
+
+    Containers do not list their children; each child names its parent.
+    """
+
+    __slots__ = [
+        "soundbank_id",
+        "id",
+        "type",
+        "parent_id",
+    ]
+
+    def __init__(self, soundbank_id: int, container_id: int, container_type: int, parent_id: int) -> None:
+        # SoundBank ID.
+        self.soundbank_id = int(soundbank_id)
+        # Container ID.
+        self.id = int(container_id)
+        # HIRC object type, one of CONTAINER_TYPES.
+        self.type = int(container_type)
+        # Parent container ID, 0 if none.
+        self.parent_id = int(parent_id)
 
 
 class EventAction:
@@ -149,7 +197,7 @@ class SoundBank:
         # DATA chunk start offset for loading WEM files.
         self.data_offset = -1
         # Object dictionary (ID -> File/SFX/EventAction/Event).
-        self.objs: dict[int, File | SFX | EventAction | Event] = {}
+        self.objs: dict[int, File | SFX | Container | EventAction | Event] = {}
 
 
 class SoundBankReader:
@@ -162,6 +210,17 @@ class SoundBankReader:
     def _read_uint32(chunk: Chunk) -> int:
         """ Read uint32 value from chunk. """
         return int(struct.unpack('<L', chunk.read(4))[0])
+
+    @staticmethod
+    def _read_parent_id(data: bytes, offset: int) -> int:
+        """ Read the parent ID from node base parameters at offset. """
+        num_fx = data[offset + 1]
+        pos = offset + 3
+        if num_fx:
+            # FX bypass bits, then per effect: index (1), FX ID (4), is share set (1), is rendered (1).
+            pos += 1 + 7 * num_fx
+        # Skip the override bus ID.
+        return int(struct.unpack_from("<L", data, pos + 4)[0])
 
     def _read_header(self, soundbank: SoundBank, f: BinaryIO) -> None:
         """ Read Bank Header (BKHD) chunk. """
@@ -202,11 +261,14 @@ class SoundBankReader:
             assert object_len
             object_len -= 4
             obj_data = chunk.read(object_len)
-            if object_type == 2:
+            if object_type == OBJ_SFX:
                 # Sound effect/voice
                 try:
                     _, location, file_id, length, sfx_type = struct.unpack_from('<LBLLL', obj_data)
-                except struct.error as e:
+                    # Node base parameters follow, unless the object ends with the source.
+                    parent_id = self._read_parent_id(obj_data, SFX_BASE_PARAMS_OFFSET) \
+                        if len(obj_data) >= SFX_BASE_PARAMS_OFFSET + NODE_BASE_PARAMS_MIN_SIZE else 0
+                except (struct.error, IndexError) as e:
                     raise exception.AudioKineticIOError("Failed to read SFX object.") from e
                 assert location in (0, 1, 2)
                 assert file_id
@@ -217,8 +279,8 @@ class SoundBankReader:
                 name = info.name if isinstance(info, soundbanksinfo.FileInfo) else ""
                 assert object_id not in soundbank.objs
                 soundbank.objs[object_id] = SFX(
-                    soundbank.id, object_id, name, location, file_id, length, sfx_type)
-            elif object_type == 3:
+                    soundbank.id, object_id, name, location, file_id, length, sfx_type, parent_id)
+            elif object_type == OBJ_EVENT_ACTION:
                 # Event Action
                 try:
                     act_scope, act_type, reference_id, zero = struct.unpack_from('<BBLB', obj_data)
@@ -230,7 +292,7 @@ class SoundBankReader:
                 assert object_id not in soundbank.objs
                 soundbank.objs[object_id] = EventAction(
                     soundbank.id, object_id, act_scope, act_type, reference_id)
-            elif object_type == 4:
+            elif object_type == OBJ_EVENT:
                 # Event
                 action_ids = []
                 try:
@@ -250,6 +312,13 @@ class SoundBankReader:
                 assert object_id not in soundbank.objs
                 soundbank.objs[object_id] = Event(
                     soundbank.id, object_id, name, action_ids)
+            elif object_type in CONTAINER_TYPES:
+                try:
+                    parent_id = self._read_parent_id(obj_data, 0)
+                except (struct.error, IndexError) as e:
+                    raise exception.AudioKineticIOError("Failed to read container object.") from e
+                assert object_id not in soundbank.objs
+                soundbank.objs[object_id] = Container(soundbank.id, object_id, object_type, parent_id)
             else:
                 # Skip unknown objects.
                 pass
