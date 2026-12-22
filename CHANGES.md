@@ -13,6 +13,8 @@ Unreleased
 - Added descriptions to the protocol declaration. They appear as docstrings and comments in the protocol encoder.
 - Fixed changes of the IS_ANIMATING_IDLE status flag triggering EvtRobotAnimatingChange instead of
     EvtRobotAnimatingIdleChange.
+- Fixed Client.lift_position. RobotState reports the lift arm angle in radians, not the lift height, so its
+    lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / ssavrim).
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
