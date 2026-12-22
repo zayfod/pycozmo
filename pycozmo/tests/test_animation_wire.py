@@ -69,3 +69,18 @@ class TestPlayAnimEnd(unittest.TestCase):
         last_head = max(i for i, (_, _, pkts) in enumerate(frames)
                         if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ()))
         self.assertGreaterEqual((len(frames) - 1 - last_head) * 33, 990)
+
+    def test_keyframe_timing(self) -> None:
+        clip = anim_encoder.AnimClip("timing", [
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=33, angle_deg=0),
+            anim_encoder.AnimHeadAngle(trigger_time_ms=33, duration_ms=33, angle_deg=10),
+            anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=33, angle_deg=20),
+        ])
+        cli = pycozmo.Client()
+        cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
+        cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip))
+        frames = cli.anim_controller.frames  # type: ignore[attr-defined]
+        # The first frame starts the animation. Each keyframe is sent in the frame that contains its trigger time.
+        head_frames = [i - 1 for i, (_, _, pkts) in enumerate(frames)
+                       if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ())]
+        self.assertEqual(head_frames, [0, 1, 10])
