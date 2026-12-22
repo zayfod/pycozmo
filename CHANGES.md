@@ -23,6 +23,8 @@ Unreleased
 - Renamed the EnableAnimationState command to InitAnimController, after its name in the Cozmo app.
 - Added docstrings to all public classes, methods and functions, and the vorbis and json_loader modules to the API
     documentation.
+- Client.camera_config now includes the camera skew and the image size from the robot's camera calibration. Added
+    CameraConfig.from_calibration().
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

@@ -4,6 +4,9 @@ Camera image decoding.
 
 """
 
+import struct
+from typing import Self
+
 import numpy as np
 import numpy.typing as npt
 
@@ -40,7 +43,12 @@ RESOLUTIONS = {
 
 
 class CameraConfig:
-    """ Robot camera fixed property representation. """
+    """
+    Robot camera fixed properties, including its calibration.
+
+    Each robot stores its factory camera calibration in its NV storage. Client reads it on connection, as
+    Client.camera_config .
+    """
 
     def __init__(self,
                  focal_length_x: float,
@@ -52,7 +60,10 @@ class CameraConfig:
                  min_exposure_time_ms: int,
                  max_exposure_time_ms: int,
                  min_gain: float,
-                 max_gain: float):
+                 max_gain: float,
+                 skew: float = 0.0,
+                 width: int = 320,
+                 height: int = 240) -> None:
         self.focal_length = util.Vector2(focal_length_x, focal_length_y)
         self.center = util.Vector2(center_x, center_y)
         self.fov_x = util.Angle(degrees=fov_x_deg)
@@ -61,11 +72,29 @@ class CameraConfig:
         self.max_exposure_time_ms = int(max_exposure_time_ms)
         self.min_gain = float(min_gain)
         self.max_gain = float(max_gain)
+        self.skew = float(skew)
+        # Image size that the calibration applies to.
+        self.width = int(width)
+        self.height = int(height)
+
+    @classmethod
+    def from_calibration(cls, data: bytes) -> Self:
+        """
+        Create from the camera calibration record of the robot's NV storage (NVEntry_CameraCalib).
+
+        The record also holds 8 lens distortion coefficients. They are ignored, like the Cozmo app does: they make
+        camera images worse toward the corners.
+        """
+        if len(data) != 56:
+            raise ValueError("Invalid camera calibration length {}. Expected 56 bytes.".format(len(data)))
+        fx, fy, cx, cy, skew = struct.unpack_from("<5f", data, 0)
+        height, width = struct.unpack_from("<2H", data, 20)
+        return cls(fx, fy, cx, cy, 57.82, 45.0, 1, 67, 0.1, 3.984375, skew=skew, width=width, height=height)
 
     def get_camera_matrix(self) -> np.ndarray:
         """ Return 3x3 camera matrix in format, suitable for use with OpenCV. """
         camera_matrix = np.array([
-            [self.focal_length.x, 0.0, self.center.x],
+            [self.focal_length.x, self.skew, self.center.x],
             [0.0, self.focal_length.y, self.center.y],
             [0.0, 0.0, 1.0],
         ])

@@ -411,11 +411,7 @@ class Client(event.Dispatcher):
         if pkt.op == protocol_encoder.NvOperation.NVOP_READ:
             if pkt.result == protocol_encoder.NvResult.NV_OKAY:
                 if pkt.tag == protocol_encoder.NvEntryTag.NVEntry_CameraCalib and len(pkt.data) == 56:
-                    values = protocol_utils.BinaryReader(bytes(pkt.data)).read_farray("f", 14)
-                    self.camera_config = camera.CameraConfig(
-                        values[0], values[1],
-                        values[2], values[3],
-                        57.82, 45.0, 1, 67, 0.1, 3.984375)
+                    self.camera_config = camera.CameraConfig.from_calibration(bytes(pkt.data))
                     # Get saved cube IDs
                     req = protocol_encoder.NvStorageOp(
                         tag=protocol_encoder.NvEntryTag.NVEntry_SavedCubeIDs, length=28,

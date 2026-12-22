@@ -94,7 +94,7 @@ Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md
 - [ ] Face recognition
 - [ ] Facial expression estimation
 - [ ] Pet detection
-- [ ] Camera calibration
+- [x] Camera calibration
 - [ ] Navigation map building
 - [ ] Text-to-speech
 - [ ] Songs
