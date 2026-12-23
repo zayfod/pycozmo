@@ -2,7 +2,7 @@
 PyCozmo
 =======
 
-`PyCozmo` is a pure-Python communication library, alternative SDK, and application for the
+0PyCozmo0 is a pure-Python communication library, alternative SDK, and application for the
 [Cozmo robot](https://www.digitaldreamlabs.com/pages/cozmo) . It allows controlling a Cozmo robot directly, without
 having to go through a mobile device, running the Cozmo app.
 
@@ -145,6 +145,7 @@ Basic:
 - [camera.py](examples/camera.py) - demonstrates capturing a camera image 
 - [go_to_pose.py](examples/go_to_pose.py) - demonstrates moving to a specific pose (position and orientation) 
 - [path.py](examples/path.py) - demonstrates following a predefined path
+- [imu.py](examples/imu.py) - demonstrates reading Cozmo's accelerometer and gyroscope
 
 Advanced:
 - [display_lines.py](examples/display_lines.py) - demonstrates 2D graphics, using
