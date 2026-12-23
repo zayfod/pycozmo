@@ -255,21 +255,28 @@ The IR LED can be turned on and off using the `SetHeadLight` message.
 Accelerometers
 --------------
 
-The `RobotState` message communicates accelerometer readings which represent acceleration along the x, y, and z axes.
+The `RobotState` message communicates accelerometer readings which represent acceleration along the x, y, and z axes,
+in mm/s^2. `Client.accel` holds the last reading.
+
+The IMU is in Cozmo's head, so its x (forward) and z (up) axes tilt with the head. At rest, the reading points up,
+opposite to gravity: with the head at -25 degrees, about -4,200 on x and 9,800 on z. `robot.get_body_accel()` converts a
+reading to the body frame (x forward, y left, z up).
+
+`Client.robot_orientation` tells whether the robot is on its treads, back, face, or left or right side, from the body
+axis that points up. `EvtRobotOrientationChange` is dispatched when it changes.
 
 In addition, the robot automatically detects and communicates 2 types of events. The `RobotPoked` message is sent if 
 the robot has been moved rapidly by an external force along the x or y axes. The `FallingStarted` and `FallingStopped`
 messages are send if the robot is moving rapidly along the z axis.
 
-See `examples/events.py` for example usage of the poke and falling events.
-
-See `examples/imu.py` for accelerometer readings.
+See `examples/imu.py` for the readings and orientation, and `examples/events.py` for the poke and falling events.
 
 
 Gyro
 ----
 
-The `RobotState` message communicates gyro readings which represent angular velocity around the x, y, and z axes.
+The `RobotState` message communicates gyro readings which represent angular velocity around the x, y, and z axes,
+in rad/s. `Client.gyro` holds the last reading.
 
 See `examples/imu.py` for example usage.
 

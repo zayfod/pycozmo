@@ -3,7 +3,7 @@ Revision History
 
 Unreleased
 ----------
-- Added accelerometer and gyroscope readings to the IMU example.
+- Added accelerometer and gyroscope readings to the IMU example (thanks to leeven6539).
 - Replaced flake8 with ruff for linting.
 - Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
     code, and fixed their findings.
@@ -56,6 +56,9 @@ Unreleased
     SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).
 - Animations play with their sound. Client.load_anims() loads Cozmo's soundbanks, and Client.play_anim() mixes
     the clip's sounds and sends them with its frames. Added audio.encode_pcm() and util.get_cozmo_sound_dir().
+- Fixed Client.robot_orientation taking a turn of more than 23 degrees for lying on a side. The orientation now
+    comes from the direction of gravity, measured by the accelerometer in the head. Added robot.get_orientation()
+    and robot.get_body_accel().
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

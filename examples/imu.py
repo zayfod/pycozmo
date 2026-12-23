@@ -7,6 +7,7 @@ import pycozmo
 
 def on_robot_state(cli: pycozmo.Client) -> None:
     """Print the latest IMU and pose readings after each robot state update."""
+    # The IMU is in Cozmo's head, so accelerometer x and z tilt with the head.
     print(
         "accel=({:7.1f}, {:7.1f}, {:7.1f}) mm/s²  "
         "gyro=({:7.3f}, {:7.3f}, {:7.3f}) rad/s  "
@@ -26,7 +27,6 @@ def on_robot_state(cli: pycozmo.Client) -> None:
             cli.robot_orientation.name,
         )
     )
-    # The IMU is in Cozmo's head, so accelerometer x and z tilt with the head.
 
 
 with pycozmo.connect(enable_animations=False) as cli:
