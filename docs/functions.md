@@ -261,7 +261,9 @@ In addition, the robot automatically detects and communicates 2 types of events.
 the robot has been moved rapidly by an external force along the x or y axes. The `FallingStarted` and `FallingStopped`
 messages are send if the robot is moving rapidly along the z axis.
 
-See `examples/imu.py` for example usage.
+See `examples/events.py` for example usage of the poke and falling events.
+
+See `examples/imu.py` for accelerometer readings.
 
 
 Gyro
