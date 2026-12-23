@@ -145,6 +145,7 @@ Basic:
 - [camera.py](examples/camera.py) - demonstrates capturing a camera image 
 - [go_to_pose.py](examples/go_to_pose.py) - demonstrates moving to a specific pose (position and orientation) 
 - [path.py](examples/path.py) - demonstrates following a predefined path
+- [imu.py](examples/imu.py) - demonstrates reading Cozmo's accelerometer and gyroscope
 
 Advanced:
 - [display_lines.py](examples/display_lines.py) - demonstrates 2D graphics, using
