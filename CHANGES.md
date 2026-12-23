@@ -3,6 +3,7 @@ Revision History
 
 Unreleased
 ----------
+- Added accelerometer and gyroscope readings to the IMU example.
 - Replaced flake8 with ruff for linting.
 - Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
     code, and fixed their findings.
