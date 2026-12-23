@@ -80,6 +80,18 @@ class TestClientMotion:
         assert self.cli.lift_position.height.mm == pytest.approx(robot.MAX_LIFT_HEIGHT.mm, abs=5e-4)
         assert self.cli.lift_position.ratio == pytest.approx(1.0, abs=5e-6)
 
+    def test_orientation_ignores_heading(self) -> None:
+        # Turning used to be taken for lying on a side.
+        events = []
+        self.cli.add_handler(event.EvtRobotOrientationChange, lambda cli, orientation: events.append(orientation))
+        pkt = protocol_encoder.RobotState(pose_angle_rad=1.0, accel_z=robot.GRAVITY, cliff_data_raw=(0, 0, 0, 0))
+        self.cli._on_robot_state(self.cli, pkt)
+        assert events == []
+        pkt = protocol_encoder.RobotState(accel_y=robot.GRAVITY, cliff_data_raw=(0, 0, 0, 0))
+        self.cli._on_robot_state(self.cli, pkt)
+        assert events == [robot.RobotOrientation.ON_RIGHT_SIDE]
+        assert self.cli.robot_orientation == robot.RobotOrientation.ON_RIGHT_SIDE
+
     def test_cliff_data_raw(self) -> None:
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(cliff_data_raw=(412, 0, 0, 0)))
         assert self.cli.cliff_data_raw == (412, 0, 0, 0)

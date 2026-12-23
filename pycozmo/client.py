@@ -335,17 +335,8 @@ class Client(event.Dispatcher):
                 state = (pkt.status & flag) != 0
                 logger.debug("%s: %i", robot.RobotStatusFlagNames[flag], state)
                 self.dispatch(evt, self, state)
-        # Orientation
-        if pkt.pose_angle_rad < -0.4:
-            robot_orientation = robot.RobotOrientation.ON_LEFT_SIDE
-        elif pkt.pose_angle_rad > 0.4:
-            robot_orientation = robot.RobotOrientation.ON_RIGHT_SIDE
-        elif pkt.pose_pitch_rad < -1.0:
-            robot_orientation = robot.RobotOrientation.ON_FACE
-        elif pkt.pose_pitch_rad > 1.0:
-            robot_orientation = robot.RobotOrientation.ON_BACK
-        else:
-            robot_orientation = robot.RobotOrientation.ON_THREADS
+        # Orientation, from the direction of gravity.
+        robot_orientation = robot.get_orientation(self.accel, self.head_angle, self.robot_orientation)
         if self.robot_orientation != robot_orientation:
             self.robot_orientation = robot_orientation
             self.dispatch(event.EvtRobotOrientationChange, self, robot_orientation)

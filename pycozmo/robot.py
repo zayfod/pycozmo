@@ -29,7 +29,11 @@ __all__ = [
     "RobotStatusFlag",
     "RobotStatusFlagNames",
 
+    "RobotOrientation",
     "LiftPosition",
+
+    "get_body_accel",
+    "get_orientation",
 ]
 
 
@@ -70,6 +74,12 @@ RADIUS_TURN_IN_PLACE = 0
 
 #: Number of frames per second for animations.
 FRAME_RATE = 30
+
+#: Standard gravity, in the accelerometer's units (mm/s^2).
+GRAVITY = 9806.65
+#: Share of gravity along a body axis needed for an orientation change: within about 37 degrees of that axis
+#: pointing up. Between these cones, the orientation does not change.
+ORIENTATION_THRESHOLD = 0.8
 
 
 class RobotStatusFlag(object):
@@ -118,7 +128,7 @@ RobotStatusFlagNames = {
 
 
 class RobotOrientation(enum.Enum):
-    """ Robot orientation enumeration. """
+    """ Robot orientation enumeration. See get_orientation(). """
     ON_THREADS = 0
     ON_BACK = 1
     ON_FACE = 2
@@ -184,3 +194,44 @@ class LiftPosition(object):
         sin_angle = (self._height.mm - LIFT_PIVOT_HEIGHT.mm) / LIFT_ARM_LENGTH.mm
         angle = math.asin(sin_angle)
         return util.Angle(radians=angle)
+
+
+def get_body_accel(accel: util.Vector3, head_angle: util.Angle) -> util.Vector3:
+    """
+    Convert an accelerometer reading to the robot body frame: x forward, y left, z up, in mm/s^2.
+
+    The IMU is in Cozmo's head, so its x and z axes tilt with the head angle. At rest, the reading points up, opposite
+    to gravity.
+    """
+    cos_h = math.cos(head_angle.radians)
+    sin_h = math.sin(head_angle.radians)
+    return util.Vector3(accel.x * cos_h - accel.z * sin_h, accel.y, accel.x * sin_h + accel.z * cos_h)
+
+
+def get_orientation(accel: util.Vector3, head_angle: util.Angle,
+                    previous: RobotOrientation = RobotOrientation.ON_THREADS) -> RobotOrientation:
+    """
+    Robot orientation from an accelerometer reading, by the body axis that points up.
+
+    The previous orientation is kept while no body axis clearly points up, e.g. while the robot is tilted, shaken,
+    falling or upside down.
+    """
+    body = get_body_accel(accel, head_angle)
+    norm = math.sqrt(body.x ** 2 + body.y ** 2 + body.z ** 2)
+    if not 0.5 * GRAVITY < norm < 1.5 * GRAVITY:
+        # Shaken or falling.
+        return previous
+    threshold = ORIENTATION_THRESHOLD * norm
+    if body.z > threshold:
+        return RobotOrientation.ON_THREADS
+    elif body.x > threshold:
+        # The front points up.
+        return RobotOrientation.ON_BACK
+    elif body.x < -threshold:
+        return RobotOrientation.ON_FACE
+    elif body.y < -threshold:
+        # The right side points up.
+        return RobotOrientation.ON_LEFT_SIDE
+    elif body.y > threshold:
+        return RobotOrientation.ON_RIGHT_SIDE
+    return previous

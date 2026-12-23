@@ -130,7 +130,8 @@ class Brain:
 
     def on_robot_orientation_change(self, cli: client.Client, orientation: robot.RobotOrientation) -> None:
         """ React to an orientation change. Disabled for now. """
-        # FIXME: These are not working well at present.
+        # TODO: Enable once the ReactToRobotOnBack, ReactToRobotOnSide, ReactToRobotOnFace and ReactToReturnedToTreads
+        #  behaviors are implemented.
         # if orientation == robot.RobotOrientation.ON_THREADS:
         #     self.post_reaction("ReturnedToTreads")
         # elif orientation == robot.RobotOrientation.ON_BACK:
