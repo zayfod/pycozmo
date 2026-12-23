@@ -2,7 +2,7 @@
 PyCozmo
 =======
 
-0PyCozmo0 is a pure-Python communication library, alternative SDK, and application for the
+`PyCozmo` is a pure-Python communication library, alternative SDK, and application for the
 [Cozmo robot](https://www.digitaldreamlabs.com/pages/cozmo) . It allows controlling a Cozmo robot directly, without
 having to go through a mobile device, running the Cozmo app.
 
