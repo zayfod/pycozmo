@@ -261,7 +261,7 @@ In addition, the robot automatically detects and communicates 2 types of events.
 the robot has been moved rapidly by an external force along the x or y axes. The `FallingStarted` and `FallingStopped`
 messages are send if the robot is moving rapidly along the z axis.
 
-See `examples/events.py` for example usage.
+See `examples/imu.py` for example usage.
 
 
 Gyro
@@ -269,7 +269,7 @@ Gyro
 
 The `RobotState` message communicates gyro readings which represent angular velocity around the x, y, and z axes.
 
-See `examples/events.py` for example usage.
+See `examples/imu.py` for example usage.
 
 
 Cliff Sensor
