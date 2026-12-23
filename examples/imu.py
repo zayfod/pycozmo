@@ -16,13 +16,30 @@ def on_robot_state(conn: pycozmo.conn.Connection, pkt: pycozmo.protocol_encoder.
         state = "B"
     else:
         state = "-"
-    print("{:6.02f}\t{:6.03f}\t{}".format(
-          pkt.pose_angle_rad, pkt.pose_pitch_rad, state))
+    print(
+        "accel=({:7.3f}, {:7.3f}, {:7.3f})  gyro=({:7.3f}, {:7.3f}, {:7.3f})  "
+        "pose=({:6.02f}, {:6.03f}, {})".format(
+            pkt.accel_x,
+            pkt.accel_y,
+            pkt.accel_z,
+            pkt.gyro_x,
+            pkt.gyro_y,
+            pkt.gyro_z,
+            pkt.pose_angle_rad,
+            pkt.pose_pitch_rad,
+            state,
+        )
+    )
 
 
-with pycozmo.connect(enable_animations=False) as cli:
+def main() -> None:
+    with pycozmo.connect(enable_animations=False) as cli:
 
-    cli.add_handler(pycozmo.protocol_encoder.RobotState, on_robot_state)
+        cli.add_handler(pycozmo.protocol_encoder.RobotState, on_robot_state)
 
-    while True:
-        time.sleep(0.1)
+        while True:
+            time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    main()
