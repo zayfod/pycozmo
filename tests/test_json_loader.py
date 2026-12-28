@@ -1,4 +1,9 @@
+from functools import partial
 from pathlib import Path
+
+import pytest
+
+from pycozmo import json_loader
 
 from pycozmo.json_loader import find_file, index_files, load_json_file
 
@@ -29,3 +34,12 @@ def test_load_json_file_preserves_slashes_inside_strings(tmp_path: Path) -> None
         "path": "a\\",
         "//": "//",
     }
+
+
+@pytest.mark.parametrize("default_encoding", ["cp1252", "ascii"])
+def test_load_json_file_uses_utf8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, default_encoding: str) -> None:
+    path = tmp_path / "resources.json"
+    path.write_text('{"label": "café // crème"} // commentaire: naïve\n', encoding="utf-8")
+    # Emulate a platform's default encoding without depending on installed locales.
+    monkeypatch.setattr(json_loader, "open", partial(open, encoding=default_encoding), raising=False)
+    assert load_json_file(str(path)) == {"label": "café // crème"}
