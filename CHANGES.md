@@ -65,6 +65,9 @@ Unreleased
 - Fixed Client.robot_orientation taking a turn of more than 23 degrees for lying on a side. The orientation now
     comes from the direction of gravity, measured by the accelerometer in the head. Added robot.get_orientation()
     and robot.get_body_accel().
+- Fixed animation backpack lights staying off. AnimLight components are fractions of the full intensity, from 0.0
+    to 1.0, as in Cozmo's animation files; AnimLight.rgb() converts them to 0-255. Lights are no longer turned off
+    between consecutive keyframes, which made them flicker.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

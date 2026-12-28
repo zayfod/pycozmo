@@ -4,6 +4,7 @@ Animation clip representation, reading, and preprocessing.
 
 """
 
+import bisect
 import math
 import os
 import time
@@ -60,6 +61,8 @@ class PreprocessedClip:
         """ Convert an animation clip to packets, grouped by time. """
         keyframes: dict[int, list[protocol_encoder.Packet]] = defaultdict(list)
         pkt: protocol_encoder.Packet
+        light_starts = sorted(kf.trigger_time_ms for kf in clip.keyframes
+                              if isinstance(kf, anim_encoder.AnimBackpackLights))
         for keyframe in clip.keyframes:
             if isinstance(keyframe, anim_encoder.AnimHeadAngle):
                 # Variability is not sent to the robot. The nominal angle is used.
@@ -99,20 +102,25 @@ class PreprocessedClip:
                 pkt = protocol_encoder.DriveWheels()
                 keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimBackpackLights):
-                left = lights.Color(rgb=(keyframe.left.red, keyframe.left.green, keyframe.left.blue))
-                front = lights.Color(rgb=(keyframe.front.red, keyframe.front.green, keyframe.front.blue))
-                middle = lights.Color(rgb=(keyframe.middle.red, keyframe.middle.green, keyframe.middle.blue))
-                back = lights.Color(rgb=(keyframe.back.red, keyframe.back.green, keyframe.back.blue))
-                right = lights.Color(rgb=(keyframe.right.red, keyframe.right.green, keyframe.right.blue))
+                left = lights.Color(rgb=keyframe.left.rgb())
+                front = lights.Color(rgb=keyframe.front.rgb())
+                middle = lights.Color(rgb=keyframe.middle.rgb())
+                back = lights.Color(rgb=keyframe.back.rgb())
+                right = lights.Color(rgb=keyframe.right.rgb())
                 pkt = protocol_encoder.AnimBackpackLights(colors=(left.to_int16(),
                                                                   front.to_int16(), middle.to_int16(), back.to_int16(),
                                                                   right.to_int16()))
                 keyframes[keyframe.trigger_time_ms].append(pkt)
-                off_light = lights.off.to_int16()
-                pkt = protocol_encoder.AnimBackpackLights(colors=(off_light,
-                                                                  off_light, off_light, off_light,
-                                                                  off_light))
-                keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)
+                # Turn the lights off at the end, unless the next light keyframe starts by then. Turning them off
+                # just before the next colors makes them flicker.
+                end_ms = keyframe.trigger_time_ms + keyframe.duration_ms
+                i = bisect.bisect_right(light_starts, keyframe.trigger_time_ms)
+                if i == len(light_starts) or light_starts[i] > end_ms:
+                    off_light = lights.off.to_int16()
+                    pkt = protocol_encoder.AnimBackpackLights(colors=(off_light,
+                                                                      off_light, off_light, off_light,
+                                                                      off_light))
+                    keyframes[end_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimFaceAnimation):
                 # TODO
                 pass

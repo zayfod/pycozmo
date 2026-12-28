@@ -7,6 +7,7 @@ from unittest import mock
 import pytest
 
 from pycozmo import anim_encoder
+from pycozmo import util
 
 from pycozmo.anim_encoder import (
     AnimClips,
@@ -21,6 +22,9 @@ from pycozmo.anim_encoder import (
     AnimRobotAudio,
     AnimTurnToRecordedHeading,
 )
+
+
+ANIM_DIR = util.get_cozmo_anim_dir()
 
 
 class TestClips:
@@ -416,6 +420,30 @@ class TestBackpackLights:
 
         data2 = clips.to_dict()
         assert data == data2
+
+    def test_fractions_round_trip(self) -> None:
+        light = anim_encoder.AnimLight(red=0.5, green=0.25, blue=1.0)
+        clips = AnimClips([anim_encoder.AnimClip("test", [AnimBackpackLights(middle=light)])])
+        f = io.BytesIO()
+        clips.to_fb_stream(f)
+        f.seek(0, io.SEEK_SET)
+        keyframe = AnimClips.from_fb_stream(f).clips[0].keyframes[0]
+        assert isinstance(keyframe, AnimBackpackLights)
+        assert keyframe.middle.to_dict() == pytest.approx([0.5, 0.25, 1.0, 0.0])
+        assert keyframe.middle.rgb() == (128, 64, 255)
+
+    def test_rgb_is_clamped(self) -> None:
+        assert anim_encoder.AnimLight(red=-0.1, green=1.5).rgb() == (0, 255, 0)
+
+
+@pytest.mark.skipif(not ANIM_DIR.exists(), reason="Cozmo resources not available")
+def test_stock_backpack_lights_are_fractions() -> None:
+    clip = AnimClips.from_fb_file(str(ANIM_DIR / "anim_bored_01.bin")).clips[0]
+    lights = [kf for kf in clip.keyframes if isinstance(kf, AnimBackpackLights)]
+    assert lights
+    values = [v for kf in lights for led in (kf.left, kf.front, kf.middle, kf.back, kf.right) for v in led.to_dict()]
+    assert all(0.0 <= v <= 1.0 for v in values)
+    assert any(255 in led.rgb() for kf in lights for led in (kf.left, kf.front, kf.middle, kf.back, kf.right))
 
 
 class TestTurnToRecordedHeading:

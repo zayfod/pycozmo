@@ -707,15 +707,19 @@ class AnimBodyMotion(AnimKeyframe):
 
 
 class AnimLight:
-    """ Light color class. """
+    """ Light color class. Components are fractions of the full intensity, from 0.0 to 1.0. """
 
-    def __init__(self, red: int = 0, green: int = 0, blue: int = 0, ir: int = 0) -> None:
-        self.red = int(red)
-        self.green = int(green)
-        self.blue = int(blue)
-        self.ir = int(ir)
+    def __init__(self, red: float = 0.0, green: float = 0.0, blue: float = 0.0, ir: float = 0.0) -> None:
+        self.red = float(red)
+        self.green = float(green)
+        self.blue = float(blue)
+        self.ir = float(ir)
 
-    def to_dict(self) -> list[int]:
+    def rgb(self) -> tuple[int, int, int]:
+        """ Red, green and blue as integers from 0 to 255. """
+        return (_to_byte(self.red), _to_byte(self.green), _to_byte(self.blue))
+
+    def to_dict(self) -> list[float]:
         """ Convert to a dictionary. """
         return [
             self.red,
@@ -725,7 +729,7 @@ class AnimLight:
         ]
 
     @classmethod
-    def from_dict(cls, data: list[int]) -> "AnimLight":
+    def from_dict(cls, data: list[float]) -> "AnimLight":
         """ Create from a dictionary. """
         return cls(
             red=data[0],
@@ -1128,3 +1132,8 @@ def get_clip_metadata(dspec: str) -> dict[str, ClipMetadata]:
     logger.debug("Loaded {} clip metadata in {:.02f} s.".format(len(res), time.perf_counter() - start_time))
 
     return res
+
+
+def _to_byte(fraction: float) -> int:
+    """ Convert a fraction of the full intensity to an integer from 0 to 255. """
+    return max(0, min(255, round(fraction * 255)))

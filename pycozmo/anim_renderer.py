@@ -197,7 +197,7 @@ class ClipRenderer:
         backpack = [(0, 0, 0)] * 5
         for lkf in self.lights:
             if lkf.trigger_time_ms <= t < lkf.trigger_time_ms + max(lkf.duration_ms, FRAME_MS):
-                backpack = [(c.red, c.green, c.blue) for c in (getattr(lkf, n) for n in BACKPACK_LIGHTS)]
+                backpack = [getattr(lkf, n).rgb() for n in BACKPACK_LIGHTS]
         motion = None
         for mkf in self.motions:
             if mkf.trigger_time_ms <= t < mkf.trigger_time_ms + mkf.duration_ms:

@@ -119,7 +119,7 @@ class TestClipRenderer:
         assert renderer.state_at(1000).head_angle_deg == pytest.approx(-20.0)
 
     def test_backpack_lights(self) -> None:
-        red = anim_encoder.AnimLight(red=255)
+        red = anim_encoder.AnimLight(red=1.0)
         clip = anim_encoder.AnimClip("test", [
             anim_encoder.AnimBackpackLights(trigger_time_ms=100, duration_ms=200, middle=red),
         ])
