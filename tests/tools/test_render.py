@@ -1,7 +1,12 @@
+import pathlib
 import subprocess
+import sys
 from unittest import mock
 
 import pytest
+from PIL import Image
+
+import pycozmo
 
 from pycozmo import anim_encoder
 from pycozmo import anim_renderer
@@ -33,3 +38,19 @@ def test_render_segment_kills_ffmpeg_on_error() -> None:
             render.render_segment(([(0, 1, "anim_test.bin", clip)], "out.mp4", "ffmpeg", "", True, True))
     proc.kill.assert_called_once()
     proc.wait.assert_called_once()
+
+
+def test_list_includes_sprite_duration(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sprite_dir = tmp_path / "faceAnimations" / "face_test"
+    sprite_dir.mkdir(parents=True)
+    for i in range(4):
+        Image.new("L", (128, 64)).save(sprite_dir / f"{i}.png")
+    clip = anim_encoder.AnimClip("test", [
+        anim_encoder.AnimFaceAnimation(trigger_time_ms=15, anim_name="face_test"),
+    ])
+    with mock.patch.object(sys, "argv", ["pycozmo_render", "--list"]), \
+            mock.patch.object(pycozmo.util, "check_assets"), \
+            mock.patch.object(pycozmo.util, "get_cozmo_anim_dir", return_value=tmp_path / "animations"), \
+            mock.patch.object(render, "load_clips", return_value=[("test.bin", clip)]):
+        render.main()
+    assert "0.15 s  test.bin" in capsys.readouterr().out
