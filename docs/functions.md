@@ -413,6 +413,9 @@ Cube Accelerometers
 Cube accelerometer value reception can be enabled with the `StreamObjectAccel` message. Values are communicated about
 every 35 ms with the `ObjectAccel` message.
 
+Run `python examples/cube_acceleration.py` from the repository root to connect a powered light cube and print the
+reported x, y, and z readings. Move the cube to see the readings change, and press Ctrl+C to stop.
+
 In addition, the robot performs basic cube accelerometer data processing and provides basic events with the following
 messages:  
 
