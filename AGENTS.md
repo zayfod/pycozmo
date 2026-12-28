@@ -15,10 +15,11 @@ pip install -e . --group dev
 ruff check
 mypy
 pytest
+sphinx-build -W --keep-going -b html docs/source docs/source/build/html
 ```
 
-All three must pass. CI runs them with Python 3.11 to 3.15 on Linux, and a subset of these versions on Windows
-and macOS.
+All four must pass. CI runs the first three with Python 3.11 to 3.15 on Linux, and a subset of these versions on
+Windows and macOS, and builds the documentation on Linux.
 
 - Lines are at most 120 characters.
 - Type hints use Python 3.11+ syntax (`list[int]`, `X | None`). mypy runs in strict mode, so every function needs
@@ -40,7 +41,8 @@ Code layout
   `pyproject.toml`. `pycozmo/tools/protocol_generator.py` is a development tool and is not installed as a command.
 - `examples/`: runnable scripts.
 - `tests/`: pytest tests, laid out like the package. Shared test helpers are modules in `tests/`.
-- `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs.
+- `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs. Add new modules to
+  `docs/source/api.rst`.
 
 Order each module as: module docstring, imports (standard library, third-party, local, separated by blank lines),
 `__all__`, constants, variables, classes, functions. Import PyCozmo modules one per line (`from . import event`,
@@ -50,15 +52,21 @@ Order each module as: module docstring, imports (standard library, third-party, 
 Conventions
 -----------
 
-- Every library change adds a short entry to the "Unreleased" section of [CHANGES.md](CHANGES.md). Credit outside
-  contributors there ("thanks to Name / login") and with a `Co-authored-by` trailer.
+- Every library change adds a short entry at the end of the "Unreleased" section of [CHANGES.md](CHANGES.md), with
+  continuation lines indented by 4 spaces. Credit outside contributors there ("thanks to Name / login") and with a
+  `Co-authored-by` trailer.
 - Documentation for a change goes in the same pull request. Keep docs high-level and short.
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.
 - Write tests in pytest style: plain `assert` statements, `pytest.raises()`, `pytest.approx()` and fixtures, not
   `unittest.TestCase`.
+- Avoid real-time sleeps in tests: patch `time` or drive the code step by step instead.
+- Check assumptions about Cozmo's resources (value ranges, formats) against the real files, in tests that are
+  skipped when the resources are absent.
 - Keep public API changes deliberate and listed in CHANGES.md.
 - Don't use nested functions. Use methods or module-level functions instead.
+- Don't use `assert` to check data from files or the robot: `python -O` removes asserts. Raise `ValueError`.
+- Open text files with `encoding="utf-8"`.
 - Never add links to agent sessions (such as Claude Code session URLs or `Claude-Session:` trailers) to pull
   requests or commit messages.
 - Never add "Generated with Claude Code" lines to commit messages or pull requests. Credit an agent only with a

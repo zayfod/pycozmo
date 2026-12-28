@@ -19,6 +19,8 @@ pycozmo package
     pycozmo.behavior.play_arbitrary_anim
     pycozmo.behavior.pounce_on_motion
     pycozmo.behavior.react_to_cliff
+    pycozmo.behavior.react_to_on_charger
+    pycozmo.behavior.react_to_pickup
     pycozmo.behavior.reaction_trigger
     pycozmo.expressions.expressions
     pycozmo.activity
