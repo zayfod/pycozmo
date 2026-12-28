@@ -175,7 +175,8 @@ class ClipRenderer:
         for start, sprites in reversed(self.sprites):
             if not sprites or t < start:
                 continue
-            idx = int((t - start) / FRAME_MS)
+            # Multiply by the integer frame rate before dividing to avoid rounding exact frame boundaries down.
+            idx = int((t - start) * robot.FRAME_RATE / 1000)
             if idx < len(sprites) or i < 0 or self.face_times[i] < start + (len(sprites) - 1) * FRAME_MS:
                 return sprites[min(idx, len(sprites) - 1)]
             break
