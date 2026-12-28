@@ -1,10 +1,12 @@
 import io
-from unittest.mock import patch
+import random
+from unittest.mock import Mock, patch
 
 from PIL import Image
 import pytest
 
 import pycozmo
+from pycozmo import event
 from pycozmo import protocol_encoder
 
 
@@ -31,6 +33,34 @@ class TestImageTimestamp:
             cli._on_image_chunk(cli, pkt)
 
         assert cli.last_image_timestamp == 12345
+
+    @pytest.mark.parametrize("chunk_size", [400, 1150])
+    def test_jpeg_larger_than_raw_pixels(self, chunk_size: int) -> None:
+        buf = io.BytesIO()
+        Image.frombytes("RGB", (16, 16), random.Random(0).randbytes(16 * 16 * 3)).save(buf, "JPEG", quality=95)
+        jpeg = buf.getvalue()
+        assert 16 * 16 * 3 < len(jpeg) <= 1150
+        chunks = [jpeg[i:i + chunk_size] for i in range(0, len(jpeg), chunk_size)]
+        cli = pycozmo.Client()
+        on_image = Mock()
+        cli.add_handler(protocol_encoder.ImageChunk, cli._on_image_chunk)
+        cli.add_handler(event.EvtNewRawCameraImage, on_image)
+        with cli.conn.sock:
+            for chunk_id, data in enumerate(chunks):
+                pkt = protocol_encoder.ImageChunk(
+                    frame_timestamp=12345 if chunk_id == len(chunks) - 1 else 0,
+                    image_id=1,
+                    image_encoding=protocol_encoder.ImageEncoding.JPEGColor,
+                    image_resolution=protocol_encoder.ImageResolution.VerificationSnapshot,
+                    image_chunk_count=len(chunks),
+                    chunk_id=chunk_id,
+                    data=data)
+                cli.conn._on_packet_received(protocol_encoder.ImageChunk.from_bytes(pkt.to_bytes()))
+
+        on_image.assert_called_once()
+        assert cli.last_image_timestamp == 12345
+        with Image.open(io.BytesIO(jpeg)) as expected:
+            assert on_image.call_args.args[1].tobytes() == expected.convert("RGB").tobytes()
 
 
 class TestCameraExposure:

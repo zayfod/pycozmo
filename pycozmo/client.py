@@ -229,10 +229,9 @@ class Client(event.Dispatcher):
 
     def _reset_partial_state(self) -> None:
         self._partial_image_timestamp: int | None = None
-        self._partial_data: np.ndarray | None = None
+        self._partial_data = bytearray()
         self._partial_image_id: int | None = None
         self._partial_invalid = False
-        self._partial_size = 0
         self._partial_image_encoding: protocol_encoder.ImageEncoding | None = None
         self._partial_image_resolution: protocol_encoder.ImageResolution | None = None
         self._last_chunk_id = -1
@@ -256,11 +255,6 @@ class Client(event.Dispatcher):
             self._partial_image_encoding = protocol_encoder.ImageEncoding(pkt.image_encoding)
             self._partial_image_resolution = protocol_encoder.ImageResolution(pkt.image_resolution)
 
-            image_resolution = protocol_encoder.ImageResolution(pkt.image_resolution)
-            width, height = camera.RESOLUTIONS[image_resolution]
-            max_size = width * height * 3  # 3 bytes per pixel (RGB)
-            self._partial_data = np.empty(max_size, dtype=np.uint8)
-
         if pkt.chunk_id != (self._last_chunk_id + 1) or pkt.image_id != self._partial_image_id:
             logger.debug("Image missing chunks - discarding (last_chunk_id=%d partial_image_id=%s).",
                          self._last_chunk_id, self._partial_image_id)
@@ -268,12 +262,7 @@ class Client(event.Dispatcher):
             self._partial_invalid = True
             return
 
-        if self._partial_data is None:
-            # No image in progress.
-            return
-        offset = self._partial_size
-        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(bytes(pkt.data), dtype=np.uint8)
-        self._partial_size += len(pkt.data)
+        self._partial_data.extend(pkt.data)
         self._last_chunk_id = pkt.chunk_id
         # The first chunks of an image carry a frame timestamp of 0. Keep the one from the last chunk.
         self._partial_image_timestamp = pkt.frame_timestamp
@@ -283,25 +272,25 @@ class Client(event.Dispatcher):
             self._reset_partial_state()
 
     def _process_completed_image(self) -> None:
-        if self._partial_data is None or self._partial_image_resolution is None:
-            # No image in progress.
+        if not self._partial_data or self._partial_image_resolution is None:
             return
-        data = self._partial_data[0:self._partial_size]
+        data = bytes(self._partial_data)
 
         # The first byte of the image is whether or not it is in color
         is_color_image = data[0] != 0
 
         if self._partial_image_encoding == protocol_encoder.ImageEncoding.JPEGMinimizedGray:
             width, height = camera.RESOLUTIONS[self._partial_image_resolution]
+            mini = np.frombuffer(data, dtype=np.uint8)
 
             if is_color_image:
                 # Color images are half width
                 width = width // 2
-                data = camera.minicolor_to_jpeg(data, width, height)
+                data = camera.minicolor_to_jpeg(mini, width, height).tobytes()
             else:
-                data = camera.minigray_to_jpeg(data, width, height)
+                data = camera.minigray_to_jpeg(mini, width, height).tobytes()
 
-        image = Image.open(io.BytesIO(data.tobytes())).convert('RGB')
+        image = Image.open(io.BytesIO(data)).convert('RGB')
 
         # Color images need to be resized to the proper resolution
         if is_color_image:
