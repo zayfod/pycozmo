@@ -4,6 +4,7 @@ Revision History
 Unreleased
 ----------
 - Fixed Dispatcher.wait_for() leaving its handler registered after a timeout (thanks to leeven6539).
+- Included the inline type hints in type checking of projects that install PyCozmo (thanks to leeven6539).
 - Added accelerometer and gyroscope readings to the IMU example (thanks to leeven6539).
 - Replaced flake8 with ruff for linting.
 - Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
@@ -26,6 +27,7 @@ Unreleased
 - Renamed the EnableAnimationState command to InitAnimController, after its name in the Cozmo app.
 - Added docstrings to all public classes, methods and functions, and the vorbis and json_loader modules to the API
     documentation.
+- Fixed the JSON resource loader treating // inside quoted strings as a comment (thanks to leeven6539).
 - Client.camera_config now includes the camera skew and the image size from the robot's camera calibration. Added
     CameraConfig.from_calibration().
 - Added camera motion detection: Client.vision.enable_motion_detection() reports EvtMotionDetected and
@@ -52,6 +54,7 @@ Unreleased
 - Added off-line animation rendering: pycozmo.anim_renderer turns animation clips into per-frame display,
     head, lift and backpack light states, and pycozmo_render renders them to MP4 or GIF without a robot
     (thanks to MarkDrei).
+- Fixed off-line animation previews ending before the final face sprite (thanks to leeven6539).
 - Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
     WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
     SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).

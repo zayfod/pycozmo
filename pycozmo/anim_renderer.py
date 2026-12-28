@@ -14,7 +14,6 @@ sequences) are played back frame by frame, and head and lift keyframes move line
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import lru_cache
-import os
 import pathlib
 
 from PIL import Image
@@ -82,11 +81,26 @@ def to_display(face: Image.Image) -> Image.Image:
     return Image.fromarray(out, mode="L")
 
 
-def clip_duration_ms(clip: anim_encoder.AnimClip) -> int:
-    """ Clip duration: end of the last keyframe. """
+def _sprite_paths(face_anim_dir: pathlib.Path | None, name: str) -> list[pathlib.Path]:
+    if face_anim_dir is None:
+        return []
+    directory = face_anim_dir / name
+    if not directory.is_dir():
+        return []
+    return sorted((path for path in directory.iterdir() if path.name.lower().endswith(".png")),
+                  key=lambda path: path.name)
+
+
+def clip_duration_ms(clip: anim_encoder.AnimClip, face_anim_dir: str | pathlib.Path | None = None) -> int:
+    """ Clip duration, including face sprite sequences if their directory is provided. """
+    face_dir = pathlib.Path(face_anim_dir) if face_anim_dir else None
     end = 0
     for kf in clip.keyframes:
-        end = max(end, getattr(kf, "trigger_time_ms", 0) + getattr(kf, "duration_ms", 0))
+        duration = getattr(kf, "duration_ms", 0)
+        if isinstance(kf, anim_encoder.AnimFaceAnimation):
+            count = len(_sprite_paths(face_dir, kf.anim_name))
+            duration = (count * 1000 + robot.FRAME_RATE - 1) // robot.FRAME_RATE
+        end = max(end, getattr(kf, "trigger_time_ms", 0) + duration)
     return end
 
 
@@ -121,7 +135,7 @@ class ClipRenderer:
         self.clip = clip
         self.face_anim_dir = pathlib.Path(face_anim_dir) if face_anim_dir else None
         self.interpolate = interpolate
-        self.duration_ms = clip_duration_ms(clip)
+        self.duration_ms = clip_duration_ms(clip, self.face_anim_dir)
 
         kfs = clip.keyframes
         faces = sorted((kf for kf in kfs if isinstance(kf, anim_encoder.AnimProceduralFace)),
@@ -140,17 +154,11 @@ class ClipRenderer:
         self.audio_times = [kf.trigger_time_ms for kf in kfs if isinstance(kf, anim_encoder.AnimRobotAudio)]
 
     def _load_sprites(self, name: str) -> list[Image.Image]:
-        if not self.face_anim_dir:
-            return []
-        dspec = self.face_anim_dir / name
-        if not dspec.is_dir():
-            return []
         sprites = []
-        for fname in sorted(os.listdir(dspec)):
-            if fname.lower().endswith(".png"):
-                im = Image.open(dspec / fname).convert("L").resize(
-                    (procedural_face.DEFAULT_WIDTH, procedural_face.DEFAULT_HEIGHT))
-                sprites.append(im.point(lambda p: 255 if p > 127 else 0).convert("1"))
+        for path in _sprite_paths(self.face_anim_dir, name):
+            im = Image.open(path).convert("L").resize(
+                (procedural_face.DEFAULT_WIDTH, procedural_face.DEFAULT_HEIGHT))
+            sprites.append(im.point(lambda p: 255 if p > 127 else 0).convert("1"))
         return sprites
 
     @property
@@ -167,7 +175,8 @@ class ClipRenderer:
         for start, sprites in reversed(self.sprites):
             if not sprites or t < start:
                 continue
-            idx = int((t - start) / FRAME_MS)
+            # Multiply by the integer frame rate before dividing to avoid rounding exact frame boundaries down.
+            idx = int((t - start) * robot.FRAME_RATE / 1000)
             if idx < len(sprites) or i < 0 or self.face_times[i] < start + (len(sprites) - 1) * FRAME_MS:
                 return sprites[min(idx, len(sprites) - 1)]
             break

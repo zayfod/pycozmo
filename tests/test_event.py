@@ -218,6 +218,16 @@ class TestWaitFor:
         self.d.dispatch(EvtTest)
         assert r.names() == ["method", "once"]
 
+    def dispatch_before_removal(self, evt: Any, handler: event.Handler) -> None:
+        self.d.dispatch(evt)
+        event.Dispatcher.del_handler(self.d, evt, handler)
+
+    def test_wait_for_event_during_timeout_cleanup(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Deliver the event after wait() times out but before the waiter is removed.
+        monkeypatch.setattr(self.d, "del_handler", self.dispatch_before_removal)
+        self.d.wait_for(EvtTest, timeout=0)
+        assert self.d.dispatch_handlers[EvtTest] == []
+
     def test_wait_for_keeps_other_handlers(self) -> None:
         # wait_for() uses a one-shot handler, which must not cause the following handlers to be skipped.
         r = Recorder()

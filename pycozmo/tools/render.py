@@ -216,7 +216,7 @@ def main() -> None:
 
     if args.list:
         for fname, clip in clips:
-            print(f"{clip.name:50} {anim_renderer.clip_duration_ms(clip) / 1000:6.2f} s  {fname}")
+            print(f"{clip.name:50} {anim_renderer.clip_duration_ms(clip, face_dir) / 1000:6.2f} s  {fname}")
         print(f"{len(clips)} clips")
         return
 
@@ -225,7 +225,7 @@ def main() -> None:
     items = [(i, total, fname, clip) for i, (fname, clip) in enumerate(clips)]
     jobs = max(1, min(args.jobs, total))
     # Contiguous chunks of roughly equal duration keep the clip order in the final video.
-    durations = [anim_renderer.clip_duration_ms(c) + 333 for _, c in clips]
+    durations = [anim_renderer.clip_duration_ms(c, face_dir) + 333 for _, c in clips]
     target = sum(durations) / jobs
     chunks: list[list[Item]] = [[]]
     acc = 0.0
