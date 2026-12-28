@@ -208,8 +208,15 @@ class TestWaitFor:
         assert self.d.dispatch_handlers[EvtTest] == []
 
     def test_wait_for_timeout(self) -> None:
-        with pytest.raises(exception.Timeout):
-            self.d.wait_for(EvtTest, timeout=0.01)
+        r = Recorder()
+        regular = self.d.add_handler(EvtTest, r.method)
+        once = self.d.add_handler(EvtTest, r.handler("once"), one_shot=True)
+        for _ in range(3):
+            with pytest.raises(exception.Timeout):
+                self.d.wait_for(EvtTest, timeout=0)
+        assert self.d.dispatch_handlers[EvtTest] == [regular, once]
+        self.d.dispatch(EvtTest)
+        assert r.names() == ["method", "once"]
 
     def test_wait_for_keeps_other_handlers(self) -> None:
         # wait_for() uses a one-shot handler, which must not cause the following handlers to be skipped.
