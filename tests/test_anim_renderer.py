@@ -57,6 +57,26 @@ class TestClipRenderer:
         procedural = np.array(anim_renderer.render_face_params(tuple(face_kf(1000).face_params())))
         assert np.array_equal(np.array(renderer.face_at(1000)), procedural)
 
+    def test_sprite_sequence_extends_clip_duration(self, tmp_path: pathlib.Path) -> None:
+        sprite_dir = tmp_path / "face_test"
+        sprite_dir.mkdir()
+        expected = []
+        for i, x in enumerate((4, 34, 64, 94)):
+            im = Image.new("L", (128, 64))
+            im.paste(255, (x, 20, x + 16, 40))
+            im.save(sprite_dir / f"face_test_{i:02}.png")
+            expected.append(np.array(im.convert("1")))
+        clip = anim_encoder.AnimClip("test", [
+            anim_encoder.AnimFaceAnimation(trigger_time_ms=15, anim_name="face_test"),
+        ])
+        renderer = anim_renderer.ClipRenderer(clip, face_anim_dir=tmp_path)
+        states = list(renderer)
+        assert all(any(np.array_equal(np.array(state.face), sprite) for state in states) for sprite in expected)
+        assert renderer.duration_ms == 149
+        assert anim_renderer.clip_duration_ms(clip, face_anim_dir=tmp_path) == renderer.duration_ms
+        assert anim_renderer.clip_duration_ms(clip) == 15
+        assert anim_renderer.clip_duration_ms(clip, face_anim_dir=tmp_path / "missing") == 15
+
     def test_head_and_lift_tracks(self) -> None:
         clip = anim_encoder.AnimClip("test", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=1000, angle_deg=40),
