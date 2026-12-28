@@ -155,6 +155,7 @@ Advanced:
     Logitech Gamepad F310
 - [video.py](examples/video.py) - demonstrates visualizing video captured from the camera back on display
 - [motion.py](examples/motion.py) - demonstrates camera motion detection: Cozmo's eyes look toward motion
+- [cube_acceleration.py](examples/cube_acceleration.py) - demonstrates streaming light cube accelerometer readings
 - [cube_lights.py](examples/cube_lights.py) - demonstrates cube connection and LED control
 - [cube_light_animation.py](examples/cube_light_animation.py) - demonstrates cube LED animation control
 - [charger_lights.py](examples/charger_lights.py) - demonstrates Cozmo charging platform LED control
