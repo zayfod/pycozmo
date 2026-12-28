@@ -435,6 +435,13 @@ class TestBackpackLights:
     def test_rgb_is_clamped(self) -> None:
         assert anim_encoder.AnimLight(red=-0.1, green=1.5).rgb() == (0, 255, 0)
 
+    def test_default_lights_are_not_shared(self) -> None:
+        a = AnimBackpackLights()
+        b = AnimBackpackLights()
+        a.left.red = 1.0
+        assert b.left.red == 0.0
+        assert a.left is not a.right
+
 
 @pytest.mark.skipif(not ANIM_DIR.exists(), reason="Cozmo resources not available")
 def test_stock_backpack_lights_are_fractions() -> None:

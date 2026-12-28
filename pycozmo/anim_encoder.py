@@ -745,19 +745,20 @@ class AnimBackpackLights(AnimKeyframe):
     def __init__(self,
                  trigger_time_ms: int = 0,
                  duration_ms: int = 0,
-                 left: AnimLight = AnimLight(),
-                 front: AnimLight = AnimLight(),
-                 middle: AnimLight = AnimLight(),
-                 back: AnimLight = AnimLight(),
-                 right: AnimLight = AnimLight()):
+                 left: AnimLight | None = None,
+                 front: AnimLight | None = None,
+                 middle: AnimLight | None = None,
+                 back: AnimLight | None = None,
+                 right: AnimLight | None = None):
         super().__init__()
         self.trigger_time_ms = int(trigger_time_ms)  # uint32
         self.duration_ms = int(duration_ms)  # uint32
-        self.left = left  # [float]
-        self.front = front  # [float]
-        self.middle = middle  # [float]
-        self.back = back  # [float]
-        self.right = right  # [float]
+        # A new AnimLight for each default, so that keyframes do not share them.
+        self.left = left or AnimLight()  # [float]
+        self.front = front or AnimLight()  # [float]
+        self.middle = middle or AnimLight()  # [float]
+        self.back = back or AnimLight()  # [float]
+        self.right = right or AnimLight()  # [float]
 
     def to_dict(self) -> dict[str, Any]:
         return {

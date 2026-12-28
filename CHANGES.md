@@ -68,6 +68,7 @@ Unreleased
 - Fixed animation backpack lights staying off. AnimLight components are fractions of the full intensity, from 0.0
     to 1.0, as in Cozmo's animation files; AnimLight.rgb() converts them to 0-255. Lights are no longer turned off
     between consecutive keyframes, which made them flicker.
+- Backpack light keyframes created without colors no longer share their default AnimLight objects.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
