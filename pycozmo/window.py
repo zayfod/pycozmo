@@ -17,7 +17,7 @@ __all__ = [
 ]
 
 
-class BaseWindow(object):
+class BaseWindow:
     """ Base communication window class. """
 
     def __init__(self, seq_bits: int, size: int | None = None, max_seq: int | None = None) -> None:

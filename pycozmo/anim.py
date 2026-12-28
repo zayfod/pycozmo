@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 
-class PreprocessedClip(object):
+class PreprocessedClip:
     """ Preprocessed animation clip that can be played back. """
 
     def __init__(self, keyframes: dict[int, list[protocol_encoder.Packet]] | None = None,

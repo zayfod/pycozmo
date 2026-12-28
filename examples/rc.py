@@ -25,7 +25,7 @@ except ImportError:
 import pycozmo
 
 
-class XboxController(object):
+class XboxController:
     """ Xbox controller input handler class. """
 
     # Get device ID.
@@ -84,7 +84,7 @@ class XboxController(object):
         return res
 
 
-class InputThread(object):
+class InputThread:
     """ Thread for reading input. """
 
     def __init__(self, controller: XboxController, handler: Callable[[Any], None]) -> None:
@@ -125,7 +125,7 @@ class InputThread(object):
         logging.debug("Input thread stopped.")
 
 
-class RCApp(object):
+class RCApp:
     """ Application class. """
 
     def __init__(self, event_device: str | None = None) -> None:

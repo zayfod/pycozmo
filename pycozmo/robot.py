@@ -82,7 +82,7 @@ GRAVITY = 9806.65
 ORIENTATION_THRESHOLD = 0.8
 
 
-class RobotStatusFlag(object):
+class RobotStatusFlag:
     """ Robot status flags, reported in RobotState.status. """
 
     # Robot status flags.
@@ -136,7 +136,7 @@ class RobotOrientation(enum.Enum):
     ON_RIGHT_SIDE = 4
 
 
-class LiftPosition(object):
+class LiftPosition:
     """
     Represents the position of Cozmo's lift.
 

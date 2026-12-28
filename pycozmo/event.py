@@ -55,11 +55,11 @@ __all__ = [
 ]
 
 
-class Event(object):
+class Event:
     """ Base class for events. """
 
 
-class Handler(object):
+class Handler:
     """ Event handler class. """
     def __init__(self, f: Callable[..., Any], one_shot: bool) -> None:
         self.f = f
@@ -214,7 +214,7 @@ class EvtBehaviorDone(Event):
     """ Triggered when a behavior has completed. """
 
 
-class Dispatcher(object):
+class Dispatcher:
     """ Event dispatcher class. """
 
     def __init__(self) -> None:

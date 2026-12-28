@@ -706,7 +706,7 @@ class AnimBodyMotion(AnimKeyframe):
         )
 
 
-class AnimLight(object):
+class AnimLight:
     """ Light color class. """
 
     def __init__(self, red: int = 0, green: int = 0, blue: int = 0, ir: int = 0) -> None:
@@ -1063,7 +1063,7 @@ class AnimEvent(AnimKeyframe):
         )
 
 
-class ClipMetadata(object):
+class ClipMetadata:
     """ Animation clip metadata class. """
     def __init__(self,
                  fspec: str,

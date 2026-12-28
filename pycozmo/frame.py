@@ -18,7 +18,7 @@ __all__ = [
 ]
 
 
-class Frame(object):
+class Frame:
     """ Cozmo protocol frame. """
 
     __slots__ = [

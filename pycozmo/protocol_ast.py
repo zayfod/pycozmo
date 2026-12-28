@@ -180,7 +180,7 @@ class Int32Argument(IntArgument):
         return "int32"
 
 
-class EnumMember(object):
+class EnumMember:
     """ Enumeration member. """
 
     def __init__(self, name: str, value: int, description: str | None = None):
@@ -189,7 +189,7 @@ class EnumMember(object):
         self.value = int(value)
 
 
-class Enum(object):
+class Enum:
     """ Enumeration. """
 
     def __init__(self, name: str, description: str | None = None,
@@ -331,7 +331,7 @@ class Keyframe(Packet):
         super().__init__(PacketType.KEYFRAME, "Keyframe", description=description)
 
 
-class Protocol(object):
+class Protocol:
     """ Protocol declaration. """
 
     def __init__(self, enums: list[Enum], structs: list[Struct], packets: list[Packet]):

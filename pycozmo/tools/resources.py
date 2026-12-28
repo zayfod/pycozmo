@@ -34,7 +34,7 @@ def download(fspec: pathlib.Path, url: str = OBB_URL) -> bool:
                     break
                 f.write(data)
         return True
-    except Exception:   # noqa
+    except Exception:
         return False
 
 
@@ -48,7 +48,7 @@ def extract(fspec: pathlib.Path, dspec: pathlib.Path) -> bool:
         with zipfile.ZipFile(str(fspec), "r") as f:
             f.extractall(str(dspec))
         return True
-    except Exception:   # noqa
+    except Exception:
         return False
 
 

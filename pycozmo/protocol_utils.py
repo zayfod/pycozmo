@@ -179,7 +179,7 @@ def get_object_farray_size(value: Sequence[Sized], length: int) -> int:
         return sum(get_object_size(element) for element in value)
 
 
-class BinaryReader(object):
+class BinaryReader:
     """ Used to read in a stream of binary data, keeping track of the current position. """
 
     def __init__(self, buffer: bytes, offset: int = 0) -> None:
@@ -268,7 +268,7 @@ class BinaryReader(object):
         return [from__reader_method(self) for _ in range(length)]
 
 
-class BinaryWriter(object):
+class BinaryWriter:
     """ Used to write out a stream of binary data. """
 
     def __init__(self) -> None:

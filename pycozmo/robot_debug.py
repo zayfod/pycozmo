@@ -1663,7 +1663,7 @@ def get_debug_message(name_id: int, format_id: int, args: Sequence[Any]) -> str 
             try:
                 if fmt[1] != len(args):
                     raise ValueError("Expected {} arguments.".format(fmt[1]))
-                msg = (fmt[0] % tuple(args))    # noqa
+                msg = (fmt[0] % tuple(args))
             except (TypeError, ValueError):
                 # The robot sent arguments that don't match the format.
                 msg = "{} {}".format(fmt[0], list(args))

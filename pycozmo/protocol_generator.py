@@ -131,7 +131,7 @@ def int_to_str(value: int, base: int = 10) -> str:
     return res
 
 
-class ProtocolGenerator(object):
+class ProtocolGenerator:
     """ Generates the protocol encoder module from the protocol declaration. """
 
     def __init__(self, f: TextIO) -> None:

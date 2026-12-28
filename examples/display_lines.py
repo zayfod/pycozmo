@@ -17,7 +17,7 @@ DOT_SIZE = 1
 LINE_WIDTH = 1
 
 
-class Dot(object):
+class Dot:
 
     def __init__(self, x: int, y: int, vx: int, vy: int):
         self.x = x
