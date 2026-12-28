@@ -53,8 +53,9 @@ Conventions
 -----------
 
 - Every library change adds a short entry at the end of the "Unreleased" section of [CHANGES.md](CHANGES.md), with
-  continuation lines indented by 4 spaces. Credit outside contributors there ("thanks to Name / login") and with a
-  `Co-authored-by` trailer.
+  continuation lines indented by 4 spaces. Credit outside contributors there ("thanks to Name / @login", or
+  "@login" without a name) and with a `Co-authored-by` trailer. The release notes are the release's CHANGES.md
+  section, so GitHub links and notifies the contributors once, when the release is published.
 - Documentation for a change goes in the same pull request. Keep docs high-level and short.
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.

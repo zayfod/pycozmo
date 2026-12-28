@@ -1,76 +1,97 @@
 Revision History
 ================
 
-Unreleased
-----------
-- Read and write JSON files and ffmpeg concat lists as UTF-8 independently of the platform locale
-    (thanks to leeven6539).
-- Fixed Dispatcher.wait_for() leaving its handler registered after a timeout (thanks to leeven6539).
-- Included the inline type hints in type checking of projects that install PyCozmo (thanks to leeven6539).
-- Added accelerometer and gyroscope readings to the IMU example (thanks to leeven6539).
-- Replaced flake8 with ruff for linting.
-- Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
-    code, and fixed their findings.
-- Added type hints to all code, including the generated protocol encoder, and enabled mypy strict mode.
-- The Client.drive_wheels() acceleration arguments no longer accept None, which failed with a TypeError.
-- BinaryReader.seek_set() and seek_cur() now raise ValueError for invalid offsets, instead of moving past the end
-    of the buffer. Frames with a packet length past the end of the frame are rejected.
-- Added descriptions to the protocol declaration. They appear as docstrings and comments in the protocol encoder.
-- Fixed changes of the IS_ANIMATING_IDLE status flag triggering EvtRobotAnimatingChange instead of
-    EvtRobotAnimatingIdleChange.
-- Fixed Client.lift_position. RobotState reports the lift arm angle in radians, not the lift height, so its
-    lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / ssavrim).
-- Fixed animations failing with a ValueError after 255 animations, because the animation ID was not wrapped to one
-    byte (thanks to Sebastien Savrimoutou / ssavrim and Gaétan / gaetsiffert).
-- Fixed ImageDecoder shifting parts of some images by a column, when a blank column follows a drawn one.
-- Errors in the connection send thread are now logged instead of ignored (thanks to Arthur / RetroAndDev).
-- Fixed animations playing slower than intended. An empty frame was added after every keyframe. Keyframes are now
-    sent in the frame that contains their trigger time (thanks to MarkDrei and Gaétan / gaetsiffert).
-- Renamed the EnableAnimationState command to InitAnimController, after its name in the Cozmo app.
-- Added docstrings to all public classes, methods and functions, and the vorbis and json_loader modules to the API
-    documentation.
-- Fixed the JSON resource loader treating // inside quoted strings as a comment (thanks to leeven6539).
-- Client.camera_config now includes the camera skew and the image size from the robot's camera calibration. Added
-    CameraConfig.from_calibration().
-- Added camera motion detection: Client.vision.enable_motion_detection() reports EvtMotionDetected and
-    EvtPeripheralMotion events. The brain enables it as configured in the Cozmo app's vision_config.json. See
-    examples/motion.py .
-- The brain turns toward motion at the edges of the camera image and pounces on motion with the new
-    PounceOnMotion behavior.
-- The brain enables stopping at cliffs and drives off the charger at start, with the DriveOffCharger behavior. Added
-    Client.enable_stop_on_cliff().
-- Moved behaviors to the pycozmo.behavior package, with a module for each behavior class.
-- Converted the tests from unittest to pytest style and moved them to a top-level tests directory, so that they
-    are no longer installed with the package.
-- Added the ReactToPickup and ReactToOnCharger behaviors. The robot reacts while it is held, less and less often,
-    and goes to sleep on the charger. Behaviors can disable reaction triggers while they run, with
-    Behavior.disabled_reaction_triggers.
-- The brain uses one thread instead of two. Emotions are updated once per second instead of 30 times.
-- Added Client.cliff_data_raw and Client.calibrate_motors().
-- Fixed the connection send thread using a whole CPU core while the send window is full, e.g. when Wi-Fi stalls, and
-    after disconnecting. The connection thread wakes up less often when idle.
-- Loading animation groups, and so starting the brain, is about 1 s faster. Resource files are indexed once instead of
-    being searched for each group.
-- Made the conversion of camera images to JPEG about 60 times faster.
-- Made the encoding of display images about 10 times faster. Animations start sooner when first played.
-- Added off-line animation rendering: pycozmo.anim_renderer turns animation clips into per-frame display,
-    head, lift and backpack light states, and pycozmo_render renders them to MP4 or GIF without a robot
-    (thanks to MarkDrei).
-- Fixed off-line animation previews ending before the final face sprite (thanks to leeven6539).
-- Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
-    WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
-    SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).
+v0.11.0 (Dec 28, 2026)
+----------------------
+
+### Animations, faces and sound
+
 - Animations play with their sound. Client.load_anims() loads Cozmo's soundbanks, and Client.play_anim() mixes
     the clip's sounds and sends them with its frames. Added audio.encode_pcm() and util.get_cozmo_sound_dir().
-- Fixed Client.robot_orientation taking a turn of more than 23 degrees for lying on a side. The orientation now
-    comes from the direction of gravity, measured by the accelerometer in the head. Added robot.get_orientation()
-    and robot.get_body_accel().
+- Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
+    WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
+    SoundBankReader now reads containers and parent IDs (thanks to @MarkDrei).
+- Added off-line animation rendering: pycozmo.anim_renderer turns animation clips into per-frame display,
+    head, lift and backpack light states, and pycozmo_render renders them to MP4 or GIF without a robot
+    (thanks to @MarkDrei).
+- Fixed animations playing slower than intended. An empty frame was added after every keyframe. Keyframes are now
+    sent in the frame that contains their trigger time (thanks to @MarkDrei and Gaétan / @gaetsiffert).
+- Fixed animations failing with a ValueError after 255 animations, because the animation ID was not wrapped to one
+    byte (thanks to Sebastien Savrimoutou / @ssavrim and Gaétan / @gaetsiffert).
 - Fixed animation backpack lights staying off. AnimLight components are fractions of the full intensity, from 0.0
     to 1.0, as in Cozmo's animation files; AnimLight.rgb() converts them to 0-255. Lights are no longer turned off
     between consecutive keyframes, which made them flicker.
 - Backpack light keyframes created without colors no longer share their default AnimLight objects.
+- Fixed off-line animation previews ending before the final face sprite (thanks to @leeven6539).
+- Fixed ImageDecoder shifting parts of some images by a column, when a blank column follows a drawn one.
+- Made the encoding of display images about 10 times faster. Animations start sooner when first played.
+- Loading animation groups, and so starting the brain, is about 1 s faster. Resource files are indexed once instead of
+    being searched for each group.
+
+### Camera and vision
+
+- Added camera motion detection: Client.vision.enable_motion_detection() reports EvtMotionDetected and
+    EvtPeripheralMotion events. The brain enables it as configured in the Cozmo app's vision_config.json. See
+    examples/motion.py .
+- Client.camera_config now includes the camera skew and the image size from the robot's camera calibration. Added
+    CameraConfig.from_calibration().
+- Made the conversion of camera images to JPEG about 60 times faster.
+
+### Brain and behaviors
+
+- The brain turns toward motion at the edges of the camera image and pounces on motion with the new
+    PounceOnMotion behavior.
+- The brain enables stopping at cliffs and drives off the charger at start, with the DriveOffCharger behavior. Added
+    Client.enable_stop_on_cliff().
+- Added the ReactToPickup and ReactToOnCharger behaviors. The robot reacts while it is held, less and less often,
+    and goes to sleep on the charger. Behaviors can disable reaction triggers while they run, with
+    Behavior.disabled_reaction_triggers.
+- Moved behaviors to the pycozmo.behavior package, with a module for each behavior class.
+- The brain uses one thread instead of two. Emotions are updated once per second instead of 30 times.
+
+### Client API and events
+
+- Fixed Client.robot_orientation taking a turn of more than 23 degrees for lying on a side. The orientation now
+    comes from the direction of gravity, measured by the accelerometer in the head. Added robot.get_orientation()
+    and robot.get_body_accel().
+- Fixed Client.lift_position. RobotState reports the lift arm angle in radians, not the lift height, so its
+    lift_height_mm field is renamed to lift_angle_rad (thanks to Sebastien Savrimoutou / @ssavrim).
+- Fixed changes of the IS_ANIMATING_IDLE status flag triggering EvtRobotAnimatingChange instead of
+    EvtRobotAnimatingIdleChange.
+- Fixed Dispatcher.wait_for() leaving its handler registered after a timeout (thanks to @leeven6539).
+- Added Client.cliff_data_raw and Client.calibrate_motors().
+- The Client.drive_wheels() acceleration arguments no longer accept None, which failed with a TypeError.
+
+### Connection and protocol
+
+- Fixed the connection send thread using a whole CPU core while the send window is full, e.g. when Wi-Fi stalls, and
+    after disconnecting. The connection thread wakes up less often when idle.
+- Errors in the connection send thread are now logged instead of ignored (thanks to Arthur / @RetroAndDev).
+- BinaryReader.seek_set() and seek_cur() now raise ValueError for invalid offsets, instead of moving past the end
+    of the buffer. Frames with a packet length past the end of the frame are rejected.
 - Malformed frames, animation clips and SoundBanks now raise ValueError or AudioKineticFormatError instead of failing
     an assert, which python -O skips.
+- Renamed the EnableAnimationState command to InitAnimController, after its name in the Cozmo app.
+- Added descriptions to the protocol declaration. They appear as docstrings and comments in the protocol encoder.
+
+### Resources
+
+- Fixed the JSON resource loader treating // inside quoted strings as a comment (thanks to @leeven6539).
+- Read and write JSON files and ffmpeg concat lists as UTF-8 independently of the platform locale
+    (thanks to @leeven6539).
+
+### Other
+
+- Added type hints to all code, including the generated protocol encoder, and enabled mypy strict mode.
+- Enabled stricter mypy checks, e.g. for missing generic type arguments, implicit re-exports and unreachable
+    code, and fixed their findings.
+- Included the inline type hints in type checking of projects that install PyCozmo (thanks to @leeven6539).
+- Added docstrings to all public classes, methods and functions, and the vorbis and json_loader modules to the API
+    documentation.
+- Added accelerometer and gyroscope readings to the IMU example (thanks to @leeven6539).
+- Converted the tests from unittest to pytest style and moved them to a top-level tests directory, so that they
+    are no longer installed with the package.
+- Replaced flake8 with ruff for linting.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------
