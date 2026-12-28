@@ -7,7 +7,7 @@ See assets/cozmo_resources/sound/SoundbanksInfo.xml
 """
 
 from typing import TextIO
-import xml.etree.ElementTree as et  # noqa
+import xml.etree.ElementTree as et
 
 from . import exception
 

@@ -18,7 +18,7 @@ except ImportError:
 import pycozmo
 
 
-class DumpApp(object):
+class DumpApp:
 
     def __init__(self) -> None:
         self.first_ts: float | None = None

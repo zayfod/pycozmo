@@ -10,7 +10,7 @@ __all__ = [
 ]
 
 
-class Filter(object):
+class Filter:
     """ Filter for packet and frame IDs, used to select what gets logged. """
 
     def __init__(self) -> None:

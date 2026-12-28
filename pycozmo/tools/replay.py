@@ -12,7 +12,7 @@ import dpkt
 import pycozmo
 
 
-class ReplayApp(object):
+class ReplayApp:
 
     def __init__(self, log_messages: list[str] | None = None, replay_messages: list[str] | None = None) -> None:
         self.log_messages = log_messages

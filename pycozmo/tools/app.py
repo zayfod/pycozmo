@@ -21,7 +21,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     # Parse command-line.
-    args = parse_args()     # noqa
+    args = parse_args()
 
     try:
         with pycozmo.connect(

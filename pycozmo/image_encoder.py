@@ -66,7 +66,7 @@ def str_to_image(sim: str) -> Image.Image:
     return im
 
 
-class ImageDecoder(object):
+class ImageDecoder:
     """ Decoder for run-length encoded 128x32 display images. """
 
     def __init__(self, buffer: bytes | bytearray) -> None:
@@ -158,7 +158,7 @@ class ImageDecoder(object):
         return self.image
 
 
-class ImageEncoder(object):
+class ImageEncoder:
     """ Encoder for 128x32 black and white display images, using run-length encoding. """
 
     def __init__(self, im: Image.Image):
