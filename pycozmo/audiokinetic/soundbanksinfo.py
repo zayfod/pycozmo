@@ -123,7 +123,8 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
     streamed_files: dict[int, dict[str, str]] = {}
     for streamed_file_node in root.findall("./StreamedFiles/File"):
         file_id = int(_get_attr(streamed_file_node, "Id"))
-        assert file_id not in streamed_files
+        if file_id in streamed_files:
+            raise exception.AudioKineticFormatError(f"Duplicate streamed file ID {file_id}.")
         streamed_files[file_id] = {
             "language": streamed_file_node.get("Language", ""),
             "name": _get_text(streamed_file_node, "ShortName"),
@@ -142,7 +143,8 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
             _get_text(soundbank_node, "Path"),
             language,
             _get_text(soundbank_node, "ObjectPath"))
-        assert soundbank_id not in objects
+        if soundbank_id in objects:
+            raise exception.AudioKineticFormatError(f"Duplicate SoundBank ID {soundbank_id}.")
         objects[soundbank_id] = soundbank
 
         # Create EventInfo objects.
@@ -154,7 +156,8 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
                 event_id,
                 _get_attr(event_node, "Name"),
                 _get_attr(event_node, "ObjectPath"))
-            assert event_id not in objects
+            if event_id in objects:
+                raise exception.AudioKineticFormatError(f"Duplicate event ID {event_id}.")
             objects[event_id] = event
 
         # Create FileInfo objects for streamed files.
@@ -171,7 +174,8 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
                 streamed_file["path"],
                 False,
                 -1)
-            assert file_id not in objects
+            if file_id in objects:
+                raise exception.AudioKineticFormatError(f"Duplicate file ID {file_id}.")
             objects[file_id] = file
 
         # Create FileInfo objects for embedded files.
@@ -192,7 +196,8 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
             # assert file_id not in objects
             if file_id in objects:
                 # Many files exist externally and as a "prefetched" embedded file that is truncated.
-                assert file == objects[file_id]
+                if file != objects[file_id]:
+                    raise exception.AudioKineticFormatError(f"Conflicting information for file ID {file_id}.")
                 if not file.embedded:
                     objects[file_id] = file
             else:

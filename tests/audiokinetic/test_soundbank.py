@@ -157,6 +157,27 @@ class TestLoadSoundBank:
         with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticIOError):
             load_hirc(b"\x05", 2, b"\0\0")
 
+    def test_data_index_duplicate(self) -> None:
+        entry = b"\x01\0\0\0\x02\0\0\0\x03\0\0\0"
+        f = io.BytesIO(
+            b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+            b"DIDX\x18\0\0\0" + entry + entry)
+        reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
+            reader.load_file(f, "test")
+
+    @pytest.mark.parametrize("object_type, obj_data", [
+        # SFX with an invalid location.
+        (b"\x02", b"\x01\0\0\0" + b"\x05" + b"\x03\0\0\0" + b"\x04\0\0\0" + b"\x01\0\0\0"),
+        # Event action with an invalid scope.
+        (b"\x03", b"\x07\x04\xdd\xcc\xbb\xaa\0"),
+        # Event with a zero action ID.
+        (b"\x04", b"\x01\0\0\0\0\0\0\0"),
+    ])
+    def test_hirc_invalid_values(self, object_type: bytes, obj_data: bytes) -> None:
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
+            load_hirc(object_type, 1, obj_data)
+
 
 def load_hirc(object_type: bytes, object_id: int, obj_data: bytes) -> pycozmo.audiokinetic.soundbank.SoundBank:
     """ Load a SoundBank with one HIRC object. """

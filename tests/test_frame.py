@@ -2,6 +2,7 @@ import pytest
 
 from pycozmo import protocol_encoder
 from pycozmo.frame import Frame
+from pycozmo.protocol_declaration import FrameType
 
 
 class TestFrame:
@@ -50,6 +51,11 @@ class TestFrame:
                 b'\xac\xb2@\xa8\xba^\xac\xb2@\x02\xb4\xa2\xa0\xb0\xaa@\xac\xb2`\xb0\xaa\x1b\x04 \x00\x03\x1f\x80'
                 b'\x1f\x80\t\x00\x00\x00\x00\x00\x1f\x80\x1f\x80\t\x00\x00\x00\x00\x00\x1f\x80\x1f\x80\t\x00\x00'
                 b'\x00\x00\x00\x00\x04\x16\x00\x11\x1f\x80\x1f\x80\t\x00\x00\x00\x00\x00\x1f\x80')
+
+    def test_unexpected_data_in_reset_frame(self) -> None:
+        raw = Frame(FrameType.RESET, 0, 0, 0, []).to_bytes()
+        with pytest.raises(ValueError):
+            Frame.from_bytes(raw + b"\0")
 
     def test_ignore_decode_failures(self) -> None:
         # v2214 AnimationState packet with no client_drop_count field is ignored.

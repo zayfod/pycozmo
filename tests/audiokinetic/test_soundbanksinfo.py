@@ -23,6 +23,17 @@ class TestLoadSoundbanksInfo:
         objs = pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(f)
         assert len(objs) == 0
 
+    def test_duplicate_soundbank(self) -> None:
+        soundbank = r"""
+        <SoundBank Id="393239870" Language="SFX">
+            <ObjectPath>\SoundBanks\Default Work Unit\SFX</ObjectPath>
+            <ShortName>SFX</ShortName>
+            <Path>SFX.bnk</Path>
+        </SoundBank>"""
+        dump = f"<SoundBanksInfo><SoundBanks>{soundbank}{soundbank}</SoundBanks></SoundBanksInfo>"
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
+            pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(io.StringIO(dump))
+
     def test_soundbankinfo(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
