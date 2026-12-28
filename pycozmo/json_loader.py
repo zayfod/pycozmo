@@ -6,17 +6,18 @@ JSON reading functions for files containing non-standard comments
 
 import json
 import os
+import re
 from typing import Any
 
 
+# Match complete quoted strings first; only remove // outside them.
+_JSON_STRING_OR_COMMENT = re.compile(r'("(?:[^"\\\r\n]|\\.)*")|//[^\r\n]*')
+
+
 def load_json_file(filename: str) -> Any:
-    """ Load a JSON file that may contain // comments. """
+    """ Load JSON with // line comments, preserving slashes inside quoted strings. """
     with open(filename, 'r') as f:
-        filtered_json = ''
-        for line in f.readlines():
-            # get all characters before '//'
-            filtered_json += line.split('//')[0]
-        return json.loads(filtered_json)
+        return json.loads(_JSON_STRING_OR_COMMENT.sub(r'\1', f.read()))
 
 
 def get_json_files(resource_dir: str, base_names: list[str]) -> list[str]:
