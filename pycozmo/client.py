@@ -4,6 +4,7 @@ Cozmo protocol client and high-level API.
 
 """
 
+from functools import partial
 from threading import Event
 from typing import TYPE_CHECKING, Any
 import json
@@ -569,7 +570,7 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def go_to_pose(self, pose: util.Pose, relative_to_robot: bool = False) -> None:
-        """ Move to a specific pose (position and orientation). """
+        """ Move to a specific pose and wait for path completion or interruption. """
 
         if relative_to_robot:
             pose = util.Pose(self.pose.position.x, self.pose.position.y,
@@ -586,17 +587,21 @@ class Client(event.Dispatcher):
             angle_tolerance_rad=0.01,
             speed_mmps=40.0, accel_mmps2=20.0, decel_mmps2=20.0)
         self.conn.send(pkt)
-        pkt = protocol_encoder.ExecutePath(event_id=1)
-        self.conn.send(pkt)
+        execute = protocol_encoder.ExecutePath(event_id=1)
+        completion = Event()
+        path_event = protocol_encoder.PathFollowingEvent
+        handler = self.add_handler(path_event, partial(self._mark_path_finished, completion, execute.event_id))
+        try:
+            self.conn.send(execute)
+            completion.wait()
+        finally:
+            self.del_handler(path_event, handler)
 
-        e = Event()
-
-        def event_wait(_: Any, pkt2: protocol_encoder.PathFollowingEvent) -> None:
-            if pkt2.event_type != protocol_encoder.PathEventType.PATH_STARTED:
-                e.set()
-
-        self.add_handler(protocol_encoder.PathFollowingEvent, event_wait)
-        e.wait()
+    @staticmethod
+    def _mark_path_finished(completion: Event, event_id: int, _: conn.Connection,
+                            pkt: protocol_encoder.PathFollowingEvent) -> None:
+        if pkt.event_id == event_id and pkt.event_type != protocol_encoder.PathEventType.PATH_STARTED:
+            completion.set()
 
     def set_backpack_lights(self,
                             left_light: protocol_encoder.LightState,
