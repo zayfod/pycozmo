@@ -69,6 +69,8 @@ Unreleased
     to 1.0, as in Cozmo's animation files; AnimLight.rgb() converts them to 0-255. Lights are no longer turned off
     between consecutive keyframes, which made them flicker.
 - Backpack light keyframes created without colors no longer share their default AnimLight objects.
+- Malformed frames, animation clips and SoundBanks now raise ValueError or AudioKineticFormatError instead of failing
+    an assert, which python -O skips.
 
 v0.10.0 (Dec 21, 2026)
 ----------------------

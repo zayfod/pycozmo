@@ -808,11 +808,9 @@ class AnimBackpackLights(AnimKeyframe):
 
     @classmethod
     def from_fb(cls, fbkf: CozmoAnim.BackpackLights.BackpackLights) -> "AnimBackpackLights":
-        assert fbkf.LeftLength() == 4
-        assert fbkf.FrontLength() == 4
-        assert fbkf.MiddleLength() == 4
-        assert fbkf.BackLength() == 4
-        assert fbkf.RightLength() == 4
+        lengths = (fbkf.LeftLength(), fbkf.FrontLength(), fbkf.MiddleLength(), fbkf.BackLength(), fbkf.RightLength())
+        if lengths != (4,) * 5:
+            raise ValueError(f"Backpack light colors must have 4 components, not {lengths}.")
         return cls(
             trigger_time_ms=fbkf.TriggerTimeMs(),
             duration_ms=fbkf.DurationTimeMs(),
@@ -883,9 +881,9 @@ class AnimProceduralFace(AnimKeyframe):
         self.scale_x = float(scale_x)  # float = 1.0
         self.scale_y = float(scale_y)  # float = 1.0
         self.left_eye = list(left_eye)  # [float]
-        assert len(self.left_eye) == 19
         self.right_eye = list(right_eye)  # [float]
-        assert len(self.right_eye) == 19
+        if len(self.left_eye) != 19 or len(self.right_eye) != 19:
+            raise ValueError(f"Eyes must have 19 parameters, not {len(self.left_eye)} and {len(self.right_eye)}.")
 
     def face_params(self) -> list[float]:
         """ Face parameters in the order that procedural_face.ProceduralFace expects. """
@@ -940,9 +938,7 @@ class AnimProceduralFace(AnimKeyframe):
 
     @classmethod
     def from_fb(cls, fbkf: CozmoAnim.ProceduralFace.ProceduralFace) -> "AnimProceduralFace":
-        assert fbkf.LeftEyeLength() == 19
         left_eye = [fbkf.LeftEye(i) for i in range(fbkf.LeftEyeLength())]
-        assert fbkf.RightEyeLength() == 19
         right_eye = [fbkf.RightEye(i) for i in range(fbkf.RightEyeLength())]
         return cls(
             trigger_time_ms=fbkf.TriggerTimeMs(),

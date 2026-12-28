@@ -243,9 +243,8 @@ class SoundBankReader:
                 file_id, offset, length = struct.unpack("<LLL", chunk.read(12))
             except struct.error as e:
                 raise exception.AudioKineticIOError("Failed to read Data Index (DIDX) chunk.") from e
-            assert file_id
-            assert length
-            assert file_id not in soundbank.objs
+            if file_id == 0 or length == 0 or file_id in soundbank.objs:
+                raise exception.AudioKineticFormatError(f"Invalid Data Index (DIDX) entry for file {file_id}.")
             soundbank.objs[file_id] = File(soundbank.id, file_id, offset, length)
 
     def _read_hirc(self, soundbank: SoundBank, chunk: Chunk) -> None:
@@ -256,11 +255,11 @@ class SoundBankReader:
                 object_type, object_len, object_id = struct.unpack("<BLL", chunk.read(9))
             except struct.error as e:
                 raise exception.AudioKineticIOError("Failed to read HIRC chunk.") from e
-            assert object_id
-            assert object_type
-            assert object_len
+            if object_id == 0 or object_type == 0 or object_len == 0:
+                raise exception.AudioKineticFormatError("Invalid HIRC object header.")
             object_len -= 4
             obj_data = chunk.read(object_len)
+            obj: SFX | Container | EventAction | Event
             if object_type == OBJ_SFX:
                 # Sound effect/voice
                 try:
@@ -270,15 +269,12 @@ class SoundBankReader:
                         if len(obj_data) >= SFX_BASE_PARAMS_OFFSET + NODE_BASE_PARAMS_MIN_SIZE else 0
                 except (struct.error, IndexError) as e:
                     raise exception.AudioKineticIOError("Failed to read SFX object.") from e
-                assert location in (0, 1, 2)
-                assert file_id
-                assert sfx_type in (0, 1)
-                assert object_id not in soundbank.objs
+                if location not in (0, 1, 2) or file_id == 0 or sfx_type not in (0, 1):
+                    raise exception.AudioKineticFormatError(f"Invalid SFX object {object_id}.")
                 # Get name from SoundBankInfo
                 info = self.soundbankinfo.get(object_id)
                 name = info.name if isinstance(info, soundbanksinfo.FileInfo) else ""
-                assert object_id not in soundbank.objs
-                soundbank.objs[object_id] = SFX(
+                obj = SFX(
                     soundbank.id, object_id, name, location, file_id, length, sfx_type, parent_id)
             elif object_type == OBJ_EVENT_ACTION:
                 # Event Action
@@ -286,11 +282,9 @@ class SoundBankReader:
                     act_scope, act_type, reference_id, zero = struct.unpack_from('<BBLB', obj_data)
                 except struct.error as e:
                     raise exception.AudioKineticIOError("Failed to read event action object.") from e
-                assert act_scope in (1, 2, 3, 4, 8)
-                assert act_type in (1, 2, 3, 4, 18, 19, 25, 30, 33)
-                assert zero == 0
-                assert object_id not in soundbank.objs
-                soundbank.objs[object_id] = EventAction(
+                if act_scope not in (1, 2, 3, 4, 8) or act_type not in (1, 2, 3, 4, 18, 19, 25, 30, 33) or zero != 0:
+                    raise exception.AudioKineticFormatError(f"Invalid event action object {object_id}.")
+                obj = EventAction(
                     soundbank.id, object_id, act_scope, act_type, reference_id)
             elif object_type == OBJ_EVENT:
                 # Event
@@ -304,24 +298,25 @@ class SoundBankReader:
                         action_id = struct.unpack_from('<L', obj_data, 4 + j * 4)[0]
                     except struct.error as e:
                         raise exception.AudioKineticIOError("Failed to read event object.") from e
-                    assert action_id
+                    if action_id == 0:
+                        raise exception.AudioKineticFormatError(f"Invalid action ID in event object {object_id}.")
                     action_ids.append(action_id)
                 # Get name from SoundBankInfo
                 info = self.soundbankinfo.get(object_id)
                 name = info.name if isinstance(info, soundbanksinfo.EventInfo) else ""
-                assert object_id not in soundbank.objs
-                soundbank.objs[object_id] = Event(
-                    soundbank.id, object_id, name, action_ids)
+                obj = Event(soundbank.id, object_id, name, action_ids)
             elif object_type in CONTAINER_TYPES:
                 try:
                     parent_id = self._read_parent_id(obj_data, 0)
                 except (struct.error, IndexError) as e:
                     raise exception.AudioKineticIOError("Failed to read container object.") from e
-                assert object_id not in soundbank.objs
-                soundbank.objs[object_id] = Container(soundbank.id, object_id, object_type, parent_id)
+                obj = Container(soundbank.id, object_id, object_type, parent_id)
             else:
                 # Skip unknown objects.
-                pass
+                continue
+            if object_id in soundbank.objs:
+                raise exception.AudioKineticFormatError(f"Duplicate object ID {object_id}.")
+            soundbank.objs[object_id] = obj
 
     def load_file(self, f: BinaryIO, fspec: str) -> SoundBank:
         """ Load a SoundBank .bnk file object and return a SoundBank object. """

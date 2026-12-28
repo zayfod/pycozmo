@@ -687,6 +687,12 @@ class TestProceduralFace:
         assert data == data2
 
 
+@pytest.mark.parametrize("left_eye, right_eye", [([0.0] * 18, [0.0] * 19), ([0.0] * 19, [0.0] * 20)])
+def test_procedural_face_needs_19_eye_parameters(left_eye: list[float], right_eye: list[float]) -> None:
+    with pytest.raises(ValueError):
+        AnimProceduralFace(left_eye=left_eye, right_eye=right_eye)
+
+
 class TestRobotAudio:
 
     def test_single(self) -> None:

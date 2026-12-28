@@ -149,7 +149,8 @@ class Frame:
                 except (ValueError, IndexError) as e:
                     logger_protocol.debug("Failed to decode packet. Ignoring. {}".format(e))
                     reader.seek_set(expected_offset)
-            assert seq == OOB_SEQ or seq + 1 == pkt_seq or (pkts and pkts[-1].type == PacketType.PING)
+            if not (seq == OOB_SEQ or seq + 1 == pkt_seq or (pkts and pkts[-1].type == PacketType.PING)):
+                raise ValueError("Frame sequence number {} does not match its packets.".format(seq))
         elif frame_type == FrameType.PING:
             pkt = Ping.from_reader(reader)
             pkts.append(pkt)
@@ -166,13 +167,12 @@ class Frame:
                 pkts.append(pkt)
             except (ValueError, IndexError) as e:
                 logger_protocol.debug("Failed to decode packet. Ignoring. {}".format(e))
-            assert seq == OOB_SEQ or seq + 1 == pkt_seq
-        elif frame_type == FrameType.RESET:
+            if not (seq == OOB_SEQ or seq + 1 == pkt_seq):
+                raise ValueError("Frame sequence number {} does not match its packet.".format(seq))
+        elif frame_type in (FrameType.RESET, FrameType.FIN):
             # No packets
-            assert reader.tell() == len(reader)
-        elif frame_type == FrameType.FIN:
-            # No packets
-            assert reader.tell() == len(reader)
+            if reader.tell() != len(reader):
+                raise ValueError("Unexpected data in {} frame.".format(frame_type.name))
         else:
             raise NotImplementedError("Unexpected frame type {}.".format(frame_type))
 
