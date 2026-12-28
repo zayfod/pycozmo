@@ -60,6 +60,8 @@ jobs:
         python -m pip install --upgrade pip build twine
         python -m build
         twine check --strict dist/*
+    - name: Check that the wheel ships the typing marker
+      run: unzip -p dist/*.whl pycozmo/py.typed > /dev/null
 
   docs:
     runs-on: ubuntu-latest
