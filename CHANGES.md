@@ -3,6 +3,7 @@ Revision History
 
 Unreleased
 ----------
+- Fixed Dispatcher.wait_for() leaving its handler registered after a timeout (thanks to leeven6539).
 - Included the inline type hints in type checking of projects that install PyCozmo (thanks to leeven6539).
 - Added accelerometer and gyroscope readings to the IMU example (thanks to leeven6539).
 - Replaced flake8 with ruff for linting.
