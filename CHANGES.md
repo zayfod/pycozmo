@@ -51,6 +51,7 @@ Unreleased
 - Added off-line animation rendering: pycozmo.anim_renderer turns animation clips into per-frame display,
     head, lift and backpack light states, and pycozmo_render renders them to MP4 or GIF without a robot
     (thanks to MarkDrei).
+- Fixed off-line animation previews ending before the final face sprite (thanks to leeven6539).
 - Added animation sound: audiokinetic.resolver.EventResolver resolves the WWise events of animation audio keyframes to
     WEM files, and anim_audio.AnimAudioMixer mixes a clip's sounds into one track at the robot's sample rate.
     SoundBankReader now reads containers and parent IDs (thanks to MarkDrei).
