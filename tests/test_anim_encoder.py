@@ -1,5 +1,12 @@
 import json
 import io
+from functools import partial
+from pathlib import Path
+from unittest import mock
+
+import pytest
+
+from pycozmo import anim_encoder
 
 from pycozmo.anim_encoder import (
     AnimClips,
@@ -17,6 +24,23 @@ from pycozmo.anim_encoder import (
 
 
 class TestClips:
+
+    def test_json_file_reads_utf8(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        clips = AnimClips([anim_encoder.AnimClip("café", [])])
+        path = tmp_path / "clip.json"
+        path.write_text(json.dumps(clips.to_dict(), ensure_ascii=False), encoding="utf-8")
+        monkeypatch.setattr(anim_encoder, "open", partial(open, encoding="cp1252"), raising=False)
+        assert AnimClips.from_json_file(str(path)).to_dict() == clips.to_dict()
+
+    def test_json_file_writes_utf8(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        clips = AnimClips([anim_encoder.AnimClip("café", [])])
+        path = tmp_path / "clip.json"
+        open_json = mock.Mock(wraps=partial(open, encoding="cp1252"))
+        monkeypatch.setattr(anim_encoder, "open", open_json, raising=False)
+        clips.to_json_file(str(path))
+        # json.dump escapes non-ASCII by default, so verify the encoding explicitly.
+        open_json.assert_called_once_with(str(path), "w", encoding="utf-8")
+        assert json.loads(path.read_text(encoding="utf-8")) == clips.to_dict()
 
     def test_no_clips(self) -> None:
         data = json.loads("""

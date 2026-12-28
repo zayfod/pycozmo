@@ -15,8 +15,8 @@ _JSON_STRING_OR_COMMENT = re.compile(r'("(?:[^"\\\r\n]|\\.)*")|//[^\r\n]*')
 
 
 def load_json_file(filename: str) -> Any:
-    """ Load JSON with // line comments, preserving slashes inside quoted strings. """
-    with open(filename, 'r') as f:
+    """ Load UTF-8 JSON with // line comments, preserving slashes inside quoted strings. """
+    with open(filename, 'r', encoding='utf-8') as f:
         return json.loads(_JSON_STRING_OR_COMMENT.sub(r'\1', f.read()))
 
 

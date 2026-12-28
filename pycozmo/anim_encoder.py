@@ -395,7 +395,7 @@ class AnimClips(AnimBase):
 
     def to_json_file(self, fspec: str) -> None:
         """ Save clips to a JSON file. """
-        with open(fspec, "w") as f:
+        with open(fspec, "w", encoding="utf-8") as f:
             self.to_json_stream(f)
 
     @classmethod
@@ -408,7 +408,7 @@ class AnimClips(AnimBase):
     @classmethod
     def from_json_file(cls, fspec: str) -> "AnimClips":
         """ Load clips from a JSON file. """
-        with open(fspec) as f:
+        with open(fspec, encoding="utf-8") as f:
             return cls.from_json_stream(f)
 
     def to_fb_stream(self, f: BinaryIO) -> None:
