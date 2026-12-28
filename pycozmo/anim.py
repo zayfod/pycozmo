@@ -99,11 +99,11 @@ class PreprocessedClip:
                 pkt = protocol_encoder.DriveWheels()
                 keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimBackpackLights):
-                left = lights.Color(rgb=(keyframe.left.red, keyframe.left.green, keyframe.left.blue))
-                front = lights.Color(rgb=(keyframe.front.red, keyframe.front.green, keyframe.front.blue))
-                middle = lights.Color(rgb=(keyframe.middle.red, keyframe.middle.green, keyframe.middle.blue))
-                back = lights.Color(rgb=(keyframe.back.red, keyframe.back.green, keyframe.back.blue))
-                right = lights.Color(rgb=(keyframe.right.red, keyframe.right.green, keyframe.right.blue))
+                left = lights.Color(rgb=keyframe.left.rgb())
+                front = lights.Color(rgb=keyframe.front.rgb())
+                middle = lights.Color(rgb=keyframe.middle.rgb())
+                back = lights.Color(rgb=keyframe.back.rgb())
+                right = lights.Color(rgb=keyframe.right.rgb())
                 pkt = protocol_encoder.AnimBackpackLights(colors=(left.to_int16(),
                                                                   front.to_int16(), middle.to_int16(), back.to_int16(),
                                                                   right.to_int16()))
