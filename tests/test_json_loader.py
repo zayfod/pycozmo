@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pycozmo.json_loader import find_file, index_files
+from pycozmo.json_loader import find_file, index_files, load_json_file
 
 
 def test_index_files_matches_find_file(tmp_path: Path) -> None:
@@ -12,3 +12,20 @@ def test_index_files_matches_find_file(tmp_path: Path) -> None:
     assert set(index) == {"one.json", "two.json", "three.json"}
     for name, path_str in index.items():
         assert path_str == find_file(str(tmp_path), name)
+
+
+def test_load_json_file_preserves_slashes_inside_strings(tmp_path: Path) -> None:
+    path = tmp_path / "resources.json"
+    path.write_text(r"""{
+        // A full-line comment with a "quote".
+        "image": "https://example.org/images/face.png", // an inline comment
+        "label": "say \"hi\" // bye",
+        "path": "a\\", // an escaped backslash before the closing quote
+        "//": "//"
+    }""")
+    assert load_json_file(str(path)) == {
+        "image": "https://example.org/images/face.png",
+        "label": 'say "hi" // bye',
+        "path": "a\\",
+        "//": "//",
+    }
