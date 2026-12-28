@@ -196,6 +196,13 @@ def render_segment(args: Segment) -> str:
     return str(out)
 
 
+def write_concat_list(path: str, segments: list[str]) -> None:
+    """ Write an ffmpeg concat list in the given segment order. """
+    with open(path, "w", encoding="utf-8") as f:
+        # ffmpeg's concat format needs forward slashes, also on Windows.
+        f.writelines(f"file '{pathlib.Path(s).as_posix()}'\n" for s in segments)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-f", "--filter", help="regular expression for clip names")
@@ -244,9 +251,7 @@ def main() -> None:
         with multiprocessing.Pool(len(chunks)) as pool:
             segments = pool.map(render_segment, work)
         concat = os.path.join(tmp, "concat.txt")
-        with open(concat, "w", encoding="utf-8") as f:
-            # ffmpeg's concat format needs forward slashes, also on Windows.
-            f.writelines(f"file '{pathlib.Path(s).as_posix()}'\n" for s in segments)
+        write_concat_list(concat, segments)
         mp4 = os.path.join(tmp, "all.mp4") if out.suffix.lower() == ".gif" else str(out)
         subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concat,
                         "-c", "copy", "-movflags", "+faststart", mp4], check=True)
