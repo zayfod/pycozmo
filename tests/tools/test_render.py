@@ -1,6 +1,10 @@
+import multiprocessing
 import pathlib
 import subprocess
 import sys
+import tempfile
+from contextlib import nullcontext
+from functools import partial
 from unittest import mock
 
 import pytest
@@ -54,3 +58,20 @@ def test_list_includes_sprite_duration(tmp_path: pathlib.Path, capsys: pytest.Ca
             mock.patch.object(render, "load_clips", return_value=[("test.bin", clip)]):
         render.main()
     assert "0.15 s  test.bin" in capsys.readouterr().out
+
+def test_concat_list_uses_utf8(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    clip = anim_encoder.AnimClip("test", [])
+    segment = tmp_path / "café" / "seg000.mp4"
+    monkeypatch.setattr(render, "open", partial(open, encoding="cp1252"), raising=False)
+    with mock.patch.object(sys, "argv", ["pycozmo_render", "-j", "1"]), \
+            mock.patch.object(pycozmo.util, "check_assets"), \
+            mock.patch.object(pycozmo.util, "get_cozmo_anim_dir", return_value=tmp_path / "animations"), \
+            mock.patch.object(render, "load_clips", return_value=[("test.bin", clip)]), \
+            mock.patch.object(render, "find_ffmpeg", return_value="ffmpeg"), \
+            mock.patch.object(tempfile, "TemporaryDirectory", return_value=nullcontext(str(tmp_path))), \
+            mock.patch.object(multiprocessing, "Pool") as pool, \
+            mock.patch.object(subprocess, "run") as run:
+        pool.return_value.__enter__.return_value.map.return_value = [str(segment)]
+        render.main()
+    assert (tmp_path / "concat.txt").read_text(encoding="utf-8") == f"file '{segment.as_posix()}'\n"
+    run.assert_called_once()

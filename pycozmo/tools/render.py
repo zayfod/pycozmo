@@ -244,7 +244,7 @@ def main() -> None:
         with multiprocessing.Pool(len(chunks)) as pool:
             segments = pool.map(render_segment, work)
         concat = os.path.join(tmp, "concat.txt")
-        with open(concat, "w") as f:
+        with open(concat, "w", encoding="utf-8") as f:
             # ffmpeg's concat format needs forward slashes, also on Windows.
             f.writelines(f"file '{pathlib.Path(s).as_posix()}'\n" for s in segments)
         mp4 = os.path.join(tmp, "all.mp4") if out.suffix.lower() == ".gif" else str(out)
