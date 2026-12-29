@@ -11,8 +11,6 @@ import math
 import os
 import time
 
-from PIL import Image
-
 from .logger import logger, logger_reaction, logger_behavior
 from . import client
 from . import event
@@ -70,7 +68,7 @@ class Brain:
         resource_dir = str(util.get_cozmo_asset_dir())
         self.activities = activity.load_activities(resource_dir)
         self.behaviors = behavior.load_behaviors(resource_dir, self.cli)
-        self.reaction_trigger_beahvior_map = behavior.load_reaction_trigger_behavior_map(resource_dir)
+        self.reaction_trigger_behavior_map = behavior.load_reaction_trigger_behavior_map(resource_dir)
         self.emotion_types = emotions.load_emotion_types(resource_dir)
         self.emotion_events = emotions.load_emotion_events(resource_dir)
         self.cli.load_anims()
@@ -86,7 +84,6 @@ class Brain:
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.on_robot_on_charger_change)
         self.cli.add_handler(event.EvtMotionDetected, self.on_motion_detected)
         self.cli.add_handler(event.EvtPeripheralMotion, self.on_peripheral_motion)
-        # TODO: ...
 
         # Reaction trigger queue. None wakes up the reaction thread to stop it.
         self.reaction_queue: Queue[str | None] = Queue()
@@ -210,22 +207,6 @@ class Brain:
                          robot.MAX_HEAD_ANGLE.radians)
         cli.set_head_angle(head_angle)
 
-    def on_camera_image(self, cli: client.Client, new_im: Image.Image) -> None:
-        """ Process images, coming from the robot camera. """
-        # TODO: See cozmo_resources/config/engine/vision_config.json
-        # TODO: face detection
-        # self.process_reaction_trigger("FacePositionUpdate")?
-        # TODO: pet detection
-        # self.process_reaction_trigger("PetInitialDetection")
-        # TODO: laser detection
-        # TODO: cube marker detection
-        # TODO: facial expression estimation
-        # TODO: smile amount detection
-        # TODO: blink amount detection
-        # TODO: gaze detection?
-        # TODO: image quality check
-        pass
-
     def post_reaction(self, reaction_trigger: str) -> None:
         """ Post a reaction trigger to the reaction trigger queue. """
         logger_reaction.debug("Posting {}".format(reaction_trigger))
@@ -287,7 +268,7 @@ class Brain:
         if behavior and reaction_trigger in behavior.disabled_reaction_triggers:
             logger_reaction.info("{} is disabled by {}.".format(reaction_trigger, behavior.get_id()))
             return
-        reaction = self.reaction_trigger_beahvior_map.get(reaction_trigger)
+        reaction = self.reaction_trigger_behavior_map.get(reaction_trigger)
         if reaction:
             # TODO: Handle should_resume_last.
             self.activate_behavior(reaction.behavior_id)
@@ -326,7 +307,6 @@ class Brain:
     def heartbeat(self) -> None:
         """ Update emotions and post timed reactions. """
         self.update_emotion_types()
-        # TODO: Timers
 
         now = time.monotonic()
         if now >= self.next_hiccup_time:

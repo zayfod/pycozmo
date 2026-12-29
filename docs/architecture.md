@@ -144,6 +144,9 @@ Reactions to being handled come from robot state readings (`handling.py`). An or
 strays from gravity, and orientation readings are ignored while the robot is shaken. The robot reports that it is
 picked up while it lies on its back, a side or its face, so these reactions override ReactToPickup.
 
+Camera images are processed in the vision thread of the client (`vision.py`), which dispatches what it detects, e.g.
+motion, as events. The brain reacts to these events and configures vision from `vision_config.json`.
+
 The reaction thread also drives the personality engine and timers for activities and behaviors, once per second.
 
 When no reaction runs, the Freeplay activity chooses the next behavior. It runs one sub-activity at a time, e.g.

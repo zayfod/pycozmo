@@ -27,16 +27,20 @@ class BehaviorPlayAnim(Behavior):
         self.add_handler(event.EvtAnimationCompleted, self._on_animation_completed)
 
     def activate(self) -> None:
-        """ Play the first animation trigger. """
+        """ Play the animation triggers in sequence. Completes right away without any. """
         self.current_trigger = 0
-        if self.anim_triggers:
+        self._play_next()
+
+    def _play_next(self) -> None:
+        if self.current_trigger < len(self.anim_triggers):
             anim_trigger = self.anim_triggers[self.current_trigger]
             self.current_trigger += 1
             self.cli.play_anim_group(anim_trigger)
+        else:
+            self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
 
     def _on_animation_completed(self, cli: Any) -> None:
-        # TODO: Support additional animation triggers.
-        self.cli.conn.post_event(event.EvtBehaviorDone, self.cli)
+        self._play_next()
 
     def deactivate(self) -> None:
         """ Cancel the animation. """
