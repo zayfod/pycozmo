@@ -849,9 +849,13 @@ class Client(event.Dispatcher):
         self.anim_controller.play_audio(pkts)
 
     def activate_behavior(self, behavior: "Behavior") -> None:
-        """ Activate a behavior and dispatch events to it. """
+        """ Activate a behavior and dispatch events to it until deactivation or an activation error. """
         self.add_child_dispatcher(behavior)
-        behavior.activate()
+        try:
+            behavior.activate()
+        except BaseException:
+            self.del_child_dispatcher(behavior)
+            raise
 
     def deactivate_behavior(self, behavior: "Behavior") -> None:
         """ Deactivate a behavior and stop dispatching events to it. """
