@@ -29,6 +29,7 @@ pycozmo package
     pycozmo.behavior.react_to_robot_on_side
     pycozmo.behavior.react_to_robot_shaken
     pycozmo.behavior.reaction_trigger
+    pycozmo.behavior.singing
     pycozmo.expressions.expressions
     pycozmo.activity
     pycozmo.anim

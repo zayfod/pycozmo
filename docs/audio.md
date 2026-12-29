@@ -76,6 +76,10 @@ recorded range.
 given as notes, as in Anki's SDK. Cozmo raises its head to sing. With `dance=True`, it repeats the singing animation
 for the closest tempo (80, 100 or 120 bpm) instead, for as long as the song lasts.
 
+In freeplay, the Singing activity runs `BehaviorSinging`, which sings the song named by the behavior's audio switch
+between the singing get-in and get-out animations. The activity cools down for 10 to 25 minutes, longer when the Play
+need is low, plus a random part of up to 15 minutes.
+
 ## Playback
 
 `Client.play_anim()` mixes the clip's sounds each time it plays it, so random picks differ, and sends one

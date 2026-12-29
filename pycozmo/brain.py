@@ -140,6 +140,9 @@ class Brain:
         self.emotion_types = emotions.load_emotion_types(resource_dir)
         self.emotion_events = emotions.load_emotion_events(resource_dir)
         self.needs = needs_module.Needs(needs_module.load_needs_config(resource_dir))
+        for act in self.activities.values():
+            if isinstance(act, activity_module.NeedBasedCooldownActivity):
+                act.needs = self.needs
         self.cli.load_anims()
         self.vision_config = json_loader.load_json_file(
             os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))

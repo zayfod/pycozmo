@@ -12,6 +12,7 @@ import random
 import time
 
 from . import behavior
+from . import needs as needs_module
 from .logger import logger
 from .emotions import DecayGraph, Node
 from .json_loader import get_json_files, load_json_file
@@ -262,6 +263,74 @@ class BehaviorsActivity(Activity):
             activity_type=data['activityType'],
             strategy=data['activityStrategy']['type'],
             strategy_config=data['activityStrategy'])
+
+
+class NeedBasedCooldownActivity(BehaviorsActivity):
+    """
+    Activity that only runs behaviors, with a cooldown that depends on a need, e.g. Singing on the Play need.
+
+    The cooldown is a value from a graph of the need's level plus a random value of up to a value from another graph.
+    Without needs, the level is taken to be full.
+    """
+
+    __slots__ = [
+        "need_id",
+        "need_cooldown_graph",
+        "need_cooldown_randomness_graph",
+        "start_in_cooldown",
+        "needs",
+        "rng",
+    ]
+
+    #: Settings that are not implemented. Feature gates, such as Singing, are taken to be unlocked.
+    UNIMPLEMENTED_SETTINGS = frozenset({"requiredRecentOnTreadsEventSecs", "requiredMinStartMoodScore"})
+
+    def __init__(self,
+                 activity_id: str,
+                 behavior_chooser: BehaviorChooser | None,
+                 activity_type: str = "BehaviorsOnly",
+                 strategy: str = "NeedBasedCooldown",
+                 strategy_config: dict[str, Any] | None = None) -> None:
+        super().__init__(activity_id, behavior_chooser, activity_type, strategy, strategy_config)
+        strategy_config = strategy_config or {}
+        self.implemented = not self.UNIMPLEMENTED_SETTINGS & strategy_config.keys()
+        self.need_id = str(strategy_config.get("needId", "Play"))
+        self.need_cooldown_graph = self._graph(strategy_config.get("needCooldownGraph"), self.cooldown)
+        randomness = float(strategy_config.get("cooldownRandomnessSecs", 0.0))
+        self.need_cooldown_randomness_graph = self._graph(
+            strategy_config.get("needCooldownRandomnessGraph"), randomness)
+        self.start_in_cooldown = bool(strategy_config.get("startInCooldown", False))
+        #: Needs that set the cooldown. The brain sets them.
+        self.needs: needs_module.Needs | None = None
+        self.rng = random.Random()
+
+    @staticmethod
+    def _graph(data: dict[str, Any] | None, default: float) -> DecayGraph:
+        """ A graph from JSON data, or a flat one. """
+        if not data:
+            return DecayGraph([Node(0.0, default), Node(1.0, default)])
+        return DecayGraph([Node(x=n["x"], y=n["y"]) for n in data["nodes"]])
+
+    def get_cooldown(self) -> float:
+        """ Return a cooldown, in seconds, for the need's current level. """
+        level = 1.0
+        if self.needs is not None:
+            config = self.needs.config
+            level = (self.needs.get_level(self.need_id) - config.min_level) / (config.max_level - config.min_level)
+        cooldown = self.need_cooldown_graph.evaluate(level)
+        return cooldown + self.rng.uniform(0.0, self.need_cooldown_randomness_graph.evaluate(level))
+
+    def is_ready(self, now: float) -> bool:
+        """ Return whether the activity is implemented and not cooling down. Starts in cooldown if configured. """
+        if self.start_in_cooldown and self.cooldown_end_time == -math.inf:
+            self.cooldown_end_time = now + self.get_cooldown()
+            logger.debug("Activity {} cools down for {:.0f} s.".format(self.id, self.cooldown_end_time - now))
+        return super().is_ready(now)
+
+    def end(self, now: float) -> None:
+        """ Stop running the activity and start its cooldown. """
+        self.cooldown_end_time = now + self.get_cooldown()
+        logger.debug("Activity {} cools down for {:.0f} s.".format(self.id, self.cooldown_end_time - now))
 
 
 class FeedingActivity(Activity):
@@ -564,6 +633,8 @@ def get_priority(sub_activity: dict[str, Any]) -> float:
 def from_dict(info: dict[str, Any]) -> Activity:
     """ Create an activity of the right type from its JSON data. """
     if info['activityType'] == 'BehaviorsOnly':
+        if info['activityStrategy']['type'] == 'NeedBasedCooldown':
+            return NeedBasedCooldownActivity.from_json(info)
         return BehaviorsActivity.from_json(info)
 
     elif info['activityType'] == 'Feeding':

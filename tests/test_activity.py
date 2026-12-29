@@ -7,6 +7,7 @@ import pytest
 
 from pycozmo import activity
 from pycozmo import behavior
+from pycozmo import needs
 from pycozmo import util
 
 from tests.behavior.fakes import FakeClient
@@ -259,3 +260,46 @@ def test_freeplay_with_cozmo_resources() -> None:
     # The brain chooses through the same interface as for any activity.
     assert chosen_id(fp.choose_behavior(behavior.BehaviorContext(30.0), behaviors)) in (
         "NothingToDo_Idle", "NothingToDo_BoredAnim")
+
+
+SINGING = {
+    "activityID": "Singing",
+    "activityType": "BehaviorsOnly",
+    "behaviorChooser": {"type": "Scoring", "behaviors": [{"behaviorID": "Singing_YellowRose"}]},
+    "activityStrategy": {
+        "type": "NeedBasedCooldown",
+        "featureGate": "Singing",
+        "activityShouldEndDurationSecs": 5.0,
+        "cooldownBaseSecs": 600.0,
+        "cooldownRandomnessSecs": 600.0,
+        "startInCooldown": True,
+        "needId": "Play",
+        "needCooldownGraph": {"nodes": [{"x": 0.0, "y": 1500.0}, {"x": 1.0, "y": 600.0}]},
+        "needCooldownRandomnessGraph": {"nodes": [{"x": 0.0, "y": 900.0}, {"x": 1.0, "y": 900.0}]},
+    },
+}
+
+
+def test_need_based_cooldown_starts_in_cooldown() -> None:
+    act = activity.from_dict(SINGING)
+    assert isinstance(act, activity.NeedBasedCooldownActivity)
+    act.rng = Mock(uniform=Mock(return_value=100.0))
+    # Without needs, the Play need is taken to be full.
+    assert not act.is_ready(1000.0)
+    assert act.cooldown_end_time == 1000.0 + 600.0 + 100.0
+    assert act.rng.uniform.call_args.args == (0.0, 900.0)
+    assert act.is_ready(1700.0)
+
+
+def test_need_based_cooldown_follows_the_need() -> None:
+    act = activity.from_dict(SINGING)
+    assert isinstance(act, activity.NeedBasedCooldownActivity)
+    act.rng = Mock(uniform=Mock(return_value=0.0))
+    act.needs = needs.Needs()
+    act.needs.set_level("Play", 0.5)
+    act.end(0.0)
+    # Halfway between 1500 s at an empty need and 600 s at a full one.
+    assert act.cooldown_end_time == pytest.approx(1050.0)
+    act.needs.set_level("Play", 0.0)
+    act.end(0.0)
+    assert act.cooldown_end_time == pytest.approx(1500.0)
