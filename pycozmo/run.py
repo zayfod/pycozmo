@@ -8,7 +8,7 @@ import sys
 import os
 import logging
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from typing import TextIO
 
 from .logger import logger, logger_protocol, logger_robot, logger_reaction, logger_behavior, logger_animation
@@ -80,29 +80,29 @@ def connect(
 
     setup_basic_logging(log_level=log_level, protocol_log_level=protocol_log_level, robot_log_level=robot_log_level)
 
-    try:
-        cli = client.Client(
-            protocol_log_messages=protocol_log_messages,
-            auto_initialize=auto_initialize,
-            enable_animations=enable_animations,
-            enable_procedural_face=enable_procedural_face)
-        cli.start()
-        cli.connect()
-        cli.wait_for_robot()
-    except exception.PyCozmoException as e:
-        logger.error(e)
-        sys.exit(1)
-    except KeyboardInterrupt:
-        logger.info("Interrupted...")
-        sys.exit(0)
+    with ExitStack() as cleanup:
+        try:
+            cli = client.Client(
+                protocol_log_messages=protocol_log_messages,
+                auto_initialize=auto_initialize,
+                enable_animations=enable_animations,
+                enable_procedural_face=enable_procedural_face)
+            cli.start()
+            cleanup.callback(cli.stop)
+            cleanup.callback(cli.disconnect)
+            cli.connect()
+            cli.wait_for_robot()
+        except exception.PyCozmoException as e:
+            logger.error(e)
+            sys.exit(1)
+        except KeyboardInterrupt:
+            logger.info("Interrupted...")
+            sys.exit(0)
 
-    try:
-        # Exceptions, generated from the application are intentionally not handled.
-        yield cli
-    except KeyboardInterrupt:
-        logger.info("Interrupted...")
-    finally:
-        cli.disconnect()
-        cli.stop()
+        try:
+            # Exceptions, generated from the application are intentionally not handled.
+            yield cli
+        except KeyboardInterrupt:
+            logger.info("Interrupted...")
 
     logger.info("Done.")
