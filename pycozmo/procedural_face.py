@@ -570,6 +570,15 @@ class ProceduralFaceGenerator:
     def __init__(self) -> None:
         self.current_face = ProceduralFace()
 
+    @staticmethod
+    def _render(face: ProceduralFace) -> Image.Image:
+        """ Render a face at the resolution of the robot's display. """
+        return Image.fromarray(np.array(face.render())[::2])
+
+    def render_current(self) -> Image.Image:
+        """ Render the current face, e.g. to show it again while the generator pauses. """
+        return self._render(self.current_face)
+
     def _blink(self) -> Iterator[Image.Image]:
         """ Generate blink animation. """
 
@@ -584,20 +593,12 @@ class ProceduralFaceGenerator:
         # Transition form current face to blink face.
         face_generator = interpolate(self.current_face, target_face, self.BLINK_STEPS)
         for face in face_generator:
-            im = face.render()
-            np_im = np.array(im)
-            np_im2 = np_im[::2]
-            im2 = Image.fromarray(np_im2)
-            yield im2
+            yield self._render(face)
 
         # Transition form blink face back to the current face.
         face_generator = interpolate(target_face, self.current_face, self.BLINK_STEPS)
         for face in face_generator:
-            im = face.render()
-            np_im = np.array(im)
-            np_im2 = np_im[::2]
-            im2 = Image.fromarray(np_im2)
-            yield im2
+            yield self._render(face)
 
     def __iter__(self) -> Iterator[Image.Image | None]:
         """ Generate eye animation. """
@@ -625,11 +626,7 @@ class ProceduralFaceGenerator:
 
             face_generator = interpolate(self.current_face, target_face, self.SACCADE_STEPS)
             for face in face_generator:
-                im = face.render()
-                np_im = np.array(im)
-                np_im2 = np_im[::2]
-                im2 = Image.fromarray(np_im2)
-                yield im2
+                yield self._render(face)
 
             self.current_face = target_face
 
