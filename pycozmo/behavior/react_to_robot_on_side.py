@@ -17,12 +17,12 @@ __all__ = [
 class BehaviorReactToRobotOnSide(BehaviorReactToRobotOrientation):
     """ React to lying on a side, then wait to be put back on the treads. The robot cannot right itself. """
 
-    def _react(self) -> None:
+    def run(self) -> None:
         if self.cli.robot_orientation == robot.RobotOrientation.ON_LEFT_SIDE:
-            self._play("ReactToOnLeftSide")
+            self.play("ReactToOnLeftSide")
         elif self.cli.robot_orientation == robot.RobotOrientation.ON_RIGHT_SIDE:
-            self._play("ReactToOnRightSide")
+            self.play("ReactToOnRightSide")
         else:
             return
         while not self.stop_event.is_set() and not self._is_on_treads():
-            self._play("WaitOnSideLoop")
+            self.play("WaitOnSideLoop")

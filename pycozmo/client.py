@@ -802,16 +802,21 @@ class Client(event.Dispatcher):
         self.anim_controller.cancel_anim()
 
     def play_anim_group(self, anim_group_name: str, *, ignore_body_track: bool = False,
-                        ignore_head_track: bool = False, ignore_lift_track: bool = False) -> None:
-        """ Play a random member of an animation group. Requires load_anims(). Ignored tracks are not played. """
+                        ignore_head_track: bool = False, ignore_lift_track: bool = False) -> bool:
+        """
+        Play a random member of an animation group. Requires load_anims(). Ignored tracks are not played.
+
+        Return whether the group was found. Nothing is played, and no EvtAnimationCompleted follows, if it was not.
+        """
         logger_animation.info("Playing animation group {}".format(anim_group_name))
         animation_group = self.animation_groups.get(anim_group_name)
         if not animation_group:
             logger_animation.error("Failed to find animation group {}.".format(anim_group_name))
-            return
+            return False
         member = animation_group.choose_member()
         self.play_anim(member.name, ignore_body_track=ignore_body_track, ignore_head_track=ignore_head_track,
                        ignore_lift_track=ignore_lift_track)
+        return True
 
     def load_anims(self) -> None:
         """ Load animation metadata from Cozmo's resources and discard previously cached clips. """

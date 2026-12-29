@@ -52,10 +52,11 @@ class FakeClient:
         self.calibrations: list[tuple[bool, bool]] = []
         self.lift_heights: list[float] = []
 
-    def play_anim_group(self, name: str) -> None:
+    def play_anim_group(self, name: str) -> bool:
         self.anims.append(name)
         assert self.behavior is not None
         self.behavior.dispatch(event.EvtAnimationCompleted, self)
+        return True
 
     def set_head_angle(self, angle: float) -> None:
         pass
