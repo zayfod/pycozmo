@@ -14,7 +14,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "dpkt",
+    "dpkt>=1.9.8",
     "numpy",
     "Pillow>=9.1",
     "flatbuffers>=2.0",
