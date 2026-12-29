@@ -7,6 +7,13 @@ def test_robot_rgb_roundtrip() -> None:
         assert lights.Color.from_int16(packed).to_int16() == packed
 
 
+def test_robot_color_rounds_channels_to_nearest_level() -> None:
+    # 8, 128 and 254 map to levels 1, 16 and 31, respectively.
+    packed = (1 << 10) | (16 << 5) | 31
+    assert lights.Color(rgb=(8, 128, 254)).to_int16() == packed
+    assert lights.Color.from_int16(packed).int_color == 0x0884ffff
+
+
 def test_robot_color_channels() -> None:
     assert lights.Color.from_int16(0x7c00).int_color == 0xff0000ff
     assert lights.Color.from_int16(0x03e0).int_color == 0x00ff00ff

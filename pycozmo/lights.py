@@ -67,9 +67,9 @@ class Color:
 
     def to_int16(self) -> int:
         """ Return the color as a 16-bit robot color, with 5 bits per channel. """
-        r = ((self._int_color & 0xFF000000) >> 24) * 31 // 255
-        g = ((self._int_color & 0x00FF0000) >> 16) * 31 // 255
-        b = ((self._int_color & 0x0000FF00) >> 8) * 31 // 255
+        r = (((self._int_color & 0xFF000000) >> 24) * 31 + 127) // 255
+        g = (((self._int_color & 0x00FF0000) >> 16) * 31 + 127) // 255
+        b = (((self._int_color & 0x0000FF00) >> 8) * 31 + 127) // 255
         value = (r << LED_ENC_RED_SHIFT) | (g << LED_ENC_GREEN_SHIFT) | (b << LED_ENC_BLUE_SHIFT)
         return value
 
@@ -79,11 +79,10 @@ class Color:
         r = (value & LED_ENC_RED) >> LED_ENC_RED_SHIFT
         g = (value & LED_ENC_GREEN) >> LED_ENC_GREEN_SHIFT
         b = (value & LED_ENC_BLUE) >> LED_ENC_BLUE_SHIFT
-        # Round up so to_int16() maps each decoded channel back to its original level.
         rgb = (
-            (r * 255 + 30) // 31,
-            (g * 255 + 30) // 31,
-            (b * 255 + 30) // 31
+            (r * 255 + 15) // 31,
+            (g * 255 + 15) // 31,
+            (b * 255 + 15) // 31
         )
         obj = cls(rgb=rgb)
         return obj
