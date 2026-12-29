@@ -288,7 +288,9 @@ class Brain:
                     logger.error("Failed to process heartbeat. {}".format(e))
 
             try:
-                self.update_activity()
+                # Give queued reactions a chance to run before starting another idle behavior.
+                if self.reaction_queue.empty():
+                    self.update_activity()
             except Exception as e:
                 logger.error("Failed to choose a behavior. {}".format(e))
 
