@@ -106,7 +106,8 @@ The send thread reads a stream of outgoing packets from the outgoing message que
 and sends them over the UDP socket. It maintains a send window and resends packets that are not acknowledged in time.
 
 The connection thread reads a stream of incoming packets from the incoming message queue and dispatches them to
-registered handler functions. It sends ping packets on a regular basis to maintain connection with the robot. 
+registered handler functions. An exception in a handler is logged, and the other handlers still receive the packet or
+event. It sends ping packets on a regular basis to maintain connection with the robot.
 
 
 Client Layer (SDK)

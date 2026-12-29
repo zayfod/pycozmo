@@ -84,6 +84,19 @@ class TestDispatch:
 
         assert self.r.names() == ["first", "second", "second"]
 
+    def test_failing_handler_does_not_stop_dispatch(self, caplog: pytest.LogCaptureFixture) -> None:
+        # E.g. a handler that takes fewer arguments than the event passes.
+        child = event.Dispatcher()
+        self.d.add_child_dispatcher(child)
+        self.d.add_handler(EvtTest, lambda: None)
+        self.d.add_handler(EvtTest, self.r.handler("after"))
+        child.add_handler(EvtTest, self.r.handler("child"))
+
+        self.d.dispatch(EvtTest, 1)
+
+        assert self.r.names() == ["after", "child"]
+        assert "Failed to handle EvtTest" in caplog.text
+
 
 class TestOneShot:
 
