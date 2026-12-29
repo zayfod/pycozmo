@@ -104,9 +104,9 @@ class Client(event.Dispatcher):
         self.gyro = util.Vector3(0.0, 0.0, 0.0)
         self.robot_status = 0
         self.robot_orientation = robot.RobotOrientation.ON_THREADS
-        self.robot_picked_up = False
-        self.robot_on_charger = False
-        self.robot_charging = False
+        self.is_picked_up = False
+        self.is_on_charger = False
+        self.is_charging = False
         # Raw cliff sensor readings. Cozmo has one cliff sensor, at index 0.
         self.cliff_data_raw: tuple[int, ...] = (0, 0, 0, 0)
         # Whether the head and lift motors are enabled. The robot disables them when they are forced out of position.
@@ -385,21 +385,21 @@ class Client(event.Dispatcher):
     def _on_robot_picked_up(self, cli: Any, state: bool) -> None:
         del cli
         if state:
-            self.robot_picked_up = True
+            self.is_picked_up = True
         else:
             # Robot put down - reset world frame origin.
-            self.robot_picked_up = False
+            self.is_picked_up = False
             pkt = protocol_encoder.SetOrigin(
                 pose_frame_id=self.pose_frame_id + 1, pose_origin_id=self.pose.origin_id + 1)
             self.conn.send(pkt)
 
     def _on_robot_on_charger(self, cli: Any, state: bool) -> None:
         del cli
-        self.robot_on_charger = state
+        self.is_on_charger = state
 
     def _on_robot_charging(self, cli: Any, state: bool) -> None:
         del cli
-        self.robot_charging = state
+        self.is_charging = state
 
     def _on_motor_auto_enabled(self, cli: Any, pkt: protocol_encoder.MotorAutoEnabled) -> None:
         del cli
@@ -523,29 +523,41 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
         self._wait_and_stop_motion(duration)
 
-    def drive_off_charger_contacts(self) -> None:
-        """ Drive forward just until the charger contacts separate, for at most five seconds. """
-        self._drive_to_charger_state(False, 60.0, 5.0)
+    def drive_off_charger_contacts(self, stop_event: Event | None = None) -> bool:
+        """
+        Drive forward for up to five seconds. Return whether the charger contacts separated.
+        Wait for the first robot state before calling: is_on_charger is initially False.
+        Set stop_event to stop driving early.
+        """
+        return self._drive_to_charger_state(False, 60.0, 5.0, stop_event)
 
-    def backup_onto_charger(self, max_drive_time: float = 3.0) -> None:
-        """ Back straight onto a charger directly behind the robot, for at most max_drive_time seconds. """
-        self._drive_to_charger_state(True, -30.0, max_drive_time)
+    def backup_onto_charger(self, max_drive_time: float = 3.0, stop_event: Event | None = None) -> bool:
+        """
+        Back straight onto a charger directly behind the robot. Return whether the contacts connected.
+        Wait for the first robot state before calling: is_on_charger is initially False.
+        Stop after max_drive_time seconds or when stop_event is set.
+        """
+        return self._drive_to_charger_state(True, -30.0, max_drive_time, stop_event)
 
-    def _drive_to_charger_state(self, on_charger: bool, speed: float, timeout: float) -> None:
+    def _drive_to_charger_state(self, on_charger: bool, speed: float, timeout: float, stop_event: Event | None) -> bool:
         if not math.isfinite(timeout):
             raise ValueError("Drive time must be finite.")
-        if self.robot_on_charger == on_charger or timeout <= 0.0:
-            return
+        if self.is_on_charger == on_charger:
+            return True
+        if stop_event is None:
+            stop_event = Event()
+        if timeout <= 0.0 or stop_event.is_set():
+            return False
         deadline = time.monotonic() + timeout
         try:
             self.drive_wheels(speed, speed)
-            while self.robot_on_charger != on_charger:
+            while self.is_on_charger != on_charger:
                 remaining = deadline - time.monotonic()
-                if remaining <= 0.0:
+                if remaining <= 0.0 or stop_event.wait(min(remaining, 0.05)):
                     break
-                time.sleep(min(remaining, 0.05))
         finally:
             self.stop_all_motors()
+        return self.is_on_charger == on_charger
 
     def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
         """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """

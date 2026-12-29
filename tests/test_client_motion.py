@@ -95,25 +95,37 @@ class TestClientMotion:
 
     @pytest.mark.parametrize("on_charger, speed", [(True, 60.0), (False, -30.0)])
     def test_drive_until_charger_change(self, on_charger: bool, speed: float) -> None:
-        self.cli.robot_on_charger = on_charger
+        self.cli.is_on_charger = on_charger
         drive = self.cli.drive_off_charger_contacts if on_charger else self.cli.backup_onto_charger
-        with mock.patch("time.sleep", side_effect=lambda _: setattr(self.cli, "robot_on_charger", not on_charger)):
-            drive()
-        motion, stop = self.conn.sent
+        stop = Event()
+        with mock.patch.object(stop, "wait", side_effect=lambda _: setattr(self.cli, "is_on_charger", not on_charger)):
+            assert drive(stop_event=stop)
+        motion, stopped = self.conn.sent
         assert isinstance(motion, protocol_encoder.DriveWheels)
         assert motion.lwheel_speed_mmps == motion.rwheel_speed_mmps == speed
-        assert isinstance(stop, protocol_encoder.StopAllMotors)
-        drive()
+        assert isinstance(stopped, protocol_encoder.StopAllMotors)
+        assert drive()
         assert len(self.conn.sent) == 2
 
     def test_backup_timeout(self) -> None:
-        with mock.patch("time.monotonic", side_effect=[0.0, 0.0, 3.0]), mock.patch("time.sleep"):
-            self.cli.backup_onto_charger()
+        with mock.patch("time.monotonic", side_effect=[0.0, 3.0]):
+            assert not self.cli.backup_onto_charger()
         assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
 
+    def test_backup_canceled(self) -> None:
+        stop = Event()
+        with mock.patch.object(stop, "wait", return_value=True) as wait:
+            assert not self.cli.backup_onto_charger(stop_event=stop)
+        wait.assert_called_once()
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+        stop.set()
+        assert not self.cli.backup_onto_charger(stop_event=stop)
+        assert len(self.conn.sent) == 2
+
     def test_backup_interrupted(self) -> None:
-        with mock.patch("time.sleep", side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
-            self.cli.backup_onto_charger()
+        stop = Event()
+        with mock.patch.object(stop, "wait", side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
+            self.cli.backup_onto_charger(stop_event=stop)
         assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
 
     def test_drive_straight(self) -> None:
@@ -201,9 +213,21 @@ class TestClientMotion:
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
         status = robot.RobotStatusFlag.IS_ON_CHARGER | robot.RobotStatusFlag.IS_CHARGING
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (True, True)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (True, True)
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (False, False)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (False, False)
+
+    def test_picked_up_state(self) -> None:
+        self.cli.add_handler(event.EvtRobotPickedUpChange, self.cli._on_robot_picked_up)
+        status = robot.RobotStatusFlag.IS_PICKED_UP
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
+        assert (self.cli.is_picked_up, len(self.conn.sent)) == (True, 0)
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
+        assert (self.cli.is_picked_up, len(self.conn.sent)) == (False, 1)
+        set_origin, = self.conn.sent
+        assert isinstance(set_origin, protocol_encoder.SetOrigin)
+        assert set_origin.pose_frame_id == self.cli.pose_frame_id + 1
+        assert set_origin.pose_origin_id == self.cli.pose.origin_id + 1
 
     def test_lift_position(self) -> None:
         # RobotState reports the lift arm angle in radians.

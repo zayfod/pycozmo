@@ -110,8 +110,8 @@ def test_freeplay_pauses(states: int, busy: bool, picked_up: bool, on_charger: b
     brain.robot_states = states
     if busy:
         brain.behavior = BehaviorReactToOnCharger(FakeClient(), {"behaviorID": "ReactToOnCharger"})  # type: ignore[arg-type]
-    brain.cli.robot_picked_up = picked_up
-    brain.cli.robot_on_charger = on_charger
+    brain.cli.is_picked_up = picked_up
+    brain.cli.is_on_charger = on_charger
     brain.placed_on_charger = placed
     brain.update_activity()
     assert freeplay.choose_behavior.called is runs
@@ -242,7 +242,7 @@ def test_brain_posts_orientation_reactions(
 @pytest.mark.parametrize("picked_up,posted_triggers", [(True, ["RobotShaken"]), (False, [])])
 def test_brain_posts_robot_shaken(picked_up: bool, posted_triggers: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
     brain, cli, clock, posted = make_handling_brain(monkeypatch)
-    cli.robot_picked_up = picked_up
+    cli.is_picked_up = picked_up
     cli.accel = util.Vector3(0.0, 0.0, robot.GRAVITY + 10000.0)
     # Orientation readings while shaken are ignored.
     cli.robot_orientation = robot.RobotOrientation.ON_RIGHT_SIDE
@@ -257,7 +257,7 @@ def test_brain_posts_robot_shaken_once_picked_up(monkeypatch: pytest.MonkeyPatch
     send_states(brain, cli, clock, 0.5)
     assert posted == []
     # The robot reports that it is picked up after shaking starts.
-    cli.robot_picked_up = True
+    cli.is_picked_up = True
     send_states(brain, cli, clock, 1.0)
     assert posted == ["RobotShaken"]
 
@@ -271,7 +271,7 @@ class Wave(Behavior):
 def test_brain_with_own_activity_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
     # Cozmo's resources are not needed.
     monkeypatch.setattr(util, "check_assets", Mock(side_effect=AssertionError("Resources loaded.")))
-    cli = Mock(robot_picked_up=False, robot_on_charger=False)
+    cli = Mock(is_picked_up=False, is_on_charger=False)
     wave = Wave(cli)
     surprise = Wave(cli, {"behaviorID": "Surprise"})
     chooser = activity.BehaviorChooser("Scoring")

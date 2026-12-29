@@ -105,7 +105,7 @@ class TestBehaviorWantsToRun:
         cli = FakeClient()
         b = behavior.BehaviorDriveOffCharger(cli, {"behaviorID": "DriveOffCharger"})  # type: ignore[arg-type]
         assert not b.wants_to_run(behavior.BehaviorContext(0.0))
-        cli.robot_on_charger = True
+        cli.is_on_charger = True
         assert b.wants_to_run(behavior.BehaviorContext(0.0))
 
 
@@ -244,9 +244,9 @@ def test_freeplay_with_cozmo_resources() -> None:
     behaviors = behavior.load_behaviors(resource_dir, cli)  # type: ignore[arg-type]
     fp = activities["Freeplay"]
     assert isinstance(fp, activity.FreeplayActivity)
-    cli.robot_on_charger = True
+    cli.is_on_charger = True
     assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 0.0)) == "DriveOffCharger"
-    cli.robot_on_charger = False
+    cli.is_on_charger = False
     # Right after driving off the charger, hiking starts with a first look animation.
     assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 10.0, drive_off_charger_time=9.5)) in (
         "Hiking_FirstLookIntro", "Hiking_FirstLookWakeUp")
