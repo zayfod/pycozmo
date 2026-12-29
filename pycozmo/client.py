@@ -133,6 +133,7 @@ class Client(event.Dispatcher):
         self.add_handler(protocol_encoder.AnimationState, self._on_animation_state)
         self.add_handler(protocol_encoder.ObjectAvailable, self._on_object_available)
         self.add_handler(protocol_encoder.ObjectConnectionState, self._on_object_connection_state)
+        self.add_handler(protocol_encoder.ObjectTapped, self._on_object_tapped)
         self.add_handler(protocol_encoder.DebugData, self._on_debug_data)
         self.add_handler(protocol_encoder.NvStorageOpResult, self._on_nv_storage_op_result)
         self.add_handler(protocol_encoder.MotorAutoEnabled, self._on_motor_auto_enabled)
@@ -414,6 +415,11 @@ class Client(event.Dispatcher):
             obj = previous
         self.dispatch(event.EvtObjectConnectedChange, self, pkt.object_id, obj["factory_id"], obj["object_type"],
                       pkt.connected)
+
+    def _on_object_tapped(self, cli: Any, pkt: protocol_encoder.ObjectTapped) -> None:
+        del cli
+        self.dispatch(event.EvtObjectTapped, self, pkt.object_id, pkt.timestamp, pkt.num_taps, pkt.tap_time,
+                      pkt.tap_neg, pkt.tap_pos)
 
     def _on_debug_data(self, cli: Any, pkt: protocol_encoder.DebugData) -> None:
         del cli
