@@ -20,6 +20,7 @@ from .react_to_robot_on_face import BehaviorReactToRobotOnFace
 from .react_to_robot_on_side import BehaviorReactToRobotOnSide
 from .react_to_robot_shaken import BehaviorReactToRobotShaken
 from .reaction_trigger import ReactionTrigger
+from .singing import BehaviorSinging
 
 __all__ = [
     "ReactionTrigger",
@@ -39,6 +40,7 @@ __all__ = [
     "BehaviorReactToRobotOnSide",
     "BehaviorReactToReturnedToTreads",
     "BehaviorReactToRobotShaken",
+    "BehaviorSinging",
 
     "get_behavior_class_from_dict",
     "load_behaviors",

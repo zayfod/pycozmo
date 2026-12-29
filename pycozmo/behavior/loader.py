@@ -26,6 +26,7 @@ from .react_to_robot_on_face import BehaviorReactToRobotOnFace
 from .react_to_robot_on_side import BehaviorReactToRobotOnSide
 from .react_to_robot_shaken import BehaviorReactToRobotShaken
 from .reaction_trigger import ReactionTrigger
+from .singing import BehaviorSinging
 
 
 __all__ = [
@@ -50,6 +51,7 @@ def get_behavior_class_from_dict(data: dict[str, Any]) -> type[Behavior]:
         "ReactToRobotOnSide": BehaviorReactToRobotOnSide,
         "ReactToReturnedToTreads": BehaviorReactToReturnedToTreads,
         "ReactToRobotShaken": BehaviorReactToRobotShaken,
+        "Singing": BehaviorSinging,
     }
     cls = class_map.get(data["behaviorClass"], Behavior)
     return cls
