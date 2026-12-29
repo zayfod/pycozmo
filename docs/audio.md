@@ -61,6 +61,21 @@ which are not modelled: callers pick at random. 357 of the 380 events used by th
 22,320 Hz and mixes them at their trigger times. Each 744-sample block of the result belongs to one animation frame.
 No external decoder is needed, but most sounds need the downloaded WWise Vorbis codebooks.
 
+## Singing
+
+Cozmo's songs are MIDI files embedded in its soundbanks, e.g. `CZM_Mid_Yellow_Rose.mid`, which WWise plays with
+Cozmo's voice. Each file is a 6-byte header with the tempo (a float at offset 2), followed by the events of one MIDI
+track at 9600 ticks per beat. `pycozmo.audiokinetic.midi` reads the notes.
+
+The voice samples are named by note, e.g. `Robot_VO__Singing_A#2_Vel2_01_WM.wav`, and cover C2 to C3 (MIDI notes 48
+to 60). Each recording comes cut to several lengths, alongside short release tails. `pycozmo.singing.SingingVoice`
+sings one note at a time with the shortest version that lasts until the next note, and pitch-shifts notes outside the
+recorded range.
+
+`Client.sing()` sings MIDI notes, e.g. Cozmo's songs in `Client.songs`, and `Client.play_song()` sings custom songs
+given as notes, as in Anki's SDK. Cozmo raises its head to sing. With `dance=True`, it repeats the singing animation
+for the closest tempo (80, 100 or 120 bpm) instead, for as long as the song lasts.
+
 ## Playback
 
 `Client.play_anim()` mixes the clip's sounds each time it plays it, so random picks differ, and sends one

@@ -92,3 +92,13 @@ def test_cozmo_face_animations() -> None:
     sprites = anim_renderer.load_face_sprites(util.get_cozmo_face_anim_dir(), "face_bored_event_04")
     assert len(sprites) == 401
     assert all(sprite.size == (128, 64) for sprite in sprites)
+
+
+def test_repeat() -> None:
+    head = protocol_encoder.AnimHead(duration_ms=100, angle_deg=10)
+    ppclip = anim.PreprocessedClip({0: [head], 200: [head]}, 300)
+    repeated = ppclip.repeat(3)
+    assert repeated.duration_ms == 900
+    assert sorted(repeated.keyframes) == [0, 200, 300, 500, 600, 800]
+    # The original clip is unchanged.
+    assert sorted(ppclip.keyframes) == [0, 200]
