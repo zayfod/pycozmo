@@ -533,8 +533,8 @@ class Connection(Thread, event.Dispatcher):
 
     def log_stats(self) -> None:
         """ Log send and receive statistics. """
-        logger_protocol.info("Recv: {}B, {}F (disc.), {}F, {}P, {}P ({:.02f}%); "
-                             "Sent: {}P, {}P ({:.02f}%), {}F, {}F (disc.), {}B;".format(
+        logger_protocol.debug("Recv: {}B, {}F (disc.), {}F, {}P, {}P ({:.02f}%); "
+                              "Sent: {}P, {}P ({:.02f}%), {}F, {}F (disc.), {}B;".format(
                                 self.recv_thread.received_bytes,
                                 self.recv_thread.discarded_frames,
                                 self.recv_thread.received_frames,

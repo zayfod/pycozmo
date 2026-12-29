@@ -7,6 +7,7 @@ Brain class - high level behavior and emotion engine.
 from threading import Thread
 from queue import Queue, Empty
 from typing import Any
+import math
 import os
 import time
 
@@ -69,6 +70,7 @@ class Brain:
         logger.info("Loaded resources in {:.02f} s.".format(time.perf_counter() - start_time))
 
         self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
+        self.cli.add_handler(event.EvtRobotStateUpdated, self.on_robot_state_updated)
         self.cli.add_handler(event.EvtCliffDetectedChange, self.on_cliff_detected)
         self.cli.add_handler(event.EvtRobotOrientationChange, self.on_robot_orientation_change)
         self.cli.add_handler(event.EvtRobotPickedUpChange, self.on_robot_picked_up_change)
@@ -85,12 +87,21 @@ class Brain:
         self.reaction_thread = Thread(daemon=True, name="ReactionThread", target=self.reaction_thread_run)
         self.next_hiccup_time = 0.0
 
-        # Current activity
-        self.activity = self.activities["Freeplay"]
+        # Freeplay chooses behaviors when no reaction runs.
+        freeplay = self.activities.get("Freeplay")
+        if not isinstance(freeplay, activity.FreeplayActivity):
+            raise ValueError("Failed to find the Freeplay activity.")
+        self.freeplay = freeplay
         # Current behavior
         self.behavior: behavior.Behavior | None = None
         self.behavior_end_time = 0.0
         self.last_turn_time = 0.0
+        self.drive_off_charger_time = -math.inf
+        # Whether the robot was put on its charger, rather than starting on it. Freeplay pauses until it leaves.
+        self.placed_on_charger = False
+        # Robot state messages received. Freeplay waits for the first one, e.g. to know whether the robot is on its
+        # charger.
+        self.robot_states = 0
 
     def start(self) -> None:
         """ Start the brain thread. """
@@ -98,8 +109,6 @@ class Brain:
         self.reaction_thread.start()
 
         self.cli.enable_stop_on_cliff(True)
-        if self.cli.robot_on_charger:
-            self.activate_behavior("DriveOffCharger")
 
         vision_modes = self.vision_config.get("InitialVisionModes", {})
         if vision_modes.get("DetectingMotion"):
@@ -117,11 +126,19 @@ class Brain:
             self.reaction_thread.join()
 
     def on_behavior_done(self, cli: client.Client) -> None:
-        """ Deactivate the behavior that has completed. """
+        """ Deactivate the behavior that has completed, and wake the reaction thread to choose the next one. """
+        now = time.monotonic()
         if self.behavior:
-            logger_reaction.info("Done.")
+            logger_behavior.info("Completed {}".format(self.behavior.get_id()))
+            if isinstance(self.behavior, behavior.BehaviorDriveOffCharger):
+                self.drive_off_charger_time = now
             self.deactivate_behavior()
-        self.behavior_end_time = time.monotonic()
+        self.behavior_end_time = now
+        self.reaction_queue.put(None)
+
+    def on_robot_state_updated(self, cli: client.Client) -> None:
+        """ Count robot state messages. """
+        self.robot_states += 1
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
         """ React to a cliff while moving. """
@@ -155,6 +172,10 @@ class Brain:
 
     def on_robot_on_charger_change(self, cli: client.Client, state: bool) -> None:
         """ React to being placed on the charger. """
+        if self.robot_states <= 1:
+            # The first robot state reports where the robot starts, e.g. on its charger.
+            return
+        self.placed_on_charger = state
         if state:
             self.post_reaction("PlacedOnCharger")
 
@@ -223,6 +244,11 @@ class Brain:
                     logger.error("Failed to process heartbeat. {}".format(e))
 
             try:
+                self.update_freeplay()
+            except Exception as e:
+                logger.error("Failed to choose a freeplay behavior. {}".format(e))
+
+            try:
                 reaction_trigger = self.reaction_queue.get(timeout=max(0.0, next_heartbeat_time - time.monotonic()))
             except Empty:
                 continue
@@ -279,7 +305,17 @@ class Brain:
             logger_behavior.info("Deactivating {}".format(self.behavior.get_id()))
             self.cli.deactivate_behavior(self.behavior)
             self.behavior = None
-            # TODO: Choose behavior from activity?
+
+    def update_freeplay(self) -> None:
+        """ Start the next freeplay behavior when no behavior runs and the robot is free. """
+        if self.robot_states == 0 or self.behavior is not None or self.cli.robot_picked_up:
+            return
+        if self.cli.robot_on_charger and self.placed_on_charger:
+            return
+        behavior_id = self.freeplay.choose_sub_behavior(
+            self.activities, self.behaviors, time.monotonic(), self.drive_off_charger_time)
+        if behavior_id is not None:
+            self.activate_behavior(behavior_id)
 
     def heartbeat(self) -> None:
         """ Update emotions and post timed reactions. """

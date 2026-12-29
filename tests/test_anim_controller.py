@@ -140,3 +140,31 @@ class TestClientDisplayImage:
         self.cli.clear_screen()
         assert not self.cli.anim_controller.image_displayed
         assert self.queued_images()[-1] == BLANK
+
+
+def test_cancel_anim_ends_animation_between_frames() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.enable_animations(True)
+    controller.play_anim_frame(None, None, (protocol_encoder.StartAnimation(anim_id=1), ))
+    controller.cancel_anim()
+    # Nothing is sent from the calling thread.
+    assert cli.conn.sent == []
+    controller._run_frame()
+    # The frame starts with audio, as the robot expects, and the animation ends after the frame's image.
+    assert [type(pkt) for pkt in cli.conn.sent] == [
+        protocol_encoder.OutputSilence, protocol_encoder.DisplayImage, protocol_encoder.EndAnimation]
+
+
+def test_only_the_current_animation_completes() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.anim_id = 2
+    controller.playing_animation = True
+    # The robot ends a canceled animation after the next one is queued.
+    playing = []
+    for anim_id in (1, 2):
+        controller._on_animation_ended(cli, protocol_encoder.AnimationEnded(anim_id=anim_id))
+        playing.append(controller.playing_animation)
+    assert playing == [True, False]
+    assert cli.conn.events == [pycozmo.event.EvtAnimationCompleted]

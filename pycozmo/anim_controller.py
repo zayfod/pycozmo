@@ -101,6 +101,9 @@ class AnimationController:
         self.queue = AnimationQueue()
         self.playing_audio = False
         self.playing_animation = False
+        #: ID of the last animation started with StartAnimation. Only its end completes the animation: a canceled
+        #: animation's AnimationEnded arrives after the next animation is queued.
+        self.anim_id: int | None = None
         # Whether an image, displayed with display_image(), is shown. Procedural face is paused while it is.
         self.image_displayed = False
         self.last_image_pkt = protocol_encoder.DisplayImage(image=b"\x3f\x3f")
@@ -138,9 +141,14 @@ class AnimationController:
         pass
 
     def _on_animation_started(self, cli: Any, pkt: protocol_encoder.AnimationStarted) -> None:
+        logger.debug("Animation {} started.".format(pkt.anim_id))
         self.playing_animation = True
 
     def _on_animation_ended(self, cli: Any, pkt: protocol_encoder.AnimationEnded) -> None:
+        if pkt.anim_id != self.anim_id:
+            logger.debug("Canceled animation {} ended.".format(pkt.anim_id))
+            return
+        logger.debug("Animation {} ended.".format(pkt.anim_id))
         self.playing_animation = False
         self._clear_last_image_pkt()
         self.cli.conn.post_event(event.EvtAnimationCompleted, self.cli)
@@ -238,8 +246,9 @@ class AnimationController:
     def cancel_anim(self) -> None:
         """ Clear the queue and end the animation that is playing. """
         self.queue.clear()
-        pkt = protocol_encoder.EndAnimation()
-        self.cli.conn.send(pkt)
+        # Send EndAnimation from the animation thread, between frames. Sent from another thread, it can split a
+        # frame, which corrupts the robot's animation buffer.
+        self.queue.put_anim_frame(None, None, (protocol_encoder.EndAnimation(), ))
 
     def enable_animations(self, enabled: bool = True) -> None:
         """ Enable or disable sending animation frames to the robot. """

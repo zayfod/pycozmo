@@ -4,7 +4,7 @@ Behaviors, and their reading from Cozmo's resources.
 
 """
 
-from .base import Behavior
+from .base import Behavior, BehaviorContext
 from .drive_off_charger import BehaviorDriveOffCharger
 from .loader import get_behavior_class_from_dict, load_behaviors, load_reaction_trigger_behavior_map
 from .play_anim import BehaviorPlayAnim
@@ -18,6 +18,7 @@ from .reaction_trigger import ReactionTrigger
 __all__ = [
     "ReactionTrigger",
     "Behavior",
+    "BehaviorContext",
     "BehaviorPlayAnim",
     "BehaviorPlayArbitraryAnim",
     "BehaviorReactToCliff",

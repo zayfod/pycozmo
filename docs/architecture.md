@@ -140,3 +140,8 @@ Events from the client layer are converted to reactions. The reaction thread rea
 queue and handles them appropriately. Reactions normally trigger behaviors.
 
 The reaction thread also drives the personality engine and timers for activities and behaviors, once per second.
+
+When no reaction runs, the Freeplay activity chooses the next behavior. It runs one sub-activity at a time, e.g.
+Hiking or NothingToDo, the first in priority order that is not cooling down and has a behavior that can run. Each
+activity's behavior chooser picks the highest-scoring behavior that can run. Activities and behavior classes that are
+not implemented yet are skipped, so Cozmo does more as they are added.

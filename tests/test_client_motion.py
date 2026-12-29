@@ -141,6 +141,8 @@ class TestClientMotion:
                 _, _, pkts = self.cli.anim_controller.queue.get()
                 anim_ids += [pkt.anim_id for pkt in pkts or () if isinstance(pkt, protocol_encoder.StartAnimation)]
         assert anim_ids == [255, 1]
+        # Only the end of the last animation started completes it.
+        assert self.cli.anim_controller.anim_id == 1
 
 
 class TestMotorAutoEnabled:

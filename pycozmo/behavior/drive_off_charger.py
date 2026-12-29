@@ -12,7 +12,7 @@ from .. import event
 from .. import client
 from ..logger import logger
 
-from .base import Behavior
+from .base import Behavior, BehaviorContext
 
 
 __all__ = [
@@ -35,6 +35,10 @@ class BehaviorDriveOffCharger(Behavior):
         self.extra_distance = float(conf.get("extraDistanceToDrive_mm", 60.0))
         self.stop_flag = False
         self.thread: Thread | None = None
+
+    def wants_to_run(self, context: BehaviorContext) -> bool:
+        """ Return whether the robot is on its charger. """
+        return super().wants_to_run(context) and self._on_charger()
 
     def activate(self) -> None:
         """ Start driving off the charger. """

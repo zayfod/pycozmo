@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from pycozmo import brain as brain_module
-from pycozmo.behavior import BehaviorReactToOnCharger, ReactionTrigger
+from pycozmo.behavior import BehaviorDriveOffCharger, BehaviorReactToOnCharger, ReactionTrigger
 from pycozmo.brain import Brain
 
 from tests.behavior.fakes import FakeClient
@@ -41,6 +41,8 @@ def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPat
     brain.emotion_events = {}
     reactions: list[str] = []
     monkeypatch.setattr(brain, "process_reaction", reactions.append)
+    freeplay_updates = Mock()
+    monkeypatch.setattr(brain, "update_freeplay", freeplay_updates)
     brain.reaction_thread = Thread(daemon=True, target=brain.reaction_thread_run)
     brain.reaction_thread.start()
     brain.post_reaction("RobotPickedUp")
@@ -56,3 +58,77 @@ def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPat
     assert reactions[0] == "RobotPickedUp"
     assert "Hiccup" in reactions
     assert emotion_type.update.call_count > 1
+    assert freeplay_updates.call_count > 1
+
+
+def make_freeplay_brain(behavior_id: str | None) -> tuple[Brain, Mock, list[str]]:
+    brain = Brain.__new__(Brain)
+    brain.cli = FakeClient()  # type: ignore[assignment]
+    brain.behavior = None
+    brain.activities = {}
+    brain.behaviors = {}
+    brain.drive_off_charger_time = 5.0
+    brain.placed_on_charger = False
+    brain.robot_states = 2
+    freeplay = Mock()
+    freeplay.choose_sub_behavior.return_value = behavior_id
+    brain.freeplay = freeplay
+    activated: list[str] = []
+    setattr(brain, "activate_behavior", activated.append)
+    return brain, freeplay, activated
+
+
+def test_freeplay_starts_the_chosen_behavior() -> None:
+    brain, freeplay, activated = make_freeplay_brain("NothingToDo_Idle")
+    brain.update_freeplay()
+    assert activated == ["NothingToDo_Idle"]
+    assert freeplay.choose_sub_behavior.call_args.args[3] == 5.0
+
+
+@pytest.mark.parametrize("states,busy,picked_up,on_charger,placed,runs", [
+    (2, False, False, False, False, True),
+    # Freeplay waits for the first robot state, to know e.g. whether the robot is on its charger.
+    (0, False, False, False, False, False),
+    (2, True, False, False, False, False),
+    (2, False, True, False, False, False),
+    # Starting on the charger drives off it; being put on it pauses freeplay.
+    (2, False, False, True, False, True),
+    (2, False, False, True, True, False),
+])
+def test_freeplay_pauses(states: int, busy: bool, picked_up: bool, on_charger: bool, placed: bool, runs: bool) -> None:
+    brain, freeplay, activated = make_freeplay_brain("DriveOffCharger")
+    brain.robot_states = states
+    if busy:
+        brain.behavior = BehaviorReactToOnCharger(FakeClient(), {"behaviorID": "ReactToOnCharger"})  # type: ignore[arg-type]
+    brain.cli.robot_picked_up = picked_up
+    brain.cli.robot_on_charger = on_charger
+    brain.placed_on_charger = placed
+    brain.update_freeplay()
+    assert freeplay.choose_sub_behavior.called is runs
+    assert activated == (["DriveOffCharger"] if runs else [])
+
+
+def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(time, "monotonic", Mock(return_value=42.0))
+    cli = Mock()
+    brain = Brain.__new__(Brain)
+    brain.cli = cli
+    brain.reaction_queue = Queue()
+    brain.drive_off_charger_time = 0.0
+    brain.behavior = BehaviorDriveOffCharger(cli, {"behaviorID": "DriveOffCharger"})
+    brain.on_behavior_done(cli)
+    assert brain.drive_off_charger_time == 42.0
+    assert brain.reaction_queue.get_nowait() is None
+    assert brain.behavior is None
+
+
+@pytest.mark.parametrize("states,placed,reactions", [(1, False, []), (2, True, ["PlacedOnCharger"])])
+def test_starting_on_charger_is_not_placing_on_it(states: int, placed: bool, reactions: list[str]) -> None:
+    brain = Brain.__new__(Brain)
+    brain.placed_on_charger = False
+    brain.robot_states = states
+    posted: list[str] = []
+    setattr(brain, "post_reaction", posted.append)
+    brain.on_robot_on_charger_change(Mock(), True)
+    assert brain.placed_on_charger is placed
+    assert posted == reactions
