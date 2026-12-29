@@ -225,7 +225,7 @@ class EvtReactionTrigger(Event):
 
 
 class EvtBehaviorDone(Event):
-    """ Triggered when a behavior has completed. """
+    """ Triggered when a behavior has completed. Passes client and, if given, the behavior. See Behavior.done(). """
 
 
 class Dispatcher:

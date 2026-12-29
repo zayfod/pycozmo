@@ -154,6 +154,10 @@ Hiking or NothingToDo, the first in priority order that is not cooling down and 
 activity's behavior chooser picks the highest-scoring behavior that can run. Activities and behavior classes that are
 not implemented yet are skipped, so Cozmo does more as they are added.
 
+Behaviors call `done()` when they complete. The reaction thread then deactivates them, and it is the only thread that
+activates and deactivates behaviors. `ThreadedBehavior` runs a behavior's `run()` method in a thread, with `play()` to
+play an animation and wait for it.
+
 Behaviors and activities can also be made in code, without Cozmo's resources: a `Behavior` subclass, and a
 `BehaviorsActivity` with a `BehaviorChooser` that behaviors are added to. See `examples/behavior.py` and
 `examples/activity.py`. A brain can run such an activity instead of Freeplay, with its own reactions:

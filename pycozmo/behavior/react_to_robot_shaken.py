@@ -62,17 +62,17 @@ class BehaviorReactToRobotShaken(BehaviorReactToRobotOrientation):
                     self.cli.cancel_anim()
                     self.anim_done.set()
 
-    def _react(self) -> None:
+    def run(self) -> None:
         while self.shake_detector.shaken and not self.stop_event.is_set():
-            self._play("DizzyShakeLoop")
-        self._play("DizzyShakeStop")
+            self.play("DizzyShakeLoop")
+        self.play("DizzyShakeStop")
         peak = self.shake_detector.peak
         logger_behavior.info("Shaken with a peak level of {:.0f} mm/s^2.".format(peak))
         if peak >= self.HARD_LEVEL:
-            self._play("DizzyReactionHard")
+            self.play("DizzyReactionHard")
         elif peak >= self.MEDIUM_LEVEL:
-            self._play("DizzyReactionMedium")
+            self.play("DizzyReactionMedium")
         else:
-            self._play("DizzyReactionSoft")
+            self.play("DizzyReactionSoft")
         if self.cli.robot_picked_up:
-            self._play("DizzyStillPickedUp")
+            self.play("DizzyStillPickedUp")

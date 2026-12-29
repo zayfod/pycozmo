@@ -6,7 +6,8 @@ Brain class - high level behavior and emotion engine.
 
 from threading import Thread
 from queue import Queue, Empty
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Any
 import math
 import os
@@ -64,6 +65,7 @@ class Brain:
 
     The brain runs an activity, which chooses the next behavior whenever no behavior runs, and reactions, which
     interrupt it. Reactions are behaviors that run on reaction triggers, given by name. See REACTION_TRIGGERS.
+    Behaviors are activated and deactivated only by the reaction thread.
 
     Without an activity, the brain runs Cozmo's Freeplay activity, with Cozmo's behaviors, reactions, emotions and
     motion detection, loaded from Cozmo's resources. With an activity, it uses only the activity and the reactions.
@@ -98,8 +100,8 @@ class Brain:
         self.cli.add_handler(event.EvtMotionDetected, self.on_motion_detected)
         self.cli.add_handler(event.EvtPeripheralMotion, self.on_peripheral_motion)
 
-        # Reaction trigger queue. None wakes up the reaction thread to stop it.
-        self.reaction_queue: Queue[str | None] = Queue()
+        # Reaction triggers, and calls to make, for the reaction thread. None wakes it up, e.g. to stop it.
+        self.reaction_queue: Queue[str | Callable[[], None] | None] = Queue()
 
         self.stop_flag = False
         self.reaction_thread = Thread(daemon=True, name="ReactionThread", target=self.reaction_thread_run)
@@ -166,8 +168,18 @@ class Brain:
         if self.reaction_thread.is_alive():
             self.reaction_thread.join()
 
-    def on_behavior_done(self, cli: client.Client) -> None:
-        """ Deactivate the behavior that has completed, and wake the reaction thread to choose the next one. """
+    def on_behavior_done(self, cli: client.Client, b: behavior.Behavior | None = None) -> None:
+        """ Have the reaction thread deactivate the behavior that has completed and choose the next one. """
+        self.reaction_queue.put(partial(self.complete_behavior, b))
+
+    def complete_behavior(self, b: behavior.Behavior | None = None) -> None:
+        """
+        Deactivate the active behavior, which has completed. A completion reported by another behavior, given as b,
+        e.g. by one that was replaced since, is ignored.
+        """
+        if b is not None and b is not self.behavior:
+            logger_behavior.debug("Ignoring the completion of {}, which is not active.".format(b.get_id()))
+            return
         now = time.monotonic()
         if self.behavior:
             logger_behavior.info("Completed {}".format(self.behavior.get_id()))
@@ -175,7 +187,6 @@ class Brain:
                 self.drive_off_charger_time = now
             self.deactivate_behavior()
         self.behavior_end_time = now
-        self.reaction_queue.put(None)
 
     def on_robot_state_updated(self, cli: client.Client) -> None:
         """ Count robot state messages, and detect shaking and orientation changes. """
@@ -224,7 +235,12 @@ class Brain:
         pounce = self.behaviors.get(POUNCE_BEHAVIOR_ID)
         if pounce is not None and motion.area >= POUNCE_MIN_AREA and self.can_move() and \
                 time.monotonic() - self.behavior_end_time > POUNCE_COOLDOWN:
-            self.activate_behavior(pounce)
+            self.reaction_queue.put(partial(self.pounce, pounce))
+
+    def pounce(self, b: behavior.Behavior) -> None:
+        """ Activate a behavior that pounces on motion, if the robot is still free to move. """
+        if self.can_move():
+            self.activate_behavior(b)
 
     def on_peripheral_motion(self, cli: client.Client, motion: motion_detector.PeripheralMotion) -> None:
         """ Turn toward motion at the edges of the camera image when idle. """
@@ -277,6 +293,12 @@ class Brain:
                 logger.error("Failed to get from reaction trigger queue. {}".format(e))
                 continue
             if reaction_trigger is None:
+                continue
+            if not isinstance(reaction_trigger, str):
+                try:
+                    reaction_trigger()
+                except Exception as e:
+                    logger.error("Failed to update the behavior. {}".format(e))
                 continue
 
             try:

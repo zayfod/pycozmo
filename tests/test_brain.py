@@ -124,10 +124,26 @@ def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch) -> None:
     brain.reaction_queue = Queue()
     brain.drive_off_charger_time = 0.0
     brain.behavior = BehaviorDriveOffCharger(cli, {"behaviorID": "DriveOffCharger"})
-    brain.on_behavior_done(cli)
+    brain.on_behavior_done(cli, brain.behavior)
+    # The reaction thread deactivates the behavior.
+    assert brain.behavior is not None
+    complete = brain.reaction_queue.get_nowait()
+    assert callable(complete)
+    complete()
     assert brain.drive_off_charger_time == 42.0
-    assert brain.reaction_queue.get_nowait() is None
     assert brain.behavior is None
+
+
+def test_completion_of_replaced_behavior_is_ignored() -> None:
+    cli = Mock()
+    brain = Brain.__new__(Brain)
+    brain.cli = cli
+    replaced = Behavior(cli, {"behaviorID": "Replaced"})
+    active = Behavior(cli, {"behaviorID": "Active"})
+    brain.behavior = active
+    brain.complete_behavior(replaced)
+    assert brain.behavior is active
+    cli.deactivate_behavior.assert_not_called()
 
 
 def test_client_detaches_behavior_after_failed_activation(monkeypatch: pytest.MonkeyPatch) -> None:
