@@ -392,15 +392,18 @@ class Client(event.Dispatcher):
     def _on_object_connection_state(self, cli: Any, pkt: protocol_encoder.ObjectConnectionState) -> None:
         del cli
         if pkt.connected:
-            # Connected
-            self.connected_objects[pkt.object_id] = {
-                "factory_id": pkt.factory_id,
-                "object_type": pkt.object_type,
-            }
+            obj = {"factory_id": pkt.factory_id, "object_type": pkt.object_type}
+            if self.connected_objects.get(pkt.object_id) == obj:
+                return
+            self.connected_objects[pkt.object_id] = obj
         else:
-            # Disconnected
-            if pkt.object_id in self.connected_objects:
-                del self.connected_objects[pkt.object_id]
+            previous = self.connected_objects.pop(pkt.object_id, None)
+            if previous is None:
+                return
+            # Preserve the identity of the disconnected object even if the packet omits it.
+            obj = previous
+        self.dispatch(event.EvtObjectConnectedChange, self, pkt.object_id, obj["factory_id"], obj["object_type"],
+                      pkt.connected)
 
     def _on_debug_data(self, cli: Any, pkt: protocol_encoder.DebugData) -> None:
         del cli

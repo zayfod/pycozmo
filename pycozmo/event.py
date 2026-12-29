@@ -43,6 +43,7 @@ __all__ = [
     "EvtLiftMotorEnabledChange",
     "EvtRobotStateUpdated",
     "EvtRobotOrientationChange",
+    "EvtObjectConnectedChange",
     "EvtAudioCompleted",
     "EvtAnimationCompleted",
     "EvtReactionTrigger",
@@ -196,6 +197,10 @@ class EvtRobotStateUpdated(Event):
 
 class EvtRobotOrientationChange(Event):
     """ Triggered when the robot orientation changes. """
+
+
+class EvtObjectConnectedChange(Event):
+    """ Triggered after an object connection changes. Passes client, object ID, factory ID, object type and state. """
 
 
 class EvtAudioCompleted(Event):

@@ -388,6 +388,10 @@ disconnects the object in a slot.
 Connection establishment and termination is announced with the `ObjectConnectionState` message. It contains a temporary
 "object ID" that is used to identify the object for the duration of the connection with it.
 
+Register a handler for `EvtObjectConnectedChange` to receive `(client, object_id, factory_id, object_type, connected)`
+after `client.connected_objects` is updated. Identical connection reports and disconnect reports for unknown objects
+do not emit an event. Disconnect events carry the object's last known factory ID and type.
+
 
 Cube LEDs
 ---------
