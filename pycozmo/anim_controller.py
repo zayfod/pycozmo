@@ -21,6 +21,10 @@ if TYPE_CHECKING:
     from .client import Client
 
 
+#: DisplayImage data that clears the screen.
+BLANK_IMAGE = b"\x3f\x3f"
+
+
 class AnimationQueue:
     """ Synchronized animation queue class. """
 
@@ -106,13 +110,14 @@ class AnimationController:
         self.anim_id: int | None = None
         # Whether an image, displayed with display_image(), is shown. Procedural face is paused while it is.
         self.image_displayed = False
-        self.last_image_pkt = protocol_encoder.DisplayImage(image=b"\x3f\x3f")
-        self.face_generator = iter(procedural_face.ProceduralFaceGenerator())
+        self.last_image_pkt = protocol_encoder.DisplayImage(image=BLANK_IMAGE)
+        self.procedural_face = procedural_face.ProceduralFaceGenerator()
+        self.face_generator = iter(self.procedural_face)
         self.animations_enabled = False
         self.procedural_face_enabled = False
 
     def _clear_last_image_pkt(self) -> None:
-        self.last_image_pkt = protocol_encoder.DisplayImage(image=b"\x3f\x3f")
+        self.last_image_pkt = protocol_encoder.DisplayImage(image=BLANK_IMAGE)
 
     def start(self) -> None:
         """ Start the animation thread. """
@@ -145,6 +150,12 @@ class AnimationController:
         self.playing_animation = True
 
     def _on_animation_ended(self, cli: Any, pkt: protocol_encoder.AnimationEnded) -> None:
+        if self.anim_id is None:
+            # Canceled, and no animation was started since.
+            logger.debug("Canceled animation {} ended.".format(pkt.anim_id))
+            self.playing_animation = False
+            self._clear_last_image_pkt()
+            return
         if pkt.anim_id != self.anim_id:
             logger.debug("Canceled animation {} ended.".format(pkt.anim_id))
             return
@@ -164,8 +175,12 @@ class AnimationController:
 
     def _get_face_image(self) -> protocol_encoder.DisplayImage | None:
         im = next(self.face_generator)
-        if not im:
-            return None
+        if im is None:
+            if self.last_image_pkt.image != BLANK_IMAGE:
+                # The face does not move. Keep showing it.
+                return None
+            # The end of an animation cleared the screen while the face does not move. Show the face again.
+            im = self.procedural_face.render_current()
         encoder = image_encoder.ImageEncoder(im)
         buf = bytes(encoder.encode())
         image_pkt = protocol_encoder.DisplayImage(image=buf)
@@ -232,7 +247,7 @@ class AnimationController:
 
     def clear_screen(self) -> None:
         """ Clear the screen and resume procedural face, if enabled. """
-        self.queue.put_image(protocol_encoder.DisplayImage(image=b"\x3f\x3f"))
+        self.queue.put_image(protocol_encoder.DisplayImage(image=BLANK_IMAGE))
         self.image_displayed = False
 
     def play_anim_frame(
@@ -244,7 +259,9 @@ class AnimationController:
         self.queue.put_anim_frame(audio_pkt, image_pkt, pkts)
 
     def cancel_anim(self) -> None:
-        """ Clear the queue and end the animation that is playing. """
+        """ Clear the queue and end the animation that is playing. It does not complete. """
+        # The robot ends the animation later, possibly while the next one is prepared and has no ID yet.
+        self.anim_id = None
         self.queue.clear()
         # Send EndAnimation from the animation thread, between frames. Sent from another thread, it can split a
         # frame, which corrupts the robot's animation buffer.

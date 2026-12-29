@@ -7,6 +7,7 @@ Animation clip representation, reading, and preprocessing.
 import bisect
 import math
 import os
+import pathlib
 import time
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
@@ -17,6 +18,7 @@ import numpy as np
 
 from .logger import logger
 from . import anim_encoder
+from . import anim_renderer
 from . import image_encoder
 from . import lights
 from . import procedural_face
@@ -26,6 +28,10 @@ from .json_loader import index_files, load_json_file
 
 
 __all__ = [
+    "BODY_TRACK_PACKETS",
+    "HEAD_TRACK_PACKETS",
+    "LIFT_TRACK_PACKETS",
+
     "PreprocessedClip",
     "AnimationGroupMember",
     "AnimationGroup",
@@ -34,6 +40,21 @@ __all__ = [
     "load_cube_animation_groups",
     "load_backpack_light_patterns"
 ]
+
+
+#: Packet types of the body track: driving and turning.
+BODY_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (
+    protocol_encoder.AnimBody,
+    protocol_encoder.DriveWheels,
+    protocol_encoder.RecordHeading,
+    protocol_encoder.TurnToRecordedHeading,
+)
+#: Packet types of the head track.
+HEAD_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (protocol_encoder.AnimHead, )
+#: Packet types of the lift track.
+LIFT_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (protocol_encoder.AnimLift, )
+#: Duration of an animation frame, in milliseconds.
+FRAME_MS = 33
 
 
 class PreprocessedClip:
@@ -48,7 +69,12 @@ class PreprocessedClip:
     @classmethod
     def keyframe_to_im(cls, keyframe: anim_encoder.AnimProceduralFace) -> Image.Image:
         """ Render a procedural face keyframe to a 128x32 image. """
-        face = procedural_face.ProceduralFace(keyframe.face_params())
+        return cls.face_params_to_im(keyframe.face_params())
+
+    @staticmethod
+    def face_params_to_im(params: Iterable[float]) -> Image.Image:
+        """ Render procedural face parameters to a 128x32 image. """
+        face = procedural_face.ProceduralFace(list(params))
         im = face.render()
         # The Cozmo protocol expects a 128x32 image, so take only the even lines.
         np_im = np.array(im)
@@ -57,13 +83,21 @@ class PreprocessedClip:
         return im
 
     @classmethod
-    def from_anim_clip(cls, clip: anim_encoder.AnimClip) -> "PreprocessedClip":
-        """ Convert an animation clip to packets, grouped by time. """
+    def from_anim_clip(cls, clip: anim_encoder.AnimClip,
+                       face_anim_dir: str | pathlib.Path | None = None) -> "PreprocessedClip":
+        """
+        Convert an animation clip to packets, grouped by time. Face animations, PNG sprite sequences, are loaded
+        from face_anim_dir, and skipped without it.
+        """
         keyframes: dict[int, list[protocol_encoder.Packet]] = defaultdict(list)
         pkt: protocol_encoder.Packet
         light_starts = sorted(kf.trigger_time_ms for kf in clip.keyframes
                               if isinstance(kf, anim_encoder.AnimBackpackLights))
-        for keyframe in clip.keyframes:
+        motion_starts = sorted((kf.trigger_time_ms, index) for index, kf in enumerate(clip.keyframes)
+                               if isinstance(kf, anim_encoder.AnimBodyMotion))
+        faces: list[anim_encoder.AnimProceduralFace] = []
+        sprite_anims: list[anim_encoder.AnimFaceAnimation] = []
+        for index, keyframe in enumerate(clip.keyframes):
             if isinstance(keyframe, anim_encoder.AnimHeadAngle):
                 # Variability is not sent to the robot. The nominal angle is used.
                 pkt = protocol_encoder.AnimHead(duration_ms=keyframe.duration_ms, angle_deg=keyframe.angle_deg)
@@ -99,8 +133,11 @@ class PreprocessedClip:
                         radius_mm = 1 if keyframe.radius_mm > 0 else -1
                 pkt = protocol_encoder.AnimBody(speed=keyframe.speed, radius_mm=radius_mm)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
-                pkt = protocol_encoder.DriveWheels()
-                keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)
+                # A replacement started by this motion's end takes over the wheels.
+                end_ms = keyframe.trigger_time_ms + keyframe.duration_ms
+                i = bisect.bisect_right(motion_starts, (keyframe.trigger_time_ms, index))
+                if i == len(motion_starts) or motion_starts[i][0] > end_ms:
+                    keyframes[end_ms].append(protocol_encoder.DriveWheels())
             elif isinstance(keyframe, anim_encoder.AnimBackpackLights):
                 left = lights.Color(rgb=keyframe.left.rgb())
                 front = lights.Color(rgb=keyframe.front.rgb())
@@ -122,14 +159,9 @@ class PreprocessedClip:
                                                                       off_light))
                     keyframes[end_ms].append(pkt)
             elif isinstance(keyframe, anim_encoder.AnimFaceAnimation):
-                # TODO
-                pass
+                sprite_anims.append(keyframe)
             elif isinstance(keyframe, anim_encoder.AnimProceduralFace):
-                im = cls.keyframe_to_im(keyframe)
-                encoder = image_encoder.ImageEncoder(im)
-                buf = bytes(encoder.encode())
-                pkt = protocol_encoder.DisplayImage(image=buf)
-                keyframes[keyframe.trigger_time_ms].append(pkt)
+                faces.append(keyframe)
             elif isinstance(keyframe, anim_encoder.AnimRobotAudio):
                 # TODO
                 pass
@@ -138,10 +170,50 @@ class PreprocessedClip:
                 pass
             else:
                 raise RuntimeError("Unexpected keyframe type '{}'".format(type(keyframe)))
+        cls._add_faces(keyframes, faces)
         duration_ms = max((getattr(keyframe, "trigger_time_ms", 0) + getattr(keyframe, "duration_ms", 0)
                            for keyframe in clip.keyframes), default=0)
+        # Sprites are added last, so that they take precedence over procedural faces.
+        for sprite_anim in sprite_anims:
+            sprites = anim_renderer.load_face_sprites(face_anim_dir, sprite_anim.anim_name)
+            if face_anim_dir is not None and not sprites:
+                logger.warning("Failed to find face animation {}.".format(sprite_anim.anim_name))
+            for i, sprite in enumerate(sprites):
+                t = sprite_anim.trigger_time_ms + i * FRAME_MS
+                keyframes[t].append(cls._image_pkt(Image.fromarray(np.array(sprite)[::2])))
+                duration_ms = max(duration_ms, t + FRAME_MS)
         ppclip = cls(keyframes=keyframes, duration_ms=duration_ms)
         return ppclip
+
+
+    @classmethod
+    def _add_faces(cls, keyframes: dict[int, list[protocol_encoder.Packet]],
+                   faces: list[anim_encoder.AnimProceduralFace]) -> None:
+        """
+        Add images of procedural face keyframes, and of the faces in between, interpolated linearly, one per
+        animation frame, as the Cozmo app does.
+        """
+        faces = sorted(faces, key=lambda kf: kf.trigger_time_ms)
+        for i, face in enumerate(faces):
+            params = np.array(face.face_params(), dtype=np.float64)
+            keyframes[face.trigger_time_ms].append(cls._face_image_pkt(params))
+            if i + 1 == len(faces):
+                break
+            t0, t1 = face.trigger_time_ms, faces[i + 1].trigger_time_ms
+            next_params = np.array(faces[i + 1].face_params(), dtype=np.float64)
+            # Only whole frames before the next keyframe, so that the clip keeps its timing.
+            for t in range(t0 + FRAME_MS, t1 - FRAME_MS + 1, FRAME_MS):
+                x = (t - t0) / (t1 - t0)
+                keyframes[t].append(cls._face_image_pkt(params + x * (next_params - params)))
+
+    @classmethod
+    def _face_image_pkt(cls, params: Iterable[float]) -> protocol_encoder.DisplayImage:
+        return cls._image_pkt(cls.face_params_to_im(params))
+
+    @staticmethod
+    def _image_pkt(im: Image.Image) -> protocol_encoder.DisplayImage:
+        encoder = image_encoder.ImageEncoder(im)
+        return protocol_encoder.DisplayImage(image=bytes(encoder.encode()))
 
 
 class LightAnimation:

@@ -10,6 +10,7 @@ import collections
 import threading
 
 from . import exception
+from .logger import logger
 from . import robot
 
 
@@ -193,7 +194,7 @@ STATUS_EVENTS = {
 
 
 class EvtRobotStateUpdated(Event):
-    """ Triggered when a new robot state is received. """
+    """ Triggered after updating robot state, including orientation, from a new packet. """
 
 
 class EvtRobotOrientationChange(Event):
@@ -225,7 +226,7 @@ class EvtReactionTrigger(Event):
 
 
 class EvtBehaviorDone(Event):
-    """ Triggered when a behavior has completed. """
+    """ Triggered when a behavior has completed. Passes client and, if given, the behavior. See Behavior.done(). """
 
 
 class Dispatcher:
@@ -267,7 +268,10 @@ class Dispatcher:
         self.dispatch_handlers = collections.defaultdict(list)
 
     def dispatch(self, event: Any, *args: Any, **kwargs: Any) -> None:
-        """ Call the handlers of an event with the given arguments, then dispatch it to child dispatchers. """
+        """
+        Call the handlers of an event with the given arguments, then dispatch it to child dispatchers. Exceptions
+        raised by handlers are logged.
+        """
         # Dispatch to the handlers registered at this point. Handlers may add or remove handlers.
         handlers = list(self.dispatch_handlers[event])
         if any(handler.one_shot for handler in handlers):
@@ -275,9 +279,14 @@ class Dispatcher:
             self.dispatch_handlers[event] = [handler for handler in self.dispatch_handlers[event]
                                              if not handler.one_shot]
         for handler in handlers:
-            handler.f(*args, **kwargs)
-        # Dispatch to child dispatchers.
-        for child in self.dispatch_children:
+            # A failing handler must not keep the event from the other handlers, e.g. from wait_for().
+            try:
+                handler.f(*args, **kwargs)
+            except Exception:
+                logger.exception("Failed to handle {} in {}.".format(
+                    getattr(event, "__name__", event), getattr(handler.f, "__qualname__", handler.f)))
+        # A child may detach itself while it handles the event.
+        for child in self.dispatch_children.copy():
             child.dispatch(event, *args, **kwargs)
 
     def wait_for(self, evt: Any, timeout: float | None = None) -> None:

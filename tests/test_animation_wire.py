@@ -1,6 +1,7 @@
 from typing import Any
 
 import numpy as np
+import pytest
 
 import pycozmo
 from pycozmo import anim_encoder
@@ -10,6 +11,19 @@ from pycozmo.anim import PreprocessedClip
 
 
 class TestAnimationWire:
+
+    @pytest.mark.parametrize("second_start", [50, 100, 150])
+    def test_body_motion_stops_only_when_no_replacement_has_started(self, second_start: int) -> None:
+        first = anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=100, speed=30)
+        second = anim_encoder.AnimBodyMotion(trigger_time_ms=second_start, duration_ms=200, speed=50)
+        clip = anim_encoder.AnimClip("drive", [second, first])
+        packets = PreprocessedClip.from_anim_clip(clip).keyframes
+
+        assert isinstance(packets[0][0], protocol_encoder.AnimBody)
+        assert isinstance(packets[second_start][0], protocol_encoder.AnimBody)
+        stop_times = {time for time, group in packets.items()
+                      if any(isinstance(packet, protocol_encoder.DriveWheels) for packet in group)}
+        assert stop_times == ({100, second_start + 200} if second_start > 100 else {second_start + 200})
 
     def test_head_duration_uses_both_bytes(self) -> None:
         pkt = protocol_encoder.AnimHead(duration_ms=1000, angle_deg=-20)
@@ -53,7 +67,7 @@ class FakeAnimationController:
 
 class TestPlayAnimEnd:
 
-    def test_last_keyframe_finishes_before_end(self) -> None:
+    def test_last_keyframe_finishes_before_end(self, cli: pycozmo.Client) -> None:
         clip = anim_encoder.AnimClip("end", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=0),
             anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=990, angle_deg=-20),
@@ -61,7 +75,6 @@ class TestPlayAnimEnd:
         ppclip = PreprocessedClip.from_anim_clip(clip)
         assert ppclip.duration_ms == 1320
 
-        cli = pycozmo.Client()
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(ppclip)
         frames = cli.anim_controller.frames  # type: ignore[attr-defined]
@@ -72,13 +85,12 @@ class TestPlayAnimEnd:
                         if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ()))
         assert (len(frames) - 1 - last_head) * 33 >= 990
 
-    def test_keyframe_timing(self) -> None:
+    def test_keyframe_timing(self, cli: pycozmo.Client) -> None:
         clip = anim_encoder.AnimClip("timing", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=33, angle_deg=0),
             anim_encoder.AnimHeadAngle(trigger_time_ms=33, duration_ms=33, angle_deg=10),
             anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=33, angle_deg=20),
         ])
-        cli = pycozmo.Client()
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip))
         frames = cli.anim_controller.frames  # type: ignore[attr-defined]
@@ -90,8 +102,12 @@ class TestPlayAnimEnd:
 
 class TestPlayAnimAudio:
 
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
+
     def play(self, clip: anim_encoder.AnimClip, num_audio_pkts: int) -> list[tuple[Any, Any, Any]]:
-        cli = pycozmo.Client()
+        cli = self.cli
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         audio_pkts = audio.encode_pcm(np.zeros(num_audio_pkts * audio.SAMPLES_PER_FRAME, dtype=np.int16))
         cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip), audio_pkts)
@@ -125,3 +141,37 @@ class TestInitAnimController:
     def test_id(self) -> None:
         assert protocol_encoder.PACKETS_BY_ID[0x9f] is protocol_encoder.InitAnimController
         assert protocol_encoder.InitAnimController().to_bytes() == b""
+
+
+class TestPlayAnimTracks:
+
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
+
+    def sent_types(self, ignore_body_track: bool = False, ignore_head_track: bool = False,
+                   ignore_lift_track: bool = False) -> set[str]:
+        clip = anim_encoder.AnimClip("tracks", [
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=10),
+            anim_encoder.AnimLiftHeight(trigger_time_ms=0, duration_ms=100, height_mm=50),
+            anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=100, radius_mm="TURN_IN_PLACE", speed=30),
+            anim_encoder.AnimRecordHeading(trigger_time_ms=0),
+            anim_encoder.AnimTurnToRecordedHeading(trigger_time_ms=200),
+        ])
+        cli = self.cli
+        cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
+        cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip), ignore_body_track=ignore_body_track,
+                             ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
+        frames = cli.anim_controller.frames  # type: ignore[attr-defined]
+        return {type(pkt).__name__ for _, _, pkts in frames for pkt in pkts or ()}
+
+    def test_all_tracks(self) -> None:
+        assert self.sent_types() == {"StartAnimation", "AnimHead", "AnimLift", "AnimBody", "DriveWheels",
+                                     "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}
+
+    def test_ignore_body_track(self) -> None:
+        assert self.sent_types(ignore_body_track=True) == {"StartAnimation", "AnimHead", "AnimLift", "EndAnimation"}
+
+    def test_ignore_head_and_lift_tracks(self) -> None:
+        assert self.sent_types(ignore_head_track=True, ignore_lift_track=True) == {
+            "StartAnimation", "AnimBody", "DriveWheels", "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}

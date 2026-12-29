@@ -49,7 +49,8 @@ class MotionDetector:
     Images are converted to grayscale and scaled down by scale. A pixel changes when its brightness differs by more
     than threshold (0-255) from the previous image, after both images are normalized to the same mean brightness, so
     that exposure changes are not taken as motion. Changed pixels without at least min_neighbors changed neighbors are
-    ignored as noise. Motion is reported when at least min_area of the image changed.
+    ignored as noise. Motion is reported when at least min_area of the image changed. With min_area set to zero, any
+    nonempty change mask triggers motion.
 
     The peripheral motion parameters follow the MotionDetector section of the Cozmo app's vision_config.json.
     """
@@ -136,7 +137,7 @@ class MotionDetector:
 
         motion = None
         area = float(mask.mean())
-        if area >= self.min_area:
+        if area > 0 and area >= self.min_area:
             ys, xs = np.nonzero(mask)
             centroid = ((float(xs.mean()) + 0.5) * scale_x, (float(ys.mean()) + 0.5) * scale_y)
             box = (int(int(np.min(xs)) * scale_x), int(int(np.min(ys)) * scale_y),

@@ -1,6 +1,7 @@
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pytest
@@ -68,6 +69,33 @@ class TestDispatch:
         self.d.del_child_dispatcher(child)
         self.d.dispatch(EvtTest, 2)
         assert len(self.r.calls) == 1
+
+    def test_child_detaching_itself_does_not_skip_sibling(self) -> None:
+        first = event.Dispatcher()
+        second = event.Dispatcher()
+        self.d.add_child_dispatcher(first)
+        self.d.add_child_dispatcher(second)
+        first.add_handler(EvtTest, self.r.handler("first"))
+        first.add_handler(EvtTest, partial(self.d.del_child_dispatcher, first))
+        second.add_handler(EvtTest, self.r.handler("second"))
+
+        self.d.dispatch(EvtTest)
+        self.d.dispatch(EvtTest)
+
+        assert self.r.names() == ["first", "second", "second"]
+
+    def test_failing_handler_does_not_stop_dispatch(self, caplog: pytest.LogCaptureFixture) -> None:
+        # E.g. a handler that takes fewer arguments than the event passes.
+        child = event.Dispatcher()
+        self.d.add_child_dispatcher(child)
+        self.d.add_handler(EvtTest, lambda: None)
+        self.d.add_handler(EvtTest, self.r.handler("after"))
+        child.add_handler(EvtTest, self.r.handler("child"))
+
+        self.d.dispatch(EvtTest, 1)
+
+        assert self.r.names() == ["after", "child"]
+        assert "Failed to handle EvtTest" in caplog.text
 
 
 class TestOneShot:
