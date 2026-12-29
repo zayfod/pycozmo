@@ -125,3 +125,34 @@ class TestInitAnimController:
     def test_id(self) -> None:
         assert protocol_encoder.PACKETS_BY_ID[0x9f] is protocol_encoder.InitAnimController
         assert protocol_encoder.InitAnimController().to_bytes() == b""
+
+
+class TestPlayAnimTracks:
+
+    @staticmethod
+    def sent_types(ignore_body_track: bool = False, ignore_head_track: bool = False,
+                   ignore_lift_track: bool = False) -> set[str]:
+        clip = anim_encoder.AnimClip("tracks", [
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=10),
+            anim_encoder.AnimLiftHeight(trigger_time_ms=0, duration_ms=100, height_mm=50),
+            anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=100, radius_mm="TURN_IN_PLACE", speed=30),
+            anim_encoder.AnimRecordHeading(trigger_time_ms=0),
+            anim_encoder.AnimTurnToRecordedHeading(trigger_time_ms=200),
+        ])
+        cli = pycozmo.Client()
+        cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
+        cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip), ignore_body_track=ignore_body_track,
+                             ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
+        frames = cli.anim_controller.frames  # type: ignore[attr-defined]
+        return {type(pkt).__name__ for _, _, pkts in frames for pkt in pkts or ()}
+
+    def test_all_tracks(self) -> None:
+        assert self.sent_types() == {"StartAnimation", "AnimHead", "AnimLift", "AnimBody", "DriveWheels",
+                                     "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}
+
+    def test_ignore_body_track(self) -> None:
+        assert self.sent_types(ignore_body_track=True) == {"StartAnimation", "AnimHead", "AnimLift", "EndAnimation"}
+
+    def test_ignore_head_and_lift_tracks(self) -> None:
+        assert self.sent_types(ignore_head_track=True, ignore_lift_track=True) == {
+            "StartAnimation", "AnimBody", "DriveWheels", "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}

@@ -686,14 +686,26 @@ class Client(event.Dispatcher):
         logger.debug("Loaded {} in {:.02f} s.".format(fspec, time.perf_counter() - start_time))
 
     def play_anim_ppclip(self, ppclip: anim.PreprocessedClip,
-                         audio_pkts: list[protocol_encoder.OutputAudio] | None = None) -> None:
+                         audio_pkts: list[protocol_encoder.OutputAudio] | None = None, *,
+                         ignore_body_track: bool = False, ignore_head_track: bool = False,
+                         ignore_lift_track: bool = False) -> None:
         """
         Play a preprocessed animation clip, canceling any animation that is playing.
 
         audio_pkts are the clip's sound, one packet per animation frame from the start of the clip. The animation
         is extended until the sound ends.
+
+        Ignored tracks are not played, which leaves the wheels, the head or the lift to other commands, e.g. to keep
+        driving or looking at something while the animation plays.
         """
         audio_pkts = audio_pkts or []
+        ignored: tuple[type[protocol_encoder.Packet], ...] = ()
+        if ignore_body_track:
+            ignored += anim.BODY_TRACK_PACKETS
+        if ignore_head_track:
+            ignored += anim.HEAD_TRACK_PACKETS
+        if ignore_lift_track:
+            ignored += anim.LIFT_TRACK_PACKETS
 
         # Ensure no other animation is playing.
         self.cancel_anim()
@@ -726,6 +738,8 @@ class Client(event.Dispatcher):
                     audio_pkt = action
                 elif isinstance(action, protocol_encoder.DisplayImage):
                     image_pkt = action
+                elif isinstance(action, ignored):
+                    pass
                 elif isinstance(action, protocol_encoder.Packet):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
@@ -744,8 +758,9 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.EndAnimation()
         self.anim_controller.play_anim_frame(None, None, (pkt, ))
 
-    def play_anim(self, name: str) -> None:
-        """ Play an animation by name. Requires load_anims(). """
+    def play_anim(self, name: str, *, ignore_body_track: bool = False, ignore_head_track: bool = False,
+                  ignore_lift_track: bool = False) -> None:
+        """ Play an animation by name. Requires load_anims(). Ignored tracks are not played. """
         if not self._clip_metadata:
             raise ValueError("Animations not loaded.")
         elif name not in self._clip_metadata:
@@ -759,7 +774,8 @@ class Client(event.Dispatcher):
 
         ppclip = self._ppclips[name]
         logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
-        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]))
+        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]), ignore_body_track=ignore_body_track,
+                              ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
 
     @staticmethod
     def _get_audio_pkt(audio_pkts: list[protocol_encoder.OutputAudio],
@@ -777,15 +793,17 @@ class Client(event.Dispatcher):
         """ Cancel the animation that is playing. """
         self.anim_controller.cancel_anim()
 
-    def play_anim_group(self, anim_group_name: str) -> None:
-        """ Play a random member of an animation group. Requires load_anims(). """
+    def play_anim_group(self, anim_group_name: str, *, ignore_body_track: bool = False,
+                        ignore_head_track: bool = False, ignore_lift_track: bool = False) -> None:
+        """ Play a random member of an animation group. Requires load_anims(). Ignored tracks are not played. """
         logger_animation.info("Playing animation group {}".format(anim_group_name))
         animation_group = self.animation_groups.get(anim_group_name)
         if not animation_group:
             logger_animation.error("Failed to find animation group {}.".format(anim_group_name))
             return
         member = animation_group.choose_member()
-        self.play_anim(member.name)
+        self.play_anim(member.name, ignore_body_track=ignore_body_track, ignore_head_track=ignore_head_track,
+                       ignore_lift_track=ignore_lift_track)
 
     def load_anims(self) -> None:
         """ Load animation and animation group metadata from Cozmo's resources. """

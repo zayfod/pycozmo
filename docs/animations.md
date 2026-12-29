@@ -16,7 +16,8 @@ protocol messages, and the robot executes each message as it arrives.
 
 `StartAnimation` reports `AnimationStarted`, and `AnimationEnded` when the animation ends, both with the animation ID
 from `StartAnimation`. A canceled animation's `AnimationEnded` can arrive after the next animation is queued.
-`EndAnimation` ends the active tracks and stops body motion.
+`EndAnimation` ends the active tracks and stops the animation's body motion. Wheels driven by other commands keep
+going.
 `AbortAnimation` clears the ESP8266 animation buffer.
 
 ## Head and lift
@@ -52,5 +53,11 @@ AnimBody (0x99)    speed:i16  radius_mm:i16
 
 A radius of 0 turns in place, with the speed in degrees per second, and 32767 drives straight. Other radii drive
 along an arc, with the speed in mm/s.
+
+## Ignoring tracks
+
+`play_anim()` and `play_anim_group()` can ignore the body, head and lift tracks, as in the Cozmo SDK. PyCozmo leaves
+those tracks' messages out of the frames it sends, so other commands keep control of the wheels, the head or the lift
+while the animation plays. Starting, ending or canceling the animation does not stop them.
 
 See [audio](audio.md) for the audio format.
