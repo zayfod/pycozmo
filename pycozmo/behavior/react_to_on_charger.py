@@ -76,7 +76,7 @@ class BehaviorReactToOnCharger(ThreadedBehavior):
     def _done(self) -> bool:
         # The Cozmo app wakes the robot with the CancelIdleTimeout message. Without the app, leaving the charger
         # wakes it too.
-        return self.stop_event.is_set() or self.wake_event.is_set() or not self.cli.robot_on_charger
+        return self.stop_event.is_set() or self.wake_event.is_set() or not self.cli.is_on_charger
 
     def run(self) -> None:
         """ React to the charger, and go to sleep, until woken or off the charger. """

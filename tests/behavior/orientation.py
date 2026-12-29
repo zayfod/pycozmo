@@ -18,7 +18,7 @@ class RightingClient(FakeClient):
     def __init__(self, orientation: robot.RobotOrientation, righted_after: int | None) -> None:
         super().__init__()
         self.robot_orientation = orientation
-        self.robot_picked_up = True
+        self.is_picked_up = True
         self.righted_after = righted_after
 
     def play_anim_group(self, name: str) -> bool:
