@@ -326,6 +326,31 @@ class Client(event.Dispatcher):
         """ Whether the robot reported its IS_ANIM_BUFFER_FULL flag in the latest state. """
         return bool(self.robot_status & robot.RobotStatusFlag.IS_ANIM_BUFFER_FULL)
 
+    @property
+    def is_pathing(self) -> bool:
+        """ Whether the robot reports that it is following a path. """
+        return bool(self.robot_status & robot.RobotStatusFlag.IS_PATHING)
+
+    @property
+    def is_head_in_pos(self) -> bool:
+        """ Whether the robot reports that its head is at the target position. """
+        return bool(self.robot_status & robot.RobotStatusFlag.HEAD_IN_POS)
+
+    @property
+    def is_lift_in_pos(self) -> bool:
+        """ Whether the robot reports that its lift is at the target position. """
+        return bool(self.robot_status & robot.RobotStatusFlag.LIFT_IN_POS)
+
+    @property
+    def is_falling(self) -> bool:
+        """ Whether the robot reports a fall in the latest state. """
+        return bool(self.robot_status & robot.RobotStatusFlag.IS_FALLING)
+
+    @property
+    def is_cliff_detected(self) -> bool:
+        """ Whether the robot reports a cliff in the latest state. """
+        return bool(self.robot_status & robot.RobotStatusFlag.CLIFF_DETECTED)
+
     def _on_robot_state(self, cli: Any, pkt: protocol_encoder.RobotState) -> None:
         del cli
         self.pose_frame_id = pkt.pose_frame_id

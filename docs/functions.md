@@ -142,8 +142,8 @@ The robot can traverse paths, composed of lines, arcs, and turns in place, descr
 The last composed path can be executed using the `ExecutePath` message. One of it's arguments can be used to request
 the reception of  `PathFollowingEvent` message when path traversing finishes.
 
-The `status` filed of the `RobotState` message has a `robot_pathing` flag that indicates whether the robot is currently
-traversing a path. The `curr_path_segment` filed indicates which segment is being traversed. 
+Read `cli.is_pathing` to check whether the latest `RobotState` reports that the robot is traversing a path.
+The `curr_path_segment` field indicates which segment is being traversed.
 
 The `ClearPath` message can be used to destroy an already composed path. The `TrimPath` message can be used to delete
 path segments from the beginning or the end of a composed path.
@@ -158,7 +158,7 @@ The head motor can be controlled directly, using the `DriveHead` and `SetHeadAng
 followed by an `AcknowledgeAction` message before the head starts moving. 
 
 The actual head angle can be read through the `head_angle_rad` field of the `RobotState` message. The `head_in_pos` flag
-of the `status` field indicates whether the head is in position or in motion.
+of the `status` field is available as `cli.is_head_in_pos`.
 
 The motor can be stopped using the `StopAllMotors` message.
 
@@ -177,7 +177,7 @@ The head motor can be controlled directly, using the `DriveLift` and `SetLiftHei
 followed by an `AcknowledgeAction` message before the lift start moving.
 
 The actual lift angle, in radians, can be read through the `lift_angle_rad` field of the `RobotState` message. The
-`lift_inpos` flag of the `status` field indicates whether the lift is in position or in motion.
+`lift_inpos` flag of the `status` field is available as `cli.is_lift_in_pos`.
 
 The motor can be stopped using the `StopAllMotors` message.
 
@@ -272,7 +272,8 @@ axis that points up. `EvtRobotOrientationChange` is dispatched when it changes.
 
 In addition, the robot automatically detects and communicates 2 types of events. The `RobotPoked` message is sent if 
 the robot has been moved rapidly by an external force along the x or y axes. The `FallingStarted` and `FallingStopped`
-messages are send if the robot is moving rapidly along the z axis.
+messages are sent if the robot is moving rapidly along the z axis. To read the falling flag from the latest
+`RobotState`, use `cli.is_falling`.
 
 See `examples/imu.py` for the readings and orientation, and `examples/events.py` for the poke and falling events.
 
@@ -292,7 +293,8 @@ Cliff Sensor
 The robot has a "cliff sensor" that measures the distance to ground below the robot. This allows detecting cliffs and
 detecting when the robot is being picked up or put down.
 
-The `RobotState` message communicates the raw cliff sensor readings.
+The `RobotState` message communicates the raw cliff sensor readings. Read `cli.is_cliff_detected` for the
+reported cliff flag rather than interpreting the raw readings.
 
 In addition, the robot can be made to automatically stop when a cliff is detected with the `EnableStopOnCliff` message.
 
