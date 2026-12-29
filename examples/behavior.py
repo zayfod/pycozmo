@@ -1,4 +1,12 @@
 #!/usr/bin/env python
+"""
+
+Behavior example. A behavior is a self-contained piece of robot activity that can be started and stopped.
+
+The LookAround behavior turns Cozmo to a random heading, then looks up and down. It shows how a behavior starts,
+receives events while it is active (being picked up stops it early), reports that it is done, and stops.
+
+"""
 
 import math
 import random
