@@ -27,10 +27,12 @@ Pull Requests
 - Code should adhere to the [PEP 8 style guide](https://www.python.org/dev/peps/pep-0008/).
 - Using docstrings is encouraged.
 - Adding tests is encouraged.
+- Please don't edit [CHANGES.md](CHANGES.md): it is updated when a release is prepared. Describe the change in the
+    pull request title and description, including any changes to the public API.
 
 
 Releases
 --------
 
-Unreleased changes are the latest commits on the master branch. Releases are tags on the master branch and are
-listed in [CHANGES.md](CHANGES.md).
+Unreleased changes are the latest commits on the master branch. Releases are tags on the master branch. Each
+release's changes are listed in [CHANGES.md](CHANGES.md), written when the release is prepared.
