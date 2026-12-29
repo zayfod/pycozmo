@@ -143,6 +143,7 @@ Basic:
 - [display_image.py](examples/display_image.py) - demonstrates visualization of image files on Cozmo's display
 - [events.py](examples/events.py) - demonstrates event handling
 - [camera.py](examples/camera.py) - demonstrates capturing a camera image 
+- [line_follower.py](examples/line_follower.py) - follows a dark line on a light floor using OpenCV
 - [go_to_pose.py](examples/go_to_pose.py) - demonstrates moving to a specific pose (position and orientation) 
 - [path.py](examples/path.py) - demonstrates following a predefined path
 - [imu.py](examples/imu.py) - demonstrates reading Cozmo's accelerometer and gyroscope
