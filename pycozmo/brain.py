@@ -301,7 +301,12 @@ class Brain:
             self.deactivate_behavior()
             logger_behavior.info("Activating {}".format(behavior_id))
             self.behavior = behavior
-            self.cli.activate_behavior(self.behavior)
+            try:
+                self.cli.activate_behavior(behavior)
+            except BaseException:
+                if self.behavior is behavior:
+                    self.behavior = None
+                raise
         else:
             logger_reaction.error("Failed to find behavior {}.".format(behavior_id))
 
