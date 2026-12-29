@@ -92,8 +92,7 @@ class AnimAudioMixer:
         event_ids = keyframe.audio_event_ids
         if not event_ids:
             return None
-        # AnimRobotAudio wraps a probability that is not a list, e.g. the default (), in a list.
-        probabilities = [float(p) for p in keyframe.probabilities[:len(event_ids)] if isinstance(p, (int, float))]
+        probabilities = keyframe.probabilities[:len(event_ids)]
         # Events without a probability always play.
         probabilities += [1.0] * (len(event_ids) - len(probabilities))
         x = rng.random() * max(1.0, sum(probabilities))

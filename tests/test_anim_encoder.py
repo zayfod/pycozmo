@@ -723,6 +723,27 @@ def test_procedural_face_needs_19_eye_parameters(left_eye: list[float], right_ey
 
 class TestRobotAudio:
 
+    @pytest.mark.parametrize(("probabilities", "expected"), [
+        ((), []), ((0.25, 0.5), [0.25, 0.5]), (0.5, [0.5]),
+    ])
+    def test_probabilities_round_trip(self, probabilities: tuple[float, ...] | float, expected: list[float]) -> None:
+        keyframe = AnimRobotAudio(audio_event_ids=[12, 34], probabilities=probabilities)
+        clips = AnimClips([anim_encoder.AnimClip("test", [keyframe])])
+        binary = io.BytesIO()
+        clips.to_fb_stream(binary)
+        binary.seek(0)
+
+        decoded = AnimClips.from_fb_stream(binary).clips[0].keyframes[0]
+        assert isinstance(decoded, AnimRobotAudio)
+        assert decoded.audio_event_ids == [12, 34]
+        assert decoded.probabilities == expected
+
+    def test_missing_probability_field_can_be_encoded(self) -> None:
+        keyframe = AnimRobotAudio.from_dict({"audioEventId": [12]})
+        clips = AnimClips([anim_encoder.AnimClip("test", [keyframe])])
+        clips.to_fb_stream(io.BytesIO())
+        assert keyframe.to_dict()["probability"] == []
+
     def test_single(self) -> None:
         data = json.loads("""
 {

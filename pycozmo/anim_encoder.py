@@ -958,19 +958,19 @@ class AnimProceduralFace(AnimKeyframe):
 
 
 class AnimRobotAudio(AnimKeyframe):
-    """ Robot audio keyframe class. """
+    """ Robot audio keyframe with an iterable of probabilities or a single probability. """
 
     def __init__(self,
                  trigger_time_ms: int = 0,
                  audio_event_ids: Iterable[int] = (),
                  volume: float = 1.0,
-                 probabilities: Iterable[float] = (),
+                 probabilities: Iterable[float] | float = (),
                  has_alts: bool = True):
         super().__init__()
         self.trigger_time_ms = int(trigger_time_ms)  # uint32
         self.audio_event_ids = list(audio_event_ids)  # [int32]
         self.volume = float(volume)  # float = 1.0
-        self.probabilities = list(probabilities) if isinstance(probabilities, list) else [probabilities]  # [float]
+        self.probabilities = [probabilities] if isinstance(probabilities, (int, float)) else list(probabilities)
         self.has_alts = bool(has_alts)  # bool = true
 
     def to_dict(self) -> dict[str, Any]:
