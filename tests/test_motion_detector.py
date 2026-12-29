@@ -1,4 +1,5 @@
 import pytest
+from PIL import Image, ImageDraw
 
 from pycozmo.motion_detector import MotionDetector
 
@@ -63,6 +64,19 @@ class TestMotionDetector:
         p = results[reported[0]][0]
         assert p.region == "left"
         assert p.centroid[0] < 320 * 0.3
+
+    def test_image_resize_clears_peripheral_history(self) -> None:
+        detector = MotionDetector(scale=1, min_neighbors=0, decrease_factor=0, increase_factor=1, max_value=1.5)
+        detector.detect(Image.new("L", (4, 4)))
+        old = Image.new("L", (4, 4))
+        ImageDraw.Draw(old).rectangle((0, 0, 0, 3), fill=255)
+        # The first size builds the left peripheral value to 1.0, below max_value.
+        # Without a reset, the second size would push it above the limit and report motion.
+        assert not detector.detect(old)[1]
+        detector.detect(Image.new("L", (8, 8)))
+        new = Image.new("L", (8, 8))
+        ImageDraw.Draw(new).rectangle((0, 0, 1, 7), fill=255)
+        assert not detector.detect(new)[1]
 
     def test_central_motion_is_not_peripheral(self) -> None:
         detector = MotionDetector()
