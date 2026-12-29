@@ -9,6 +9,7 @@ from typing import Any
 import time
 
 from .. import client
+from .. import event
 from .. import robot
 from ..logger import logger_behavior
 
@@ -57,6 +58,7 @@ class BehaviorReactToOnCharger(ThreadedBehavior):
         # TODO: Disconnect from the robot after timeTilDisconnection_s, like the Cozmo app.
         self.disconnect_time = float(conf.get("timeTilDisconnection_s", -1.0))
         self.wake_event = Event()
+        self.add_handler(event.EvtRobotOnChargerChange, self._on_charger_change)
 
     def activate(self) -> None:
         """ Start reacting to the charger. """
@@ -65,11 +67,22 @@ class BehaviorReactToOnCharger(ThreadedBehavior):
 
     def wake(self) -> None:
         """ Cancel going to sleep and complete the behavior. """
-        self.wake_event.set()
+        with self.lock:
+            self.wake_event.set()
+            if self.playing is not None:
+                self.anim_done.set()
+                self.cli.cancel_anim()
+
+    def _on_charger_change(self, cli: client.Client, on_charger: bool) -> None:
+        if not on_charger:
+            self.wake()
 
     def _go_to_sleep(self) -> None:
         logger_behavior.info("Going to sleep on the charger.")
-        self.cli.set_lift_height(robot.MIN_LIFT_HEIGHT.mm)
+        with self.lock:
+            if self._done():
+                return
+            self.cli.set_lift_height(robot.MIN_LIFT_HEIGHT.mm)
         for anim_trigger in self.SLEEP_ANIM_TRIGGERS:
             self.play(anim_trigger)
 
