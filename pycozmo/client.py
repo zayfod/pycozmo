@@ -523,6 +523,30 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
         self._wait_and_stop_motion(duration)
 
+    def drive_off_charger_contacts(self) -> None:
+        """ Drive forward just until the charger contacts separate, for at most five seconds. """
+        self._drive_to_charger_state(False, 60.0, 5.0)
+
+    def backup_onto_charger(self, max_drive_time: float = 3.0) -> None:
+        """ Back straight onto a charger directly behind the robot, for at most max_drive_time seconds. """
+        self._drive_to_charger_state(True, -30.0, max_drive_time)
+
+    def _drive_to_charger_state(self, on_charger: bool, speed: float, timeout: float) -> None:
+        if not math.isfinite(timeout):
+            raise ValueError("Drive time must be finite.")
+        if self.robot_on_charger == on_charger or timeout <= 0.0:
+            return
+        deadline = time.monotonic() + timeout
+        try:
+            self.drive_wheels(speed, speed)
+            while self.robot_on_charger != on_charger:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    break
+                time.sleep(min(remaining, 0.05))
+        finally:
+            self.stop_all_motors()
+
     def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
         """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """
         if speed_mmps <= 0.0:

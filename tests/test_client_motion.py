@@ -93,6 +93,29 @@ class TestClientMotion:
         assert pkt.speed_rad_per_sec <= robot.MAX_TURN_SPEED.radians
         assert pkt.angle_rad == pytest.approx(1.0)
 
+    @pytest.mark.parametrize("on_charger, speed", [(True, 60.0), (False, -30.0)])
+    def test_drive_until_charger_change(self, on_charger: bool, speed: float) -> None:
+        self.cli.robot_on_charger = on_charger
+        drive = self.cli.drive_off_charger_contacts if on_charger else self.cli.backup_onto_charger
+        with mock.patch("time.sleep", side_effect=lambda _: setattr(self.cli, "robot_on_charger", not on_charger)):
+            drive()
+        motion, stop = self.conn.sent
+        assert isinstance(motion, protocol_encoder.DriveWheels)
+        assert motion.lwheel_speed_mmps == motion.rwheel_speed_mmps == speed
+        assert isinstance(stop, protocol_encoder.StopAllMotors)
+        drive()
+        assert len(self.conn.sent) == 2
+
+    def test_backup_timeout(self) -> None:
+        with mock.patch("time.monotonic", side_effect=[0.0, 0.0, 3.0]), mock.patch("time.sleep"):
+            self.cli.backup_onto_charger()
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+
+    def test_backup_interrupted(self) -> None:
+        with mock.patch("time.sleep", side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
+            self.cli.backup_onto_charger()
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+
     def test_drive_straight(self) -> None:
         with mock.patch("time.sleep") as sleep:
             self.cli.drive_straight(-100.0, 50.0)
