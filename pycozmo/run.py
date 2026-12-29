@@ -101,6 +101,7 @@ def connect(
             sys.exit(0)
 
         try:
+            # Exceptions, generated from the application are intentionally not handled.
             yield cli
         except KeyboardInterrupt:
             logger.info("Interrupted...")
