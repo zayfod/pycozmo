@@ -90,7 +90,6 @@ class Client(event.Dispatcher):
         self.robot_status = 0
         self.robot_orientation = robot.RobotOrientation.ON_THREADS
         self.robot_picked_up = False
-        self.robot_moving = False
         self.robot_on_charger = False
         self.robot_charging = False
         # Raw cliff sensor readings. Cozmo has one cliff sensor, at index 0.
@@ -138,7 +137,6 @@ class Client(event.Dispatcher):
         self.add_handler(protocol_encoder.NvStorageOpResult, self._on_nv_storage_op_result)
         self.add_handler(protocol_encoder.MotorAutoEnabled, self._on_motor_auto_enabled)
         self.add_handler(event.EvtRobotPickedUpChange, self._on_robot_picked_up)
-        self.add_handler(event.EvtRobotWheelsMovingChange, self._on_robot_moving)
         self.add_handler(event.EvtRobotOnChargerChange, self._on_robot_on_charger)
         self.add_handler(event.EvtRobotChargingChange, self._on_robot_charging)
         self.conn.start()
@@ -312,6 +310,21 @@ class Client(event.Dispatcher):
         self.last_image_timestamp = self._partial_image_timestamp
         self.dispatch(event.EvtNewRawCameraImage, self, image)
 
+    @property
+    def is_moving(self) -> bool:
+        """ Whether the robot reported its IS_MOVING flag in the latest state. """
+        return bool(self.robot_status & robot.RobotStatusFlag.IS_MOVING)
+
+    @property
+    def are_wheels_moving(self) -> bool:
+        """ Whether the robot reported its ARE_WHEELS_MOVING flag in the latest state. """
+        return bool(self.robot_status & robot.RobotStatusFlag.ARE_WHEELS_MOVING)
+
+    @property
+    def is_anim_buffer_full(self) -> bool:
+        """ Whether the robot reported its IS_ANIM_BUFFER_FULL flag in the latest state. """
+        return bool(self.robot_status & robot.RobotStatusFlag.IS_ANIM_BUFFER_FULL)
+
     def _on_robot_state(self, cli: Any, pkt: protocol_encoder.RobotState) -> None:
         del cli
         self.pose_frame_id = pkt.pose_frame_id
@@ -351,9 +364,6 @@ class Client(event.Dispatcher):
             pkt = protocol_encoder.SetOrigin(
                 pose_frame_id=self.pose_frame_id + 1, pose_origin_id=self.pose.origin_id + 1)
             self.conn.send(pkt)
-
-    def _on_robot_moving(self, cli: Any, state: bool) -> None:
-        self.robot_moving = state
 
     def _on_robot_on_charger(self, cli: Any, state: bool) -> None:
         del cli

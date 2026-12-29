@@ -62,6 +62,35 @@ class TestClientMotion:
             with pytest.raises(ValueError):
                 self.cli.drive_straight(100.0, speed)
 
+    def test_motion_status_flags(self) -> None:
+        wheels_changed = mock.Mock()
+        self.cli.add_handler(event.EvtRobotWheelsMovingChange, wheels_changed)
+        assert not self.cli.is_moving
+        assert not self.cli.are_wheels_moving
+        for status, moving, wheels_moving in (
+            (robot.RobotStatusFlag.IS_MOVING, True, False),
+            (robot.RobotStatusFlag.ARE_WHEELS_MOVING, False, True),
+            (robot.RobotStatusFlag.IS_MOVING | robot.RobotStatusFlag.ARE_WHEELS_MOVING, True, True),
+            (robot.RobotStatusFlag.IS_ON_CHARGER, False, False),
+        ):
+            pkt = protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0))
+            self.cli._on_robot_state(self.cli, pkt)
+            assert self.cli.is_moving is moving
+            assert self.cli.are_wheels_moving is wheels_moving
+        assert wheels_changed.call_args_list == [mock.call(self.cli, True), mock.call(self.cli, False)]
+
+    def test_animation_buffer_status_flag(self) -> None:
+        assert not self.cli.is_anim_buffer_full
+        for status, full in (
+            (robot.RobotStatusFlag.IS_ANIM_BUFFER_FULL, True),
+            (robot.RobotStatusFlag.IS_ANIM_BUFFER_FULL | robot.RobotStatusFlag.IS_MOVING, True),
+            (robot.RobotStatusFlag.IS_MOVING, False),
+            (0, False),
+        ):
+            pkt = protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0))
+            self.cli._on_robot_state(self.cli, pkt)
+            assert self.cli.is_anim_buffer_full is full
+
     def test_charger_state(self) -> None:
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.cli._on_robot_on_charger)
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
