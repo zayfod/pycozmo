@@ -60,3 +60,31 @@ def test_object_tapped_registration() -> None:
     cli.dispatch(protocol.ObjectTapped, cli, pkt)
 
     handler.assert_called_once_with(cli, 2, 123, 1, 0, 0, 0)
+
+
+def test_object_motion_events(cli: pycozmo.Client) -> None:
+    handler = Mock()
+    cli.add_handler(pycozmo.EvtObjectMovingStarted, handler.started)
+    cli.add_handler(pycozmo.EvtObjectMoving, handler.moving)
+    cli.add_handler(pycozmo.EvtObjectMovingStopped, handler.stopped)
+    with patch.object(cli.conn, "start"):
+        cli.start()
+
+    moved = protocol.ObjectMoved(timestamp=1, object_id=2, active_accel_x=0.5, active_accel_y=-0.25,
+                                 active_accel_z=0.125)
+    cli.dispatch(protocol.ObjectMoved, cli, moved)
+    cli.dispatch(protocol.ObjectMoved, cli, moved)
+    cli.dispatch(protocol.ObjectStoppedMoving, cli, protocol.ObjectStoppedMoving(timestamp=2, object_id=3))
+    cli.dispatch(protocol.ObjectStoppedMoving, cli, protocol.ObjectStoppedMoving(timestamp=3, object_id=2))
+    cli.dispatch(protocol.ObjectMoved, cli, moved)
+    cli.dispatch(protocol.ObjectConnectionState, cli, protocol.ObjectConnectionState(object_id=2, connected=False))
+    cli.dispatch(protocol.ObjectMoved, cli, moved)
+
+    assert handler.mock_calls == [
+        call.started(cli, 2, 1, 0.5, -0.25, 0.125, moved.axis_of_accel),
+        call.moving(cli, 2, 1, 0.5, -0.25, 0.125, moved.axis_of_accel),
+        call.stopped(cli, 3, 2),
+        call.stopped(cli, 2, 3),
+        call.started(cli, 2, 1, 0.5, -0.25, 0.125, moved.axis_of_accel),
+        call.started(cli, 2, 1, 0.5, -0.25, 0.125, moved.axis_of_accel),
+    ]
