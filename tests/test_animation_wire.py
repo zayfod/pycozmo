@@ -1,6 +1,7 @@
 from typing import Any
 
 import numpy as np
+import pytest
 
 import pycozmo
 from pycozmo import anim_encoder
@@ -10,6 +11,19 @@ from pycozmo.anim import PreprocessedClip
 
 
 class TestAnimationWire:
+
+    @pytest.mark.parametrize("second_start", [50, 100, 150])
+    def test_body_motion_stops_only_when_no_replacement_has_started(self, second_start: int) -> None:
+        first = anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=100, speed=30)
+        second = anim_encoder.AnimBodyMotion(trigger_time_ms=second_start, duration_ms=200, speed=50)
+        clip = anim_encoder.AnimClip("drive", [second, first])
+        packets = PreprocessedClip.from_anim_clip(clip).keyframes
+
+        assert isinstance(packets[0][0], protocol_encoder.AnimBody)
+        assert isinstance(packets[second_start][0], protocol_encoder.AnimBody)
+        stop_times = {time for time, group in packets.items()
+                      if any(isinstance(packet, protocol_encoder.DriveWheels) for packet in group)}
+        assert stop_times == ({100, second_start + 200} if second_start > 100 else {second_start + 200})
 
     def test_head_duration_uses_both_bytes(self) -> None:
         pkt = protocol_encoder.AnimHead(duration_ms=1000, angle_deg=-20)

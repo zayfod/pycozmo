@@ -63,7 +63,9 @@ class PreprocessedClip:
         pkt: protocol_encoder.Packet
         light_starts = sorted(kf.trigger_time_ms for kf in clip.keyframes
                               if isinstance(kf, anim_encoder.AnimBackpackLights))
-        for keyframe in clip.keyframes:
+        motion_starts = sorted((kf.trigger_time_ms, index) for index, kf in enumerate(clip.keyframes)
+                               if isinstance(kf, anim_encoder.AnimBodyMotion))
+        for index, keyframe in enumerate(clip.keyframes):
             if isinstance(keyframe, anim_encoder.AnimHeadAngle):
                 # Variability is not sent to the robot. The nominal angle is used.
                 pkt = protocol_encoder.AnimHead(duration_ms=keyframe.duration_ms, angle_deg=keyframe.angle_deg)
@@ -99,8 +101,11 @@ class PreprocessedClip:
                         radius_mm = 1 if keyframe.radius_mm > 0 else -1
                 pkt = protocol_encoder.AnimBody(speed=keyframe.speed, radius_mm=radius_mm)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
-                pkt = protocol_encoder.DriveWheels()
-                keyframes[keyframe.trigger_time_ms + keyframe.duration_ms].append(pkt)
+                # A replacement started by this motion's end takes over the wheels.
+                end_ms = keyframe.trigger_time_ms + keyframe.duration_ms
+                i = bisect.bisect_right(motion_starts, (keyframe.trigger_time_ms, index))
+                if i == len(motion_starts) or motion_starts[i][0] > end_ms:
+                    keyframes[end_ms].append(protocol_encoder.DriveWheels())
             elif isinstance(keyframe, anim_encoder.AnimBackpackLights):
                 left = lights.Color(rgb=keyframe.left.rgb())
                 front = lights.Color(rgb=keyframe.front.rgb())
