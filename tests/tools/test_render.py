@@ -5,7 +5,7 @@ from functools import partial
 from unittest import mock
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageFont
 
 import pycozmo
 
@@ -14,11 +14,14 @@ from pycozmo import anim_renderer
 from pycozmo.tools import render
 
 
-def make_state() -> anim_renderer.RenderState:
-    clip = anim_encoder.AnimClip("test", [
-        anim_encoder.AnimBodyMotion(trigger_time_ms=0, duration_ms=1000, radius_mm="TURN_IN_PLACE", speed=50),
-        anim_encoder.AnimRobotAudio(trigger_time_ms=0),
-    ])
+def make_state(moving: bool = True, audio: bool = True) -> anim_renderer.RenderState:
+    keyframes: list[anim_encoder.AnimKeyframe] = []
+    if moving:
+        keyframes.append(anim_encoder.AnimBodyMotion(
+            trigger_time_ms=0, duration_ms=1000, radius_mm="TURN_IN_PLACE", speed=50))
+    if audio:
+        keyframes.append(anim_encoder.AnimRobotAudio(trigger_time_ms=0))
+    clip = anim_encoder.AnimClip("test", keyframes)
     return anim_renderer.ClipRenderer(clip).state_at(100)
 
 
@@ -28,6 +31,27 @@ def test_compose(hud: bool, size: tuple[int, int]) -> None:
     im = render.compose(make_state(), "anim_test.bin", "anim_test_01", 1000, 0, 1, hud)
     assert im.mode == "RGB"
     assert im.size == size
+
+
+def legacy_default_font(font: ImageFont.ImageFont) -> ImageFont.ImageFont:
+    """ Pillow before 10.1 has no size argument for load_default(). """
+    return font
+
+
+@pytest.mark.parametrize("moving, audio", [(False, False), (False, True), (True, False), (True, True)])
+def test_compose_with_bitmap_font_fallback(moving: bool, audio: bool) -> None:
+    # New Pillow has a separate bitmap loader; on older releases load_default() itself is a bitmap font.
+    bitmap = getattr(ImageFont, "load_default_imagefont", ImageFont.load_default)()
+    assert isinstance(bitmap, ImageFont.ImageFont)
+    render.load_font.cache_clear()
+    try:
+        with mock.patch.object(ImageFont, "truetype", side_effect=OSError("No DejaVu font")), \
+                mock.patch.object(ImageFont, "load_default", side_effect=partial(legacy_default_font, bitmap)):
+            im = render.compose(make_state(moving, audio), "anim_test.bin", "anim_test_01", 1000, 0, 1, True)
+        assert im.mode == "RGB"
+        assert im.size == (render.WIDTH, render.HEIGHT)
+    finally:
+        render.load_font.cache_clear()
 
 
 def test_render_segment_kills_ffmpeg_on_error() -> None:
