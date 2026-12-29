@@ -735,23 +735,21 @@ class Client(event.Dispatcher):
         # The animation ID is one byte. Wrap it, skipping 0.
         self._next_anim_id = self._next_anim_id % 255 + 1
 
-        # Send frames to the animation controller.
-        frames = list(sorted(ppclip.keyframes.keys()))
-        # Start time of the next animation frame.
-        time_ms = 0
-        # Number of animation frames sent, which is also the index of the next audio packet.
-        frame = 0
-        for frame_ms in frames:
-            # Pause until the frame that contains the keyframe.
-            while time_ms + 33 <= frame_ms:
-                self.anim_controller.play_anim_frame(self._get_audio_pkt(audio_pkts, frame), None, None)
-                time_ms += 33
-                frame += 1
-
+        # Different tracks can start at different times within the same animation frame.
+        frame_actions: dict[int, list[protocol_encoder.Packet]] = {}
+        for trigger_ms in sorted(ppclip.keyframes):
+            frame_actions.setdefault(trigger_ms // anim.FRAME_MS, []).extend(ppclip.keyframes[trigger_ms])
+        num_frames = max(max(frame_actions, default=-1) + 1,
+                         -(-ppclip.duration_ms // anim.FRAME_MS), len(audio_pkts))
+        for frame in range(num_frames):
             audio_pkt = self._get_audio_pkt(audio_pkts, frame)
+            actions = frame_actions.get(frame)
+            if actions is None:
+                self.anim_controller.play_anim_frame(audio_pkt, None, None)
+                continue
             image_pkt = None
             pkts = []
-            for action in ppclip.keyframes[frame_ms]:
+            for action in actions:
                 if isinstance(action, protocol_encoder.OutputAudio):
                     audio_pkt = action
                 elif isinstance(action, protocol_encoder.DisplayImage):
@@ -761,16 +759,6 @@ class Client(event.Dispatcher):
                 elif isinstance(action, protocol_encoder.Packet):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
-            time_ms += 33
-            frame += 1
-
-        # Let the last keyframes and the sound finish before ending the animation.
-        tail_ms = ppclip.duration_ms - (frames[-1] if frames else 0)
-        elapsed_ms = 33
-        while elapsed_ms < tail_ms or frame < len(audio_pkts):
-            self.anim_controller.play_anim_frame(self._get_audio_pkt(audio_pkts, frame), None, None)
-            elapsed_ms += 33
-            frame += 1
 
         # End animation.
         pkt = protocol_encoder.EndAnimation()
