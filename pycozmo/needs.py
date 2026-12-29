@@ -135,11 +135,14 @@ class Needs:
             return
         if not self.decay:
             return
-        minutes = (now - last_update_time) / 60.0
         for need, rates in self.config.decay_rates.items():
+            decay_start = last_update_time
             full_time = self.full_times.get(need)
-            if full_time is not None and now - full_time < self.config.full_decay_cooldowns.get(need, 0.0):
+            if full_time is not None:
+                decay_start = max(decay_start, full_time + self.config.full_decay_cooldowns.get(need, 0.0))
+            if now <= decay_start:
                 continue
+            minutes = (now - decay_start) / 60.0
             level = self.levels[need]
             for lowest, per_minute in rates:
                 if level >= lowest:
