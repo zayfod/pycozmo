@@ -88,8 +88,8 @@ class ThreadedBehavior(Behavior):
     run() can play animations with play(), which waits for them, and should end soon after stop_event is set.
     """
 
-    #: Seconds to wait for an animation.
-    ANIM_TIMEOUT = 10.0
+    #: Seconds to wait for an animation. The longest of Cozmo's animations in an animation group takes 25 s.
+    ANIM_TIMEOUT = 30.0
 
     def __init__(self, cli: client.Client, conf: Any = None) -> None:
         super().__init__(cli, conf)
@@ -114,12 +114,13 @@ class ThreadedBehavior(Behavior):
         self.thread.start()
 
     def deactivate(self) -> None:
-        """ Stop the behavior, cancel its animation and wait for run() to return. """
+        """ Stop the behavior, cancel its animation, if one plays, and wait for run() to return. """
         with self.lock:
             self.stop_event.set()
-            # Stop waiting for an animation.
-            self.anim_done.set()
-            self.cli.cancel_anim()
+            if self.playing is not None:
+                # Stop waiting for the animation.
+                self.anim_done.set()
+                self.cli.cancel_anim()
         thread = self.thread
         if thread is not None and thread is not current_thread():
             thread.join(timeout=self.ANIM_TIMEOUT)
@@ -142,7 +143,8 @@ class ThreadedBehavior(Behavior):
             found = self.cli.play_anim_group(anim_trigger)
         if found:
             self.anim_done.wait(self.ANIM_TIMEOUT)
-        self.playing = None
+        with self.lock:
+            self.playing = None
 
     def _on_animation_completed(self, cli: Any) -> None:
         self.anim_done.set()
