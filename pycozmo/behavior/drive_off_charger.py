@@ -43,12 +43,23 @@ class BehaviorDriveOffCharger(ThreadedBehavior):
         """ Drive off the charger. """
         if not self._on_charger():
             return
-        self.cli.drive_wheels(self.SPEED, self.SPEED)
-        deadline = time.monotonic() + self.TIMEOUT
-        while self._on_charger() and time.monotonic() < deadline and not self.stop_event.is_set():
-            self.stop_event.wait(0.05)
-        self.cli.stop_all_motors()
-        if self._on_charger():
-            logger.warning("Failed to drive off the charger.")
-        elif not self.stop_event.is_set():
-            self.cli.drive_straight(self.CHARGER_DISTANCE + self.extra_distance, self.SPEED)
+        with self.lock:
+            if self.stop_event.is_set():
+                return
+            self.cli.drive_wheels(self.SPEED, self.SPEED)
+        try:
+            deadline = time.monotonic() + self.TIMEOUT
+            while self._on_charger() and time.monotonic() < deadline and not self.stop_event.is_set():
+                self.stop_event.wait(0.05)
+            if self._on_charger():
+                logger.warning("Failed to drive off the charger.")
+            elif not self.stop_event.is_set():
+                distance = self.CHARGER_DISTANCE + self.extra_distance
+                if distance < 0:
+                    with self.lock:
+                        if self.stop_event.is_set():
+                            return
+                        self.cli.drive_wheels(-self.SPEED, -self.SPEED)
+                self.stop_event.wait(abs(distance) / self.SPEED)
+        finally:
+            self.cli.stop_all_motors()
