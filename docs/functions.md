@@ -112,6 +112,9 @@ message.
 The actual speed of wheels is measured with Hall magnetic sensors. The values for each wheel can be
 read through the `lwheel_speed_mmps` and `rwheel_speed_mmps` fields of the `RobotState` message.
 
+Read `cli.is_moving` for the robot's general motion flag or `cli.are_wheels_moving` for its wheel motion flag.
+Both reflect the latest `RobotState` message and are false before the first one arrives.
+
 In addition, the `TurnInPlace` message can be used to turn to a specific angle.
 
 
@@ -437,6 +440,9 @@ Animations
 
 To play animations, the animation controller has to be initialized first using the `InitAnimController` message. It
 also enables `AnimationState` messages.
+
+The read-only `cli.is_anim_buffer_full` property reports the animation buffer status flag from the latest
+`RobotState` message. It is false before the first state message arrives.
 
 Animations are controlled with the `StartAnimation`, `EndAnimation`, and `AbortAnimation` messages.
 

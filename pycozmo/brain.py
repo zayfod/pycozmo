@@ -125,7 +125,7 @@ class Brain:
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
         """ React to a cliff while moving. """
-        if state and not cli.robot_picked_up and cli.robot_moving:
+        if state and not cli.robot_picked_up and cli.are_wheels_moving:
             self.post_reaction("CliffDetected")
 
     def on_robot_orientation_change(self, cli: client.Client, orientation: robot.RobotOrientation) -> None:
