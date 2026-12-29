@@ -153,3 +153,7 @@ When no reaction runs, the Freeplay activity chooses the next behavior. It runs 
 Hiking or NothingToDo, the first in priority order that is not cooling down and has a behavior that can run. Each
 activity's behavior chooser picks the highest-scoring behavior that can run. Activities and behavior classes that are
 not implemented yet are skipped, so Cozmo does more as they are added.
+
+Behaviors and activities can also be made in code, without Cozmo's resources: a `Behavior` subclass, and a
+`BehaviorsActivity` with a `BehaviorChooser` that behaviors are added to. See `examples/behavior.py` and
+`examples/activity.py`.

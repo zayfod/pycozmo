@@ -74,7 +74,7 @@ def make_freeplay_brain(behavior_id: str | None) -> tuple[Brain, Mock, list[str]
     brain.placed_on_charger = False
     brain.robot_states = 2
     freeplay = Mock()
-    freeplay.choose_sub_behavior.return_value = behavior_id
+    freeplay.choose_sub_behavior.return_value = Mock(get_id=Mock(return_value=behavior_id))
     brain.freeplay = freeplay
     activated: list[str] = []
     setattr(brain, "activate_behavior", activated.append)

@@ -32,15 +32,19 @@ class BehaviorContext:
 
 
 class Behavior(event.Dispatcher):
-    """ Behavior representation class. """
+    """
+    Behavior representation class.
+
+    The configuration is a behavior definition from Cozmo's resources. Without one, the behavior ID is the class name.
+    """
 
     #: Reaction triggers that are disabled while the behavior runs.
     disabled_reaction_triggers: frozenset[str] = frozenset()
 
-    def __init__(self, cli: client.Client, conf: Any) -> None:
+    def __init__(self, cli: client.Client, conf: Any = None) -> None:
         super().__init__()
         self.cli = cli
-        self.conf = conf
+        self.conf = conf if conf is not None else {"behaviorID": type(self).__name__}
 
     def get_id(self) -> str:
         """ Return the behavior ID. """
