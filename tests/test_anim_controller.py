@@ -180,3 +180,24 @@ def test_canceled_animation_does_not_complete() -> None:
     controller._on_animation_ended(cli, protocol_encoder.AnimationEnded(anim_id=1))
     assert not controller.playing_animation
     assert cli.conn.events == []
+
+
+class PausedFace:
+    """ A procedural face that does not move. """
+
+    def render_current(self) -> Image.Image:
+        return Image.new("1", (128, 32), color=1)
+
+
+def test_face_is_shown_again_after_an_animation() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.procedural_face = PausedFace()    # type: ignore[assignment]
+    controller.face_generator = iter([None, None])
+    # A face is shown while the generator pauses.
+    controller.last_image_pkt = protocol_encoder.DisplayImage(image=FACE)
+    assert controller._get_face_image() is None
+    # The end of an animation clears the screen. The face is shown again, although it does not move.
+    controller._clear_last_image_pkt()
+    pkt = controller._get_face_image()
+    assert pkt is not None and bytes(pkt.image) != BLANK
