@@ -87,6 +87,18 @@ def test_face_animation_sprites_are_played(tmp_path: pathlib.Path) -> None:
     assert sorted(images(anim.PreprocessedClip.from_anim_clip(clip))) == [0]
 
 
+def test_off_grid_procedural_faces_do_not_interrupt_sprites(tmp_path: pathlib.Path) -> None:
+    sprite_dir = tmp_path / "face_test"
+    sprite_dir.mkdir()
+    for i in range(3):
+        Image.new("L", (128, 64), color=255).save(sprite_dir / f"{i}.png")
+    clip = anim_encoder.AnimClip("test", [
+        face(0, 0.0), face(50, 10.0), face(150, 20.0), anim_encoder.AnimFaceAnimation(33, "face_test"),
+    ])
+    shown = images(anim.PreprocessedClip.from_anim_clip(clip, tmp_path))
+    assert sorted(t for t in shown if 33 <= t < 132) == [33, 66, 99]
+    assert 0 in shown and 150 in shown
+
 @pytest.mark.skipif(not util.get_cozmo_face_anim_dir().exists(), reason="Cozmo resources not available")
 def test_cozmo_face_animations() -> None:
     sprites = anim_renderer.load_face_sprites(util.get_cozmo_face_anim_dir(), "face_bored_event_04")
