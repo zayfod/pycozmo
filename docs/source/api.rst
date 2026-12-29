@@ -51,6 +51,7 @@ pycozmo package
     pycozmo.lights
     pycozmo.logger
     pycozmo.motion_detector
+    pycozmo.needs
     pycozmo.objects
     pycozmo.procedural_face
     pycozmo.protocol_ast
