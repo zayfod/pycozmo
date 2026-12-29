@@ -788,11 +788,12 @@ class Client(event.Dispatcher):
         self.play_anim(member.name)
 
     def load_anims(self) -> None:
-        """ Load animation and animation group metadata from Cozmo's resources. """
+        """ Load animation metadata from Cozmo's resources and discard previously cached clips. """
         util.check_assets()
         anim_dir = str(util.get_cozmo_anim_dir())
         self._clip_metadata = anim_encoder.get_clip_metadata(anim_dir)
         self._clips = {}
+        self._ppclips = {}
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
         sound_dir = util.get_cozmo_sound_dir()
