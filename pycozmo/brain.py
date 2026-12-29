@@ -6,6 +6,7 @@ Brain class - high level behavior and emotion engine.
 
 from threading import Thread
 from queue import Queue, Empty
+from collections.abc import Mapping
 from typing import Any
 import math
 import os
@@ -20,7 +21,7 @@ from . import json_loader
 from . import motion_detector
 from . import vision
 from . import behavior
-from . import activity
+from . import activity as activity_module
 from . import util
 from . import robot
 
@@ -50,31 +51,43 @@ ORIENTATION_TRIGGERS = {
     robot.RobotOrientation.ON_LEFT_SIDE: "RobotOnSide",
     robot.RobotOrientation.ON_RIGHT_SIDE: "RobotOnSide",
 }
+#: Reaction triggers that the brain posts.
+REACTION_TRIGGERS = (
+    "CliffDetected", "Hiccup", "PlacedOnCharger", "RobotFalling", "RobotOnBack", "RobotOnFace", "RobotOnSide",
+    "RobotPickedUp", "RobotShaken", "ReturnedToTreads",
+)
 
 
 class Brain:
-    """ Cozmo robot brain class. """
+    """
+    Cozmo robot brain class.
 
-    def __init__(self, cli: client.Client):
+    The brain runs an activity, which chooses the next behavior whenever no behavior runs, and reactions, which
+    interrupt it. Reactions are behaviors that run on reaction triggers, given by name. See REACTION_TRIGGERS.
+
+    Without an activity, the brain runs Cozmo's Freeplay activity, with Cozmo's behaviors, reactions, emotions and
+    motion detection, loaded from Cozmo's resources. With an activity, it uses only the activity and the reactions.
+    """
+
+    def __init__(self, cli: client.Client, activity: activity_module.Activity | None = None,
+                 reactions: Mapping[str, behavior.Behavior] | None = None) -> None:
         super().__init__()
 
         self.cli = cli
 
-        # TODO: Load configuration. See cozmo_resources/config/features.json
-
-        util.check_assets()
-
-        start_time = time.perf_counter()
-        resource_dir = str(util.get_cozmo_asset_dir())
-        self.activities = activity.load_activities(resource_dir)
-        self.behaviors = behavior.load_behaviors(resource_dir, self.cli)
-        self.reaction_trigger_behavior_map = behavior.load_reaction_trigger_behavior_map(resource_dir)
-        self.emotion_types = emotions.load_emotion_types(resource_dir)
-        self.emotion_events = emotions.load_emotion_events(resource_dir)
-        self.cli.load_anims()
-        self.vision_config: dict[str, Any] = json_loader.load_json_file(
-            os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))
-        logger.info("Loaded resources in {:.02f} s.".format(time.perf_counter() - start_time))
+        #: Activities by ID, from Cozmo's resources.
+        self.activities: dict[str, activity_module.Activity] = {}
+        #: Behaviors by ID, from Cozmo's resources.
+        self.behaviors: dict[str, behavior.Behavior] = {}
+        #: Reaction behaviors by reaction trigger.
+        self.reactions: dict[str, behavior.Behavior] = dict(reactions or {})
+        self.emotion_types: dict[str, emotions.EmotionType] = {}
+        self.emotion_events: dict[str, emotions.EmotionEvent] = {}
+        self.vision_config: dict[str, Any] = {}
+        if activity is None:
+            activity = self.load_resources()
+        #: Activity that chooses the next behavior when no behavior runs.
+        self.activity = activity
 
         self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
         self.cli.add_handler(event.EvtRobotStateUpdated, self.on_robot_state_updated)
@@ -92,11 +105,6 @@ class Brain:
         self.reaction_thread = Thread(daemon=True, name="ReactionThread", target=self.reaction_thread_run)
         self.next_hiccup_time = 0.0
 
-        # Freeplay chooses behaviors when no reaction runs.
-        freeplay = self.activities.get("Freeplay")
-        if not isinstance(freeplay, activity.FreeplayActivity):
-            raise ValueError("Failed to find the Freeplay activity.")
-        self.freeplay = freeplay
         # Current behavior
         self.behavior: behavior.Behavior | None = None
         self.behavior_end_time = 0.0
@@ -111,6 +119,30 @@ class Brain:
         # Whether RobotShaken was posted for the current shake.
         self.shake_posted = False
         self.orientation_filter = handling.OrientationFilter()
+
+    def load_resources(self) -> activity_module.Activity:
+        """ Load Cozmo's activities, behaviors, reactions and emotions, and return the Freeplay activity. """
+        util.check_assets()
+
+        start_time = time.perf_counter()
+        resource_dir = str(util.get_cozmo_asset_dir())
+        self.activities = activity_module.load_activities(resource_dir)
+        self.behaviors = behavior.load_behaviors(resource_dir, self.cli)
+        for trigger, reaction in behavior.load_reaction_trigger_behavior_map(resource_dir).items():
+            b = self.behaviors.get(reaction.behavior_id)
+            if b is not None:
+                self.reactions.setdefault(trigger, b)
+        self.emotion_types = emotions.load_emotion_types(resource_dir)
+        self.emotion_events = emotions.load_emotion_events(resource_dir)
+        self.cli.load_anims()
+        self.vision_config = json_loader.load_json_file(
+            os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))
+        logger.info("Loaded resources in {:.02f} s.".format(time.perf_counter() - start_time))
+
+        freeplay = self.activities.get("Freeplay")
+        if not isinstance(freeplay, activity_module.FreeplayActivity):
+            raise ValueError("Failed to find the Freeplay activity.")
+        return freeplay
 
     def start(self) -> None:
         """ Start the brain thread. """
@@ -189,9 +221,10 @@ class Brain:
     def on_motion_detected(self, cli: client.Client, motion: motion_detector.Motion) -> None:
         """ Pounce on motion when idle. """
         logger.debug("Motion: {:.1%} at ({:.0f}, {:.0f}).".format(motion.area, motion.centroid[0], motion.centroid[1]))
-        if motion.area >= POUNCE_MIN_AREA and self.can_move() and \
+        pounce = self.behaviors.get(POUNCE_BEHAVIOR_ID)
+        if pounce is not None and motion.area >= POUNCE_MIN_AREA and self.can_move() and \
                 time.monotonic() - self.behavior_end_time > POUNCE_COOLDOWN:
-            self.activate_behavior(POUNCE_BEHAVIOR_ID)
+            self.activate_behavior(pounce)
 
     def on_peripheral_motion(self, cli: client.Client, motion: motion_detector.PeripheralMotion) -> None:
         """ Turn toward motion at the edges of the camera image when idle. """
@@ -220,6 +253,7 @@ class Brain:
         self.cli.set_head_angle(angle)
 
         next_heartbeat_time = time.monotonic()
+        self.activity.start(next_heartbeat_time)
         self.next_hiccup_time = next_heartbeat_time + HICCUP_INTERVAL
         while not self.stop_flag:
             now = time.monotonic()
@@ -231,9 +265,9 @@ class Brain:
                     logger.error("Failed to process heartbeat. {}".format(e))
 
             try:
-                self.update_freeplay()
+                self.update_activity()
             except Exception as e:
-                logger.error("Failed to choose a freeplay behavior. {}".format(e))
+                logger.error("Failed to choose a behavior. {}".format(e))
 
             try:
                 reaction_trigger = self.reaction_queue.get(timeout=max(0.0, next_heartbeat_time - time.monotonic()))
@@ -260,7 +294,7 @@ class Brain:
             for affector, delta in emotion_event.affectors.items():
                 self.emotion_types[affector].add(delta)
         else:
-            logger_reaction.warning("Failed to find emotion event for {}.".format(reaction_trigger))
+            logger_reaction.debug("No emotion event for {}.".format(reaction_trigger))
 
     def process_reaction(self, reaction_trigger: str) -> None:
         """ Activate the behavior for a reaction trigger. """
@@ -268,28 +302,24 @@ class Brain:
         if behavior and reaction_trigger in behavior.disabled_reaction_triggers:
             logger_reaction.info("{} is disabled by {}.".format(reaction_trigger, behavior.get_id()))
             return
-        reaction = self.reaction_trigger_behavior_map.get(reaction_trigger)
+        reaction = self.reactions.get(reaction_trigger)
         if reaction:
             # TODO: Handle should_resume_last.
-            self.activate_behavior(reaction.behavior_id)
+            self.activate_behavior(reaction)
         else:
-            logger_reaction.error("Failed to find reaction for {}.".format(reaction_trigger))
+            logger_reaction.debug("No reaction for {}.".format(reaction_trigger))
 
-    def activate_behavior(self, behavior_id: str) -> None:
-        """ Activate a behavior by ID, deactivating the active behavior. """
-        behavior = self.behaviors.get(behavior_id)
-        if behavior:
-            self.deactivate_behavior()
-            logger_behavior.info("Activating {}".format(behavior_id))
-            self.behavior = behavior
-            try:
-                self.cli.activate_behavior(behavior)
-            except BaseException:
-                if self.behavior is behavior:
-                    self.behavior = None
-                raise
-        else:
-            logger_reaction.error("Failed to find behavior {}.".format(behavior_id))
+    def activate_behavior(self, b: behavior.Behavior) -> None:
+        """ Activate a behavior, deactivating the active behavior. """
+        self.deactivate_behavior()
+        logger_behavior.info("Activating {}".format(b.get_id()))
+        self.behavior = b
+        try:
+            self.cli.activate_behavior(b)
+        except BaseException:
+            if self.behavior is b:
+                self.behavior = None
+            raise
 
     def deactivate_behavior(self) -> None:
         """ Deactivate the active behavior. """
@@ -298,16 +328,16 @@ class Brain:
             self.cli.deactivate_behavior(self.behavior)
             self.behavior = None
 
-    def update_freeplay(self) -> None:
-        """ Start the next freeplay behavior when no behavior runs and the robot is free. """
+    def update_activity(self) -> None:
+        """ Start the behavior that the activity chooses, when no behavior runs and the robot is free. """
         if self.robot_states == 0 or self.behavior is not None or self.cli.robot_picked_up:
             return
         if self.cli.robot_on_charger and self.placed_on_charger:
             return
-        b = self.freeplay.choose_sub_behavior(
-            self.activities, self.behaviors, time.monotonic(), self.drive_off_charger_time)
+        context = behavior.BehaviorContext(time.monotonic(), self.activity.start_time, self.drive_off_charger_time)
+        b = self.activity.choose_behavior(context, self.behaviors)
         if b is not None:
-            self.activate_behavior(b.get_id())
+            self.activate_behavior(b)
 
     def heartbeat(self) -> None:
         """ Update emotions and post timed reactions. """

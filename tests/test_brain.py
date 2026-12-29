@@ -5,13 +5,14 @@ from unittest.mock import Mock
 
 import pytest
 
+from pycozmo import activity
 from pycozmo import brain as brain_module
 from pycozmo import Client
 from pycozmo import event
 from pycozmo import handling
 from pycozmo import robot
 from pycozmo import util
-from pycozmo.behavior import Behavior, BehaviorDriveOffCharger, BehaviorReactToOnCharger, ReactionTrigger
+from pycozmo.behavior import Behavior, BehaviorDriveOffCharger, BehaviorReactToOnCharger
 from pycozmo.brain import Brain
 
 from tests.behavior.fakes import FakeClient
@@ -22,14 +23,14 @@ def test_brain_skips_disabled_reaction_triggers(
         trigger: str, activated: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
     brain = Brain.__new__(Brain)
     brain.behavior = BehaviorReactToOnCharger(FakeClient(), {"behaviorID": "ReactToOnCharger"})  # type: ignore[arg-type]
-    brain.reaction_trigger_behavior_map = {
-        "Hiccup": ReactionTrigger("Hiccup", "Hiccup"),
-        "RobotPickedUp": ReactionTrigger("RobotPickedUp", "ReactToPickup"),
+    brain.reactions = {
+        "Hiccup": Behavior(FakeClient(), {"behaviorID": "Hiccup"}),  # type: ignore[arg-type]
+        "RobotPickedUp": Behavior(FakeClient(), {"behaviorID": "ReactToPickup"}),  # type: ignore[arg-type]
     }
-    calls: list[str] = []
+    calls: list[Behavior] = []
     monkeypatch.setattr(brain, "activate_behavior", calls.append)
     brain.process_reaction(trigger)
-    assert calls == activated
+    assert [b.get_id() for b in calls] == activated
 
 
 def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -44,10 +45,11 @@ def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPat
     emotion_type.update.side_effect = [RuntimeError("Test error.")] + [None] * 100000
     brain.emotion_types = {"Happy": emotion_type}
     brain.emotion_events = {}
+    brain.activity = Mock()
     reactions: list[str] = []
     monkeypatch.setattr(brain, "process_reaction", reactions.append)
     freeplay_updates = Mock()
-    monkeypatch.setattr(brain, "update_freeplay", freeplay_updates)
+    monkeypatch.setattr(brain, "update_activity", freeplay_updates)
     brain.reaction_thread = Thread(daemon=True, target=brain.reaction_thread_run)
     brain.reaction_thread.start()
     brain.post_reaction("RobotPickedUp")
@@ -75,19 +77,20 @@ def make_freeplay_brain(behavior_id: str | None) -> tuple[Brain, Mock, list[str]
     brain.drive_off_charger_time = 5.0
     brain.placed_on_charger = False
     brain.robot_states = 2
-    freeplay = Mock()
-    freeplay.choose_sub_behavior.return_value = Mock(get_id=Mock(return_value=behavior_id))
-    brain.freeplay = freeplay
+    freeplay = Mock(start_time=1.0)
+    freeplay.choose_behavior.return_value = Mock(get_id=Mock(return_value=behavior_id))
+    brain.activity = freeplay
     activated: list[str] = []
-    setattr(brain, "activate_behavior", activated.append)
+    setattr(brain, "activate_behavior", lambda b: activated.append(b.get_id()))
     return brain, freeplay, activated
 
 
 def test_freeplay_starts_the_chosen_behavior() -> None:
     brain, freeplay, activated = make_freeplay_brain("NothingToDo_Idle")
-    brain.update_freeplay()
+    brain.update_activity()
     assert activated == ["NothingToDo_Idle"]
-    assert freeplay.choose_sub_behavior.call_args.args[3] == 5.0
+    context = freeplay.choose_behavior.call_args.args[0]
+    assert (context.activity_start_time, context.drive_off_charger_time) == (1.0, 5.0)
 
 
 @pytest.mark.parametrize("states,busy,picked_up,on_charger,placed,runs", [
@@ -108,8 +111,8 @@ def test_freeplay_pauses(states: int, busy: bool, picked_up: bool, on_charger: b
     brain.cli.robot_picked_up = picked_up
     brain.cli.robot_on_charger = on_charger
     brain.placed_on_charger = placed
-    brain.update_freeplay()
-    assert freeplay.choose_sub_behavior.called is runs
+    brain.update_activity()
+    assert freeplay.choose_behavior.called is runs
     assert activated == (["DriveOffCharger"] if runs else [])
 
 
@@ -151,14 +154,13 @@ def test_brain_can_retry_after_failed_activation(monkeypatch: pytest.MonkeyPatch
     brain.cli = cli
     brain.behavior = None
     behavior = Behavior(cli, {"behaviorID": "TestBehavior"})
-    brain.behaviors = {"TestBehavior": behavior}
     monkeypatch.setattr(behavior, "activate", Mock(side_effect=[ValueError("Missing animation"), None]))
 
     with cli.conn.sock:
         with pytest.raises(ValueError, match="Missing animation"):
-            brain.activate_behavior("TestBehavior")
+            brain.activate_behavior(behavior)
         assert brain.can_move()
-        brain.activate_behavior("TestBehavior")
+        brain.activate_behavior(behavior)
         assert not brain.can_move()
         assert cli.dispatch_children == [behavior]
 
@@ -244,3 +246,29 @@ def test_brain_posts_robot_shaken_once_picked_up(monkeypatch: pytest.MonkeyPatch
     cli.robot_picked_up = True
     send_states(brain, cli, clock, 1.0)
     assert posted == ["RobotShaken"]
+
+
+class Wave(Behavior):
+
+    def activate(self) -> None:
+        pass
+
+
+def test_brain_with_own_activity_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Cozmo's resources are not needed.
+    monkeypatch.setattr(util, "check_assets", Mock(side_effect=AssertionError("Resources loaded.")))
+    cli = Mock(robot_picked_up=False, robot_on_charger=False)
+    wave = Wave(cli)
+    surprise = Wave(cli, {"behaviorID": "Surprise"})
+    chooser = activity.BehaviorChooser("Scoring")
+    chooser.add(wave)
+    act = activity.BehaviorsActivity("Waving", chooser)
+    brain = Brain(cli, activity=act, reactions={"RobotPickedUp": surprise})
+    brain.robot_states = 1
+    brain.update_activity()
+    assert brain.behavior is wave
+    brain.process_reaction("RobotPickedUp")
+    assert brain.behavior is surprise
+    # Triggers without a reaction are ignored.
+    brain.process_reaction("RobotFalling")
+    assert brain.behavior is surprise

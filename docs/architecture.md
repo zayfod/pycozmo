@@ -156,4 +156,5 @@ not implemented yet are skipped, so Cozmo does more as they are added.
 
 Behaviors and activities can also be made in code, without Cozmo's resources: a `Behavior` subclass, and a
 `BehaviorsActivity` with a `BehaviorChooser` that behaviors are added to. See `examples/behavior.py` and
-`examples/activity.py`.
+`examples/activity.py`. A brain can run such an activity instead of Freeplay, with its own reactions:
+`Brain(cli, activity=..., reactions={"RobotPickedUp": ...})`. It then loads nothing from Cozmo's resources.

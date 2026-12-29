@@ -256,3 +256,6 @@ def test_freeplay_with_cozmo_resources() -> None:
     assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 20.0, drive_off_charger_time=9.5)) in (
         "NothingToDo_Idle", "NothingToDo_BoredAnim")
     assert current_id(fp) == "NothingToDo"
+    # The brain chooses through the same interface as for any activity.
+    assert chosen_id(fp.choose_behavior(behavior.BehaviorContext(30.0), behaviors)) in (
+        "NothingToDo_Idle", "NothingToDo_BoredAnim")

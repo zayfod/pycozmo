@@ -303,6 +303,7 @@ class FreeplayActivity(Activity):
         "face_and_cube_activity",
         "no_face_no_cube_activity",
         "sub_activities",
+        "activities",
         "current",
     ]
 
@@ -318,10 +319,17 @@ class FreeplayActivity(Activity):
         self.face_and_cube_activity = str(face_and_cube_activity)
         self.no_face_no_cube_activity = str(no_face_no_cube_activity)
         self.sub_activities = sub_activities
+        #: Activities by ID, to find the sub-activities in. load_activities() sets them.
+        self.activities: Mapping[str, Activity] = {}
         #: Running sub-activity.
         self.current: Activity | None = None
 
         super().__init__(*args, **kwargs)
+
+    def choose_behavior(self, context: behavior.BehaviorContext,
+                        behaviors: Mapping[str, behavior.Behavior] | None = None) -> behavior.Behavior | None:
+        """ Return the next behavior to run, from the current or the next sub-activity. """
+        return self.choose_sub_behavior(self.activities, behaviors or {}, context.now, context.drive_off_charger_time)
 
     def choose_sub_behavior(self, activities: Mapping[str, Activity], behaviors: Mapping[str, behavior.Behavior],
                             now: float, drive_off_charger_time: float = -math.inf) -> behavior.Behavior | None:
@@ -609,6 +617,10 @@ def load_activities(resource_dir: str) -> dict[str, Activity]:
                 activities[activity['activityID']] = from_dict(activity)
         else:
             activities[json_data['activityID']] = from_dict(json_data)
+
+    for act in activities.values():
+        if isinstance(act, FreeplayActivity):
+            act.activities = activities
 
     logger.debug("Loaded {} activities in {:.02f} s.".format(len(activities), time.perf_counter() - start_time))
 
