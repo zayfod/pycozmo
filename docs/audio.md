@@ -86,6 +86,8 @@ need is low, plus a random part of up to 15 minutes.
 `OutputAudio` packet with each animation frame. The animation lasts until its sound ends.
 
 Audio is sent only while animations are enabled. While they are disabled, queued audio is kept.
+`Client.play_audio()` raises `ValueError` if the WAV would exceed the available space in the 4,500-frame
+audio queue. An empty queue holds 150 seconds at 30 frames per second.
 
 `EvtAudioCompleted` means that the local audio queue has drained, not that the robot has finished playing. The robot
 buffers several frames before it starts playing, so some latency is expected.

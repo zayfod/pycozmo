@@ -155,6 +155,20 @@ def test_cancel_anim_ends_animation_between_frames() -> None:
         protocol_encoder.OutputSilence, protocol_encoder.DisplayImage, protocol_encoder.EndAnimation]
 
 
+def test_oversized_audio_keeps_pending_playback() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)  # type: ignore[arg-type]
+    controller.enable_animations(True)
+    first = protocol_encoder.OutputAudio(samples=bytes([1]) * 744)
+    silence = protocol_encoder.OutputAudio(samples=bytes(744))
+    controller.play_audio([first])
+    with pytest.raises(ValueError, match="playback queue"):
+        controller.play_audio([silence] * (3 * 60 * 30))
+
+    controller._run_frame()
+
+    assert cli.conn.sent[0] is first
+
 def test_only_the_current_animation_completes() -> None:
     cli = FakeClient()
     controller = AnimationController(cli)    # type: ignore[arg-type]
