@@ -144,7 +144,8 @@ def compose(state: anim_renderer.RenderState, fname: str, clip_name: str, durati
         cx = px + 56 + i * 20
         lit = any(rgb)
         draw.ellipse((cx - 6, y + 45, cx + 6, y + 57), fill=rgb if lit else (40, 42, 50))
-    drive = "–"
+    # Keep HUD labels compatible with Pillow's fallback bitmap font.
+    drive = "-"
     if state.body_motion:
         speed, radius = state.body_motion
         if radius == "TURN_IN_PLACE":
@@ -155,7 +156,7 @@ def compose(state: anim_renderer.RenderState, fname: str, clip_name: str, durati
             drive = "curve " + ("forward" if speed > 0 else "backward")
     draw.text((px, y + 66), "Drive", font=load_font(SMALL_SIZE), fill=MUTED)
     draw.text((px + 48, y + 66), drive, font=load_font(SMALL_SIZE), fill=FG if state.body_motion else MUTED)
-    draw.text((px + 140, y + 66), "♪ sound" if state.audio else "", font=load_font(SMALL_SIZE), fill=ACCENT)
+    draw.text((px + 140, y + 66), "sound" if state.audio else "", font=load_font(SMALL_SIZE), fill=ACCENT)
     return canvas
 
 
