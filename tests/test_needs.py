@@ -47,14 +47,15 @@ def test_decay_rate_depends_on_the_level() -> None:
     assert n.get_level("Energy") == pytest.approx(0.2)
 
 
-def test_filled_need_does_not_decay_for_a_while() -> None:
+@pytest.mark.parametrize(("now", "expected"), [(60.0, 1.0), (120.0, 0.94)])
+def test_filled_need_does_not_decay_during_cooldown(now: float, expected: float) -> None:
     n = needs.Needs(make_config())
     n.decay = True
     n.update(0.0)
     n.update(59.0)
     assert n.get_level("Energy") == 1.0
-    n.update(119.0)
-    assert n.get_level("Energy") == pytest.approx(0.94)
+    n.update(now)
+    assert n.get_level("Energy") == pytest.approx(expected)
 
 
 def test_apply_action() -> None:
