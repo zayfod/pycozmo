@@ -1,6 +1,10 @@
 import threading
 import time
+from unittest.mock import patch
 
+import pytest
+
+from pycozmo import event
 from pycozmo import robot
 from pycozmo.behavior import BehaviorReactToOnCharger
 
@@ -61,4 +65,41 @@ class TestReactToOnCharger:
         time.sleep(0.1)
         self.behavior.deactivate()
         assert not self.cli.conn.done.is_set()
+
+    def play_with_stall(self, name: str) -> bool:
+        if name == self.stall_trigger:
+            self.cli.anims.append(name)
+            self.started.set()
+            return True
+        return FakeClient.play_anim_group(self.cli, name)
+
+    @pytest.mark.parametrize("leave_charger", [False, True])
+    def test_wake_during_placed_animation(self, leave_charger: bool) -> None:
+        self.create(300.0)
+        self.started = threading.Event()
+        self.stall_trigger = "PlacedOnCharger"
+        with patch.object(self.cli, "play_anim_group", side_effect=self.play_with_stall), \
+                patch.object(self.cli, "cancel_anim") as cancel:
+            self.behavior.activate()
+            assert self.started.wait(2.0)
+            if leave_charger:
+                self.behavior.dispatch(event.EvtRobotOnChargerChange, self.cli, False)
+            else:
+                self.behavior.wake()
+            assert self.cli.conn.done.wait(1.0)
+            assert self.cli.anims == ["PlacedOnCharger"]
+            cancel.assert_called_once_with()
+
+    def test_wake_during_sleep_does_not_start_next_stage(self) -> None:
+        self.create(0.0)
+        self.started = threading.Event()
+        self.stall_trigger = "GoToSleepGetIn"
+        with patch.object(self.cli, "play_anim_group", side_effect=self.play_with_stall), \
+                patch.object(self.cli, "cancel_anim") as cancel:
+            self.behavior.activate()
+            assert self.started.wait(2.0)
+            self.behavior.wake()
+            assert self.cli.conn.done.wait(1.0)
+            assert self.cli.anims == ["PlacedOnCharger", "GoToSleepGetIn"]
+            cancel.assert_called_once_with()
 

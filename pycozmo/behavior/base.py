@@ -136,7 +136,7 @@ class ThreadedBehavior(Behavior):
         behavior is stopped.
         """
         with self.lock:
-            if self.stop_event.is_set():
+            if self._done():
                 return
             self.anim_done.clear()
             self.playing = anim_trigger
@@ -145,6 +145,10 @@ class ThreadedBehavior(Behavior):
             self.anim_done.wait(self.ANIM_TIMEOUT)
         with self.lock:
             self.playing = None
+
+    def _done(self) -> bool:
+        """ Return whether this behavior should stop issuing animations. """
+        return self.stop_event.is_set()
 
     def _on_animation_completed(self, cli: Any) -> None:
         self.anim_done.set()
