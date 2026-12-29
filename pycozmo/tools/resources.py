@@ -95,7 +95,15 @@ def do_download() -> None:
         sys.exit(1)
 
     if not resources_available:
-        download_resources(asset_dir)
+        try:
+            download_resources(asset_dir)
+        except (OSError, SystemExit, KeyboardInterrupt):
+            # The archive can create this marker before sound extraction finishes.
+            try:
+                (asset_dir / "resources.txt").unlink(missing_ok=True)
+            except OSError as e:
+                print(f"ERROR: Failed to remove the incomplete installation marker: {e}", file=sys.stderr)
+            raise
 
     if not codebooks_available:
         print("Downloading WWise Vorbis codebooks...")
