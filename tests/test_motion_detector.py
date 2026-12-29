@@ -11,12 +11,20 @@ class TestMotionDetector:
         detector = MotionDetector()
         assert detector.detect(make_image()) == (None, [])
 
-    def test_no_motion(self) -> None:
-        detector = MotionDetector()
+    @pytest.mark.parametrize("min_area", [0.0, 0.005])
+    def test_no_motion(self, min_area: float) -> None:
+        detector = MotionDetector(min_area=min_area)
         detector.detect(make_image())
         motion, peripheral = detector.detect(make_image())
         assert motion is None
         assert peripheral == []
+
+    def test_zero_minimum_area_reports_small_motion(self) -> None:
+        detector = MotionDetector(min_area=0.0)
+        detector.detect(make_image())
+        motion, _ = detector.detect(make_image(square=(140, 100), size=16))
+        assert motion is not None
+        assert 0.0 < motion.area < 0.005
 
     def test_exposure_change_is_not_motion(self) -> None:
         detector = MotionDetector()
