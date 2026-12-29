@@ -87,16 +87,18 @@ class EmotionType:
 
     def add(self, delta: float) -> None:
         """ Change the value by delta, limited to the range of the emotion. """
-        self.last_change = time.perf_counter()
-        self.last_value = np.clip(self.last_value + delta, self.min, self.max)
+        now = time.perf_counter()
+        self.last_value = np.clip(self._value_at(now) + delta, self.min, self.max)
+        self.last_change = now
         self.value = self.last_value
+
+    def _value_at(self, now: float) -> float:
+        factor = self.decay_graph.evaluate(now - self.last_change)
+        return float(np.clip(self.last_value * factor, self.min, self.max))
 
     def update(self) -> None:
         """ Update from decay function. """
-        now = time.perf_counter()
-        x = now - self.last_change
-        y = self.decay_graph.evaluate(x)
-        self.value = np.clip(self.last_value * y, self.min, self.max)
+        self.value = self._value_at(time.perf_counter())
 
 
 class EmotionEvent:
