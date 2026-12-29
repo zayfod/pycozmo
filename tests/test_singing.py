@@ -1,5 +1,6 @@
 import pathlib
 import struct
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -8,6 +9,7 @@ from pycozmo import anim_audio
 from pycozmo import audio
 from pycozmo import singing
 from pycozmo import util
+from pycozmo import Client
 from pycozmo.audiokinetic import midi
 from pycozmo.audiokinetic import resolver
 from pycozmo.audiokinetic import soundbanksinfo
@@ -98,6 +100,17 @@ def test_rest_is_silent() -> None:
     assert not pcm[int(0.5 * RATE):int(0.95 * RATE)].any()
     assert pcm[int(1.1 * RATE)] == 10000
 
+
+def test_short_custom_rest_is_silent(cli: Client) -> None:
+    cli.singing_voice = make_voice({1: sustain(1.0)}, {1: 48})
+    note = singing.SongNote(singing.NoteType.C2, singing.NoteDuration.Quarter)
+    rest = singing.SongNote(singing.NoteType.Rest, singing.NoteDuration.Quarter)
+    with patch.object(audio, "encode_pcm", wraps=audio.encode_pcm) as encode:
+        cli.play_song([note, rest, note], 360.0)
+    pcm = encode.call_args.args[0]
+    assert pcm[RATE // 12] > 0
+    assert not pcm[int(0.18 * RATE):int(0.32 * RATE)].any()
+    assert pcm[int(0.41 * RATE)] > 0
 
 def test_unrecorded_note_is_pitch_shifted() -> None:
     samples = np.sin(np.arange(RATE) * 2 * np.pi * 200 / RATE) * 10000

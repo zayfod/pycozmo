@@ -148,19 +148,20 @@ class SingingVoice:
             samples = np.interp(np.arange(0.0, len(samples) - 1, ratio), np.arange(len(samples)), samples)
         return samples
 
-    def render(self, notes: Iterable[midi.MidiNote]) -> np.ndarray:
-        """ Render notes to int16 samples at audio.SAMPLE_RATE, one note at a time. """
+    def render(self, notes: Iterable[midi.MidiNote], *, legato: bool = True) -> np.ndarray:
+        """ Render notes to int16 samples at audio.SAMPLE_RATE, optionally bridging short gaps. """
         notes = sorted(notes, key=lambda note: note.start)
         if not notes:
             return np.zeros(0, dtype=np.int16)
-        ends = [next_note.start if next_note.start - note.end < LEGATO_GAP else note.end
+        ends = [next_note.start if legato and next_note.start - note.end < LEGATO_GAP else note.end
                 for note, next_note in zip(notes, notes[1:])] + [notes[-1].end]
-        length = int((max(ends) + OVERLAP) * audio.SAMPLE_RATE) + 1
+        overlap = OVERLAP if legato else 0.0
+        length = int((max(ends) + overlap) * audio.SAMPLE_RATE) + 1
         track = np.zeros(length)
         fade_length = int(FADE * audio.SAMPLE_RATE)
         for note, end in zip(notes, ends):
             start = int(note.start * audio.SAMPLE_RATE)
-            note_length = int((end + OVERLAP) * audio.SAMPLE_RATE) - start
+            note_length = int((end + overlap) * audio.SAMPLE_RATE) - start
             if note_length <= 0:
                 continue
             samples = self._note_samples(note.pitch, note_length)

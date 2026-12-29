@@ -798,11 +798,12 @@ class Client(event.Dispatcher):
             self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip, util.get_cozmo_face_anim_dir())
         return self._ppclips[name]
 
-    def sing(self, notes: Iterable[midi.MidiNote], tempo: float, dance: bool = False) -> None:
+    def sing(self, notes: Iterable[midi.MidiNote], tempo: float, dance: bool = False, *, legato: bool = True) -> None:
         """
         Sing notes, e.g. those of a song in songs, at a tempo in beats per minute. Requires load_anims() and Cozmo's
         sound resources. Cozmo raises its head to sing. With dance, it dances to the singing animation for the closest
         tempo instead, for as long as the song lasts. EvtAnimationCompleted follows when the song ends.
+        With legato disabled, notes end and rests begin at their written times.
         """
         if not self.singing_voice:
             raise ValueError("Singing voice not loaded.")
@@ -814,7 +815,7 @@ class Client(event.Dispatcher):
             if not group:
                 raise ValueError("Singing animations not loaded.")
             ppclip = self._get_ppclip(group.choose_member().name)
-        pkts = audio.encode_pcm(self.singing_voice.render(notes))
+        pkts = audio.encode_pcm(self.singing_voice.render(notes, legato=legato))
         if dance and ppclip.duration_ms:
             # The dance repeats for as long as the song lasts.
             song_ms = len(pkts) * audio.SAMPLES_PER_FRAME * 1000 / audio.SAMPLE_RATE
@@ -828,7 +829,7 @@ class Client(event.Dispatcher):
         resources. Cozmo raises its head to sing. With dance, it dances along instead. EvtAnimationCompleted follows
         when the song ends.
         """
-        self.sing(singing.song_to_midi(song_notes, tempo), tempo, dance)
+        self.sing(singing.song_to_midi(song_notes, tempo), tempo, dance, legato=False)
 
     @staticmethod
     def _get_audio_pkt(audio_pkts: list[protocol_encoder.OutputAudio],
