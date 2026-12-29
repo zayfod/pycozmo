@@ -1,4 +1,13 @@
 #!/usr/bin/env python
+"""
+
+Activity example. An activity chooses which behavior to run next.
+
+Three simple behaviors (LookUp, Nod and Wiggle) are chosen by an activity with a scoring behavior chooser: the
+behavior with the highest score runs. A repetition penalty lowers a behavior's score for a while after it runs, so
+LookUp, which scores highest, runs at most every 20 seconds, and Nod and Wiggle fill the time in between.
+
+"""
 
 import math
 import threading
