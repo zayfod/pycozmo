@@ -4,7 +4,7 @@ ReactToPickup behavior.
 
 """
 
-from threading import Event, Thread, current_thread
+from threading import Event, RLock, Thread, current_thread
 from typing import Any
 import random
 import time
@@ -50,6 +50,8 @@ class BehaviorReactToPickup(Behavior):
         self.next_reaction_time = 0.0
         self.repeat_factor = 1.0
         self.stop_event = Event()
+        # Keeps deactivate() from running between the stop check and the start of an animation.
+        self.lock = RLock()
         self.thread: Thread | None = None
         self.anim_done = Event()
         self.add_handler(event.EvtAnimationCompleted, self._on_animation_completed)
@@ -63,10 +65,11 @@ class BehaviorReactToPickup(Behavior):
 
     def deactivate(self) -> None:
         """ Stop reacting. """
-        self.stop_event.set()
-        # Stop waiting for an animation.
-        self.anim_done.set()
-        self.cli.cancel_anim()
+        with self.lock:
+            self.stop_event.set()
+            # Stop waiting for an animation.
+            self.anim_done.set()
+            self.cli.cancel_anim()
         thread = self.thread
         if thread is not None and thread is not current_thread():
             thread.join(timeout=self.ANIM_TIMEOUT)
@@ -76,10 +79,11 @@ class BehaviorReactToPickup(Behavior):
         self.anim_done.set()
 
     def _play(self, anim_trigger: str) -> None:
-        if self.stop_event.is_set():
-            return
-        self.anim_done.clear()
-        self.cli.play_anim_group(anim_trigger)
+        with self.lock:
+            if self.stop_event.is_set():
+                return
+            self.anim_done.clear()
+            self.cli.play_anim_group(anim_trigger)
         self.anim_done.wait(self.ANIM_TIMEOUT)
 
     def _react(self) -> None:

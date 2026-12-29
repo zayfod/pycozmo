@@ -9,6 +9,7 @@ from typing import Any
 
 from pycozmo import event
 from pycozmo import robot
+from pycozmo import util
 from pycozmo.behavior import Behavior
 
 
@@ -44,6 +45,9 @@ class FakeClient:
         self.drives: list[float] = []
         self.robot_picked_up = False
         self.robot_on_charger = False
+        self.robot_orientation = robot.RobotOrientation.ON_THREADS
+        self.accel = util.Vector3(0.0, 0.0, robot.GRAVITY)
+        self.pose_pitch = util.Angle(degrees=0.0)
         self.cliff_data_raw: tuple[int, ...] = (0, 0, 0, 0)
         self.calibrations: list[tuple[bool, bool]] = []
         self.lift_heights: list[float] = []

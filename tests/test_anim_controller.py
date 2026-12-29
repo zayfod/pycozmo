@@ -168,3 +168,15 @@ def test_only_the_current_animation_completes() -> None:
         playing.append(controller.playing_animation)
     assert playing == [True, False]
     assert cli.conn.events == [pycozmo.event.EvtAnimationCompleted]
+
+
+def test_canceled_animation_does_not_complete() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.anim_id = 1
+    controller.playing_animation = True
+    controller.cancel_anim()
+    # The robot ends the canceled animation before the next one has an ID.
+    controller._on_animation_ended(cli, protocol_encoder.AnimationEnded(anim_id=1))
+    assert not controller.playing_animation
+    assert cli.conn.events == []

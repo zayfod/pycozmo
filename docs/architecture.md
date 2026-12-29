@@ -139,6 +139,11 @@ The application layer implements high-level off-board functions:
 Events from the client layer are converted to reactions. The reaction thread reads events from its incoming event
 queue and handles them appropriately. Reactions normally trigger behaviors.
 
+Reactions to being handled come from robot state readings (`handling.py`). An orientation counts once it has held for
+0.5 s, as readings flicker while the robot is laid down. Shaking is detected from how far the accelerometer magnitude
+strays from gravity, and orientation readings are ignored while the robot is shaken. The robot reports that it is
+picked up while it lies on its back, a side or its face, so these reactions override ReactToPickup.
+
 The reaction thread also drives the personality engine and timers for activities and behaviors, once per second.
 
 When no reaction runs, the Freeplay activity chooses the next behavior. It runs one sub-activity at a time, e.g.
