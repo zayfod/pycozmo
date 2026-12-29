@@ -193,7 +193,7 @@ STATUS_EVENTS = {
 
 
 class EvtRobotStateUpdated(Event):
-    """ Triggered when a new robot state is received. """
+    """ Triggered after updating robot state, including orientation, from a new packet. """
 
 
 class EvtRobotOrientationChange(Event):
