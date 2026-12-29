@@ -135,9 +135,17 @@ class SingingVoice:
             self._sustains[pitch] = sorted(sustains, key=len)
         return self._sustains[pitch]
 
+    def _nearest_pitch(self, pitch: int) -> int:
+        return min(self.voice_files, key=lambda recorded: (abs(recorded - pitch), recorded))
+
+    def prepare(self, notes: Iterable[midi.MidiNote]) -> None:
+        """ Decode the voice samples needed for a song ahead of playback. """
+        for pitch in dict.fromkeys(note.pitch for note in notes):
+            self._get_sustains(self._nearest_pitch(pitch))
+
     def _note_samples(self, pitch: int, length: int) -> np.ndarray | None:
         """ Return samples for a note that lasts at least length samples, if possible. """
-        nearest = min(self.voice_files, key=lambda recorded: (abs(recorded - pitch), recorded))
+        nearest = self._nearest_pitch(pitch)
         sustains = self._get_sustains(nearest)
         if not sustains:
             return None

@@ -52,6 +52,8 @@ def test_sings_the_song_between_get_in_and_get_out() -> None:
     assert cli.anims == ["Singing_GetIn", "song", "Singing_GetOut"]
     # Cozmo dances at the tempo of the audio switch group.
     assert cli.sung == [(SONG.notes, 120.0, True)]
+    cli.singing_voice.prepare.assert_called_once_with(SONG.notes)
+    cli.singing_voice.render.assert_not_called()
 
 
 def test_does_not_run_without_the_song_or_the_voice() -> None:

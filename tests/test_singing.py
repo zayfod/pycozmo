@@ -1,5 +1,6 @@
 import pathlib
 import struct
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -84,6 +85,15 @@ def test_velocity_scales_the_note() -> None:
     assert voice.render([midi.MidiNote(0.0, 0.5, 48, 127)])[100] == 10000
     assert voice.render([midi.MidiNote(0.0, 0.5, 48, 64)])[100] == pytest.approx(10000 * 64 / 127, abs=1)
 
+
+def test_prepared_voice_samples_are_reused() -> None:
+    voice = make_voice({1: sustain(1.0)}, {1: 48})
+    notes = [midi.MidiNote(0.0, 0.5, 48, 127), midi.MidiNote(0.5, 1.0, 48, 127)]
+    with patch.object(voice.mixer, "decode", wraps=voice.mixer.decode) as decode:
+        voice.prepare(notes)
+        assert decode.call_count == 1
+        assert voice.render(notes).any()
+        assert decode.call_count == 1
 
 def test_note_is_held_until_the_next_one() -> None:
     voice = make_voice({1: sustain(2.0)}, {1: 48})
