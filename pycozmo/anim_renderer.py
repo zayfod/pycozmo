@@ -29,6 +29,7 @@ __all__ = [
     "ClipRenderer",
 
     "clip_duration_ms",
+    "load_face_sprites",
     "render_face_params",
     "to_display",
 ]
@@ -89,6 +90,15 @@ def _sprite_paths(face_anim_dir: pathlib.Path | None, name: str) -> list[pathlib
         return []
     return sorted((path for path in directory.iterdir() if path.name.lower().endswith(".png")),
                   key=lambda path: path.name)
+
+
+def load_face_sprites(face_anim_dir: str | pathlib.Path | None, name: str) -> list[Image.Image]:
+    """ Load the images of a face animation (a PNG sprite sequence), as 128x64 mode "1" images. """
+    sprites = []
+    for path in _sprite_paths(pathlib.Path(face_anim_dir) if face_anim_dir else None, name):
+        im = Image.open(path).convert("L").resize((procedural_face.DEFAULT_WIDTH, procedural_face.DEFAULT_HEIGHT))
+        sprites.append(im.point(lambda p: 255 if p > 127 else 0).convert("1"))
+    return sprites
 
 
 def clip_duration_ms(clip: anim_encoder.AnimClip, face_anim_dir: str | pathlib.Path | None = None) -> int:
@@ -154,12 +164,7 @@ class ClipRenderer:
         self.audio_times = [kf.trigger_time_ms for kf in kfs if isinstance(kf, anim_encoder.AnimRobotAudio)]
 
     def _load_sprites(self, name: str) -> list[Image.Image]:
-        sprites = []
-        for path in _sprite_paths(self.face_anim_dir, name):
-            im = Image.open(path).convert("L").resize(
-                (procedural_face.DEFAULT_WIDTH, procedural_face.DEFAULT_HEIGHT))
-            sprites.append(im.point(lambda p: 255 if p > 127 else 0).convert("1"))
-        return sprites
+        return load_face_sprites(self.face_anim_dir, name)
 
     @property
     def num_frames(self) -> int:
