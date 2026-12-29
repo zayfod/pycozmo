@@ -838,9 +838,11 @@ def hex_load(data: str) -> bytearray:
 
 
 def frange(start: float, stop: float, step: float) -> Iterator[float]:
-    """ Like range(), but for floats. """
+    """ Like range(), but for floats. The step must be nonzero. """
+    if step == 0:
+        raise ValueError("step must not be zero")
     x = start
-    while x < stop:
+    while (x < stop) if step > 0 else (x > stop):
         yield x
         x += step
 
