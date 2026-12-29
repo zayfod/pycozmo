@@ -193,16 +193,6 @@ class Activity:
         self.start_time = -math.inf
         self.cooldown_end_time = -math.inf
 
-    @staticmethod
-    def json_args(data: dict[str, Any]) -> dict[str, Any]:
-        """ Return the constructor arguments that all activities read from their JSON data. """
-        return {
-            "activity_id": data['activityID'],
-            "activity_type": data['activityType'],
-            "strategy": data['activityStrategy']['type'],
-            "strategy_config": data['activityStrategy'],
-        }
-
     def is_ready(self, now: float) -> bool:
         """ Return whether the activity is implemented and not cooling down. """
         return False
@@ -266,9 +256,12 @@ class BehaviorsActivity(Activity):
     def from_json(cls, data: dict[str, Any]) -> Self:
         """ Create from JSON data. """
         return cls(
+            activity_id=data['activityID'],
             behavior_chooser=BehaviorChooser.from_json(data['behaviorChooser'])
             if 'behaviorChooser' in data else None,
-            **cls.json_args(data))
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class FeedingActivity(Activity):
@@ -290,7 +283,10 @@ class FeedingActivity(Activity):
         return cls(
             universal_chooser=data['universalChooser']['behaviors']
             if 'universalChooser' in data else None,
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class FreeplayActivity(Activity):
@@ -375,7 +371,10 @@ class FreeplayActivity(Activity):
             face_and_cube_activity=data['desiredActivityNames']['faceAndCubeActivityName'],
             no_face_no_cube_activity=data['desiredActivityNames']['noFaceNoCubeActivityName'],
             sub_activities=data.get('subActivities'),
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class SparkedActivity(Activity):
@@ -452,7 +451,10 @@ class SparkedActivity(Activity):
             drive_start_trigger=data.get('driveStartAnimTrigger'),
             drive_loop_trigger=data.get('driveLoopAnimTrigger'),
             drive_stop_trigger=data.get('driveStopAnimTrigger'),
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class PyramidActivity(Activity):
@@ -487,7 +489,10 @@ class PyramidActivity(Activity):
             interlude_chooser=BehaviorChooser.from_json(data['interludeBehaviorChooser'])
             if 'interludeBehaviorChooser' in data else None,
             needs_action_id=data.get('needsActionID'),
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class SocializeActivity(Activity):
@@ -521,7 +526,10 @@ class SocializeActivity(Activity):
             interlude_chooser=BehaviorChooser.from_json(data['interludeBehaviorChooser']),
             max_face_iterations=data['maxNumFindFacesSearchIterations'],
             required_objectives=[Objective.from_json(d) for d in data['requiredObjectives']],
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 class NeedsActivity(Activity):
@@ -542,7 +550,10 @@ class NeedsActivity(Activity):
         """ Create from JSON data. """
         return cls(
             behavior_chooser=BehaviorChooser.from_json(data['behaviorChooser']),
-            **cls.json_args(data))
+            activity_id=data['activityID'],
+            activity_type=data['activityType'],
+            strategy=data['activityStrategy']['type'],
+            strategy_config=data['activityStrategy'])
 
 
 def get_priority(sub_activity: dict[str, Any]) -> float:
@@ -574,7 +585,12 @@ def from_dict(info: dict[str, Any]) -> Activity:
         return NeedsActivity.from_json(info)
 
     else:
-        return Activity(**Activity.json_args(info))
+        return Activity(
+            activity_id=info['activityID'],
+            activity_type=info['activityType'],
+            strategy=info['activityStrategy']['type'],
+            strategy_config=info['activityStrategy']
+        )
 
 
 def load_activities(resource_dir: str) -> dict[str, Activity]:
