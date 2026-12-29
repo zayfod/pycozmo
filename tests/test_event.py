@@ -1,7 +1,9 @@
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -68,6 +70,33 @@ class TestDispatch:
         self.d.del_child_dispatcher(child)
         self.d.dispatch(EvtTest, 2)
         assert len(self.r.calls) == 1
+
+    def test_child_detaching_itself_does_not_skip_sibling(self) -> None:
+        first = event.Dispatcher()
+        second = event.Dispatcher()
+        self.d.add_child_dispatcher(first)
+        self.d.add_child_dispatcher(second)
+        first.add_handler(EvtTest, self.r.handler("first"))
+        first.add_handler(EvtTest, partial(self.d.del_child_dispatcher, first))
+        second.add_handler(EvtTest, self.r.handler("second"))
+
+        self.d.dispatch(EvtTest)
+        self.d.dispatch(EvtTest)
+
+        assert self.r.names() == ["first", "second", "second"]
+
+    def test_failing_handler_does_not_stop_dispatch(self, caplog: pytest.LogCaptureFixture) -> None:
+        # E.g. a handler that takes fewer arguments than the event passes.
+        child = event.Dispatcher()
+        self.d.add_child_dispatcher(child)
+        self.d.add_handler(EvtTest, lambda: None)
+        self.d.add_handler(EvtTest, self.r.handler("after"))
+        child.add_handler(EvtTest, self.r.handler("child"))
+
+        self.d.dispatch(EvtTest, 1)
+
+        assert self.r.names() == ["after", "child"]
+        assert "Failed to handle EvtTest" in caplog.text
 
 
 class TestOneShot:
@@ -217,6 +246,22 @@ class TestWaitFor:
         assert self.d.dispatch_handlers[EvtTest] == [regular, once]
         self.d.dispatch(EvtTest)
         assert r.names() == ["method", "once"]
+
+    def test_wait_for_keyword_event(self) -> None:
+        self.start_waiter()
+        self.d.dispatch(EvtTest, value=1)
+        self.waiter.join(timeout=5.0)
+        assert not self.waiter.is_alive()
+        assert self.d.dispatch_handlers[EvtTest] == []
+
+    def test_interrupted_wait_removes_listener(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        regular = self.d.add_handler(EvtTest, Mock())
+        waiter = Mock()
+        waiter.wait.side_effect = KeyboardInterrupt
+        monkeypatch.setattr(threading, "Event", Mock(return_value=waiter))
+        with pytest.raises(KeyboardInterrupt):
+            self.d.wait_for(EvtTest)
+        assert self.d.dispatch_handlers[EvtTest] == [regular]
 
     def dispatch_before_removal(self, evt: Any, handler: event.Handler) -> None:
         self.d.dispatch(evt)

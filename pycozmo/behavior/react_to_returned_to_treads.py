@@ -25,7 +25,7 @@ class BehaviorReactToReturnedToTreads(BehaviorReactToRobotOrientation):
     #: Seconds to wait for a motor calibration.
     CALIBRATION_TIME = 1.0
 
-    def _react(self) -> None:
+    def run(self) -> None:
         self.stop_event.wait(self.SETTLE_TIME)
         if self.stop_event.is_set() or not self._is_on_treads():
             return
