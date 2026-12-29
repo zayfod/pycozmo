@@ -73,7 +73,8 @@ sings one note at a time with the shortest version that lasts until the next not
 recorded range.
 
 `Client.sing()` sings MIDI notes, e.g. Cozmo's songs in `Client.songs`, and `Client.play_song()` sings custom songs
-given as notes, as in Anki's SDK. Cozmo raises its head to sing. With `dance=True`, it repeats the singing animation
+given as notes, as in Anki's SDK. Custom songs honor written rests, including short rests. Cozmo raises its head to
+sing. With `dance=True`, it repeats the singing animation
 for the closest tempo (80, 100 or 120 bpm) instead, for as long as the song lasts.
 
 In freeplay, the Singing activity runs `BehaviorSinging`, which sings the song named by the behavior's audio switch
