@@ -110,6 +110,13 @@ def _get_text(node: et.Element, path: str) -> str:
     return child.text
 
 
+def _int_field(value: str, name: str) -> int:
+    try:
+        return int(value)
+    except ValueError as e:
+        raise exception.AudioKineticFormatError(f"Invalid {name}: {value!r}.") from e
+
+
 def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
     """ Load SoundbanksInfo.xml and return a dictionary of parsed Info objects. """
 
@@ -122,7 +129,7 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
     # Load StreamedFiles.
     streamed_files: dict[int, dict[str, str]] = {}
     for streamed_file_node in root.findall("./StreamedFiles/File"):
-        file_id = int(_get_attr(streamed_file_node, "Id"))
+        file_id = _int_field(_get_attr(streamed_file_node, "Id"), "Id")
         if file_id in streamed_files:
             raise exception.AudioKineticFormatError(f"Duplicate streamed file ID {file_id}.")
         streamed_files[file_id] = {
@@ -135,7 +142,7 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
     objects: dict[int, Info] = {}
     for soundbank_node in root.findall("./SoundBanks/SoundBank"):
         # Create SoundBankInfo object.
-        soundbank_id = int(_get_attr(soundbank_node, "Id"))
+        soundbank_id = _int_field(_get_attr(soundbank_node, "Id"), "Id")
         language = soundbank_node.get("Language", "")
         soundbank = SoundBankInfo(
             soundbank_id,
@@ -150,7 +157,7 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
         # Create EventInfo objects.
         events = soundbank_node.findall("./IncludedEvents/Event")
         for event_node in events:
-            event_id = int(_get_attr(event_node, "Id"))
+            event_id = _int_field(_get_attr(event_node, "Id"), "Id")
             event = EventInfo(
                 soundbank_id,
                 event_id,
@@ -163,8 +170,11 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
         # Create FileInfo objects for streamed files.
         files = soundbank_node.findall("./ReferencedStreamedFiles/File")
         for file_node in files:
-            file_id = int(_get_attr(file_node, "Id"))
-            streamed_file = streamed_files[file_id]
+            file_id = _int_field(_get_attr(file_node, "Id"), "Id")
+            try:
+                streamed_file = streamed_files[file_id]
+            except KeyError as e:
+                raise exception.AudioKineticFormatError(f"Unknown streamed file ID {file_id}.") from e
             # The file and SoundBank languages may differ.
             # assert streamed_file["language"] == language
             file = FileInfo(
@@ -181,11 +191,13 @@ def load_soundbanksinfo(fspec: str | TextIO) -> dict[int, Info]:
         # Create FileInfo objects for embedded files.
         files = soundbank_node.findall("./IncludedMemoryFiles/File")
         for file_node in files:
-            file_id = int(_get_attr(file_node, "Id"))
+            file_id = _int_field(_get_attr(file_node, "Id"), "Id")
             # The file and SoundBank languages may differ.
             # assert file_node.get("Language") == language
             prefetch_size_node = file_node.find("PrefetchSize")
-            prefetch_size = int(_get_text(file_node, "PrefetchSize")) if prefetch_size_node is not None else -1
+            prefetch_size = -1
+            if prefetch_size_node is not None:
+                prefetch_size = _int_field(_get_text(file_node, "PrefetchSize"), "PrefetchSize")
             file = FileInfo(
                 soundbank_id,
                 file_id,
