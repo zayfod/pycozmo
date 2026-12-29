@@ -667,7 +667,6 @@ class Quaternion:
         return angle_x, angle_y, angle_z
 
 
-
 class Pose:
     """
     A combination of position (vector) and rotation (quaternion).
