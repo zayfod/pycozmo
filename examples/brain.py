@@ -70,7 +70,7 @@ with pycozmo.connect() as cli:
 
     # Wait for the robot state.
     time.sleep(2.0)
-    if cli.robot_on_charger:
+    if cli.is_on_charger:
         print("Take Cozmo off its charger first.")
     else:
         brain = pycozmo.brain.Brain(cli, activity=activity, reactions=reactions)

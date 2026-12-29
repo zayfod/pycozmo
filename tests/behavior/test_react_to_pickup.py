@@ -20,7 +20,7 @@ class TestReactToPickup:
 
     def setup_method(self) -> None:
         self.cli = FakeClient()
-        self.cli.robot_picked_up = True
+        self.cli.is_picked_up = True
         self.behavior = BehaviorReactToPickup(self.cli, {"behaviorID": "Test"})  # type: ignore[arg-type]
         self.cli.behavior = self.behavior
 
@@ -28,7 +28,7 @@ class TestReactToPickup:
         self.behavior.deactivate()
 
     def put_down_after(self, delay: float) -> None:
-        threading.Timer(delay, setattr, (self.cli, "robot_picked_up", False)).start()
+        threading.Timer(delay, setattr, (self.cli, "is_picked_up", False)).start()
 
     @pytest.mark.usefixtures("fast")
     def test_reacts_until_put_down(self) -> None:
@@ -43,14 +43,14 @@ class TestReactToPickup:
 
     @pytest.mark.usefixtures("fast")
     def test_put_down(self) -> None:
-        self.cli.robot_picked_up = False
+        self.cli.is_picked_up = False
         self.behavior.activate()
         assert self.cli.conn.done.wait(5.0)
         assert self.cli.anims == []
 
     @pytest.mark.usefixtures("fast")
     def test_on_charger(self) -> None:
-        self.cli.robot_on_charger = True
+        self.cli.is_on_charger = True
         self.behavior.activate()
         assert self.cli.conn.done.wait(5.0)
         assert self.cli.anims == []
@@ -76,7 +76,7 @@ class TestReactToPickup:
         self.behavior.deactivate()
         # Picked up again right away: the next reaction is not due yet.
         self.cli.conn.done.clear()
-        self.cli.robot_picked_up = True
+        self.cli.is_picked_up = True
         self.put_down_after(0.03)
         self.behavior.activate()
         assert self.cli.conn.done.wait(5.0)

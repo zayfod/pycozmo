@@ -306,6 +306,9 @@ Battery voltage
 
 The `RobotState` message communicates raw battery voltage readings.
 
+`Client.is_on_charger`, `Client.is_charging`, and `Client.is_picked_up` report the latest corresponding state.
+The older `robot_on_charger`, `robot_charging`, and `robot_picked_up` names remain available as aliases.
+
 
 NV RAM Storage
 --------------

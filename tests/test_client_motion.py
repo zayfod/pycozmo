@@ -178,9 +178,21 @@ class TestClientMotion:
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
         status = robot.RobotStatusFlag.IS_ON_CHARGER | robot.RobotStatusFlag.IS_CHARGING
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (True, True)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (True, True)
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (False, False)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (False, False)
+
+    @pytest.mark.parametrize("old, new", [
+        ("robot_on_charger", "is_on_charger"),
+        ("robot_charging", "is_charging"),
+        ("robot_picked_up", "is_picked_up"),
+    ])
+    def test_state_compatibility_aliases(self, old: str, new: str) -> None:
+        assert getattr(self.cli, old) is getattr(self.cli, new) is False
+        setattr(self.cli, old, True)
+        assert getattr(self.cli, new) is True
+        setattr(self.cli, new, False)
+        assert getattr(self.cli, old) is False
 
     def test_lift_position(self) -> None:
         # RobotState reports the lift arm angle in radians.

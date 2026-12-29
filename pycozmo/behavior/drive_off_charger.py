@@ -37,7 +37,7 @@ class BehaviorDriveOffCharger(ThreadedBehavior):
         return super().wants_to_run(context) and self._on_charger()
 
     def _on_charger(self) -> bool:
-        return self.cli.robot_on_charger
+        return self.cli.is_on_charger
 
     def run(self) -> None:
         """ Drive off the charger. """

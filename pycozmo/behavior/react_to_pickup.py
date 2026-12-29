@@ -72,9 +72,9 @@ class BehaviorReactToPickup(ThreadedBehavior):
         """ React until the robot is put down or placed on the charger. """
         self.stop_event.wait(self.START_DELAY)
         while not self.stop_event.is_set():
-            if not self.cli.robot_picked_up:
+            if not self.cli.is_picked_up:
                 break
-            if self.cli.robot_on_charger:
+            if self.cli.is_on_charger:
                 logger_behavior.info("Stopping because the robot is on the charger.")
                 break
             if time.monotonic() >= self.next_reaction_time:
