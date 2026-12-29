@@ -168,6 +168,7 @@ Advanced:
 - [anim.py](examples/anim.py) - demonstrates animating Cozmo
 - [anim_clip.py](examples/anim_clip.py) - demonstrates building an animation in code and playing it
 - [behavior.py](examples/behavior.py) - demonstrates implementing and running a behavior
+- [activity.py](examples/activity.py) - demonstrates choosing behaviors with an activity and its behavior chooser
 
 
 PyCozmo In The Wild
