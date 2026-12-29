@@ -235,4 +235,4 @@ Connect to cozmo from the app. The app should find at least 2 Cozmos (one being 
 selection screen should show up.
 
 The captured PCAP file can be analyzed with [Wireshark](https://en.wikipedia.org/wiki/Wireshark) or with
-`pycozmo_dump`.
+`pycozmo_dump`. The dump tool currently requires Ethernet (DLT_EN10MB) link-layer frames for offline PCAP files.

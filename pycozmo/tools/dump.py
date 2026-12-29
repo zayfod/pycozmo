@@ -18,6 +18,10 @@ except ImportError:
 import pycozmo
 
 
+class UnsupportedLinkType(ValueError):
+    """ Raised when an offline capture does not contain Ethernet frames. """
+
+
 class DumpApp:
 
     def __init__(self) -> None:
@@ -82,7 +86,12 @@ class DumpApp:
 
     def decode_pcap(self, fspec: str) -> None:
         with open(fspec, "rb") as f:
-            for ts, frame in dpkt.pcap.Reader(f):
+            reader = dpkt.pcap.Reader(f)
+            # The upper 16 bits of the PCAP network field hold optional metadata (e.g. FCS length).
+            linktype = reader.datalink() & 0xffff
+            if linktype != dpkt.pcap.DLT_EN10MB:
+                raise UnsupportedLinkType(f"Unsupported PCAP link type {linktype}; expected Ethernet.")
+            for ts, frame in reader:
                 self.handle_frame(ts, frame)
 
         print()
@@ -112,7 +121,10 @@ def main() -> None:
     app = DumpApp()
 
     if os.path.exists(fspec):
-        app.decode_pcap(fspec)
+        try:
+            app.decode_pcap(fspec)
+        except UnsupportedLinkType as e:
+            sys.exit(str(e))
     else:
         if pcap is None:
             sys.exit("Live packet capturing requires pypcap. Install with 'pip install --user pypcap'.")
