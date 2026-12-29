@@ -16,6 +16,10 @@ from . import protocol_encoder
 
 __all__ = [
     "RESOLUTIONS",
+    "MIN_EXPOSURE_TIME_MS",
+    "MAX_EXPOSURE_TIME_MS",
+    "MIN_GAIN",
+    "MAX_GAIN",
 
     "CameraConfig",
 
@@ -40,6 +44,13 @@ RESOLUTIONS = {
     protocol_encoder.ImageResolution.QXGA: (2048, 1536),
     protocol_encoder.ImageResolution.QUXGA: (3200, 2400)
 }
+
+
+# Fixed camera limits, independent of each robot's optical calibration.
+MIN_EXPOSURE_TIME_MS = 1
+MAX_EXPOSURE_TIME_MS = 67
+MIN_GAIN = 0.1
+MAX_GAIN = 3.984375
 
 
 class CameraConfig:
@@ -89,7 +100,8 @@ class CameraConfig:
             raise ValueError("Invalid camera calibration length {}. Expected 56 bytes.".format(len(data)))
         fx, fy, cx, cy, skew = struct.unpack_from("<5f", data, 0)
         height, width = struct.unpack_from("<2H", data, 20)
-        return cls(fx, fy, cx, cy, 57.82, 45.0, 1, 67, 0.1, 3.984375, skew=skew, width=width, height=height)
+        return cls(fx, fy, cx, cy, 57.82, 45.0, MIN_EXPOSURE_TIME_MS, MAX_EXPOSURE_TIME_MS, MIN_GAIN, MAX_GAIN,
+                   skew=skew, width=width, height=height)
 
     def get_camera_matrix(self) -> np.ndarray:
         """ Return 3x3 camera matrix in format, suitable for use with OpenCV. """

@@ -1,6 +1,8 @@
 import io
+from unittest.mock import patch
 
 from PIL import Image
+import pytest
 
 import pycozmo
 from pycozmo import protocol_encoder
@@ -29,3 +31,36 @@ class TestImageTimestamp:
             cli._on_image_chunk(cli, pkt)
 
         assert cli.last_image_timestamp == 12345
+
+
+class TestCameraExposure:
+
+    def setup_method(self) -> None:
+        self.cli = pycozmo.Client()
+
+    @pytest.mark.parametrize(("exposure_ms", "gain"), [(1, 0.1), (67, 3.984375)])
+    def test_sends_manual_settings(self, exposure_ms: int, gain: float) -> None:
+        with patch.object(self.cli.conn, "send") as send:
+            self.cli.set_manual_exposure(exposure_ms, gain)
+        send.assert_called_once()
+        pkt = send.call_args.args[0]
+        assert isinstance(pkt, protocol_encoder.SetCameraParams)
+        assert (pkt.exposure_ms, pkt.gain, pkt.auto_exposure_enabled) == (exposure_ms, gain, False)
+
+    @pytest.mark.parametrize(("exposure_ms", "gain"), [(0, 1.0), (68, 1.0), (10, 0.09), (10, 4.0), (10, float("nan"))])
+    def test_rejects_out_of_range_settings(self, exposure_ms: int, gain: float) -> None:
+        with patch.object(self.cli.conn, "send") as send, pytest.raises(ValueError):
+            self.cli.set_manual_exposure(exposure_ms, gain)
+        send.assert_not_called()
+
+    def test_can_switch_back_to_auto_without_calibration(self) -> None:
+        assert self.cli.camera_config is None
+        with patch.object(self.cli.conn, "send") as send:
+            self.cli.set_manual_exposure(15, 1.5)
+            self.cli.enable_auto_exposure()
+        assert send.call_count == 2
+        manual, auto = (call.args[0] for call in send.call_args_list)
+        assert isinstance(manual, protocol_encoder.SetCameraParams)
+        assert isinstance(auto, protocol_encoder.SetCameraParams)
+        assert manual.to_bytes() == bytes.fromhex("0000c03f0f0000")
+        assert auto.to_bytes() == bytes.fromhex("00000000000001")

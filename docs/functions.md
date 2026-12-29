@@ -230,6 +230,8 @@ The `EnableCamera` message enables camera image reception and the `EnableColorIm
 grayscale and color images.
 
 The camera gain, exposure time, and auto exposure can be controlled with the `SetCameraParams` message.
+Call `Client.set_manual_exposure(exposure_ms, gain)` to set a fixed exposure time (1–67 ms) and gain (0.1–3.984375).
+Call `Client.enable_auto_exposure()` to let the camera adjust both values again. Neither call needs camera calibration.
 
 Images are encoded in JPEG format and transmitted as a series of `ImageChunk` messages. The header of the JPEG files is
 not transmitted to save bandwidth.

@@ -592,6 +592,20 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.EnableColorImages(enable=color)
         self.conn.send(pkt)
 
+    def set_manual_exposure(self, exposure_ms: int, gain: float) -> None:
+        """ Disable camera auto exposure and set the exposure time in milliseconds and the gain. """
+        if not camera.MIN_EXPOSURE_TIME_MS <= exposure_ms <= camera.MAX_EXPOSURE_TIME_MS:
+            raise ValueError(f"Exposure time must be between {camera.MIN_EXPOSURE_TIME_MS} and "
+                             f"{camera.MAX_EXPOSURE_TIME_MS} ms.")
+        if not camera.MIN_GAIN <= gain <= camera.MAX_GAIN:
+            raise ValueError(f"Gain must be between {camera.MIN_GAIN} and {camera.MAX_GAIN}.")
+        pkt = protocol_encoder.SetCameraParams(gain=gain, exposure_ms=exposure_ms, auto_exposure_enabled=False)
+        self.conn.send(pkt)
+
+    def enable_auto_exposure(self) -> None:
+        """ Let the camera adjust its exposure time and gain automatically again. """
+        self.conn.send(protocol_encoder.SetCameraParams(auto_exposure_enabled=True))
+
     def clear_screen(self) -> None:
         """ Clear the screen and resume procedural face, if enabled. """
         self.anim_controller.clear_screen()
