@@ -21,10 +21,10 @@ class RightingClient(FakeClient):
         self.robot_picked_up = True
         self.righted_after = righted_after
 
-    def play_anim_group(self, name: str) -> None:
+    def play_anim_group(self, name: str) -> bool:
         if len(self.anims) + 1 == self.righted_after:
             self.robot_orientation = robot.RobotOrientation.ON_THREADS
-        super().play_anim_group(name)
+        return super().play_anim_group(name)
 
 
 def speed_up(monkeypatch: pytest.MonkeyPatch) -> None:

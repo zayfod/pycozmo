@@ -236,8 +236,8 @@ The camera gain, exposure time, and auto exposure can be controlled with the `Se
 Call `Client.set_manual_exposure(exposure_ms, gain)` to set a fixed exposure time (1–67 ms) and gain (0.1–3.984375).
 Call `Client.enable_auto_exposure()` to let the camera adjust both values again. Neither call needs camera calibration.
 
-Images are encoded in JPEG format and transmitted as a series of `ImageChunk` messages. The header of the JPEG files is
-not transmitted to save bandwidth.
+Images reach the client as a series of `ImageChunk` messages. After reassembly, the client restores omitted JPEG headers
+for minimized images and decodes the image.
 
 The `ImageImuData` message provides accelerometer readings at the time of capturing every image to allow for motion
 blur compensation.

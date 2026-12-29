@@ -30,7 +30,7 @@ class ShakingClient(FakeClient):
         self.peak_level = peak_level
         self.loops = loops
 
-    def play_anim_group(self, name: str) -> None:
+    def play_anim_group(self, name: str) -> bool:
         assert self.behavior is not None
         if name == "DizzyShakeLoop":
             shaken = self.anims.count(name) < self.loops
@@ -39,7 +39,7 @@ class ShakingClient(FakeClient):
             for _ in range(30):
                 self.clock.now += 1.0 / 30.0
                 self.behavior.dispatch(event.EvtRobotStateUpdated, self)
-        super().play_anim_group(name)
+        return super().play_anim_group(name)
 
 
 @pytest.mark.parametrize("peak_level,picked_up,anims", [
@@ -71,13 +71,13 @@ class StoppingClient(FakeClient):
         super().__init__()
         self.cancels = 0
 
-    def play_anim_group(self, name: str) -> None:
+    def play_anim_group(self, name: str) -> bool:
         assert self.behavior is not None
         if name == "DizzyShakeLoop":
             self.anims.append(name)
             threading.Timer(0.05, self.behavior.dispatch, (event.EvtRobotStateUpdated, self)).start()
-        else:
-            super().play_anim_group(name)
+            return True
+        return super().play_anim_group(name)
 
     def cancel_anim(self) -> None:
         self.cancels += 1

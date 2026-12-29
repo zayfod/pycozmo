@@ -1,23 +1,24 @@
 import io
-from unittest.mock import patch
+import random
+from unittest.mock import Mock, patch
 
 from PIL import Image
 import pytest
 
 import pycozmo
+from pycozmo import event
 from pycozmo import protocol_encoder
 
 
 class TestImageTimestamp:
 
-    def test_timestamp_from_last_chunk(self) -> None:
+    def test_timestamp_from_last_chunk(self, cli: pycozmo.Client) -> None:
         buf = io.BytesIO()
         Image.new("RGB", (320, 240)).save(buf, format="JPEG")
         jpeg = buf.getvalue()
         chunks = [jpeg[i:i + 1000] for i in range(0, len(jpeg), 1000)]
         assert len(chunks) > 1
 
-        cli = pycozmo.Client()
         for chunk_id, data in enumerate(chunks):
             last = chunk_id == len(chunks) - 1
             pkt = protocol_encoder.ImageChunk(
@@ -32,11 +33,35 @@ class TestImageTimestamp:
 
         assert cli.last_image_timestamp == 12345
 
+    @pytest.mark.parametrize("chunk_size", [400, 1150])
+    def test_jpeg_larger_than_raw_pixels(self, cli: pycozmo.Client, chunk_size: int) -> None:
+        buf = io.BytesIO()
+        Image.frombytes("RGB", (16, 16), random.Random(0).randbytes(16 * 16 * 3)).save(buf, "JPEG", quality=95)
+        jpeg = buf.getvalue()
+        assert 16 * 16 * 3 < len(jpeg) <= 1150
+        chunks = [jpeg[i:i + chunk_size] for i in range(0, len(jpeg), chunk_size)]
+        on_image = Mock()
+        cli.add_handler(event.EvtNewRawCameraImage, on_image)
+        for chunk_id, data in enumerate(chunks):
+            pkt = protocol_encoder.ImageChunk(
+                image_id=1,
+                image_encoding=protocol_encoder.ImageEncoding.JPEGColor,
+                image_resolution=protocol_encoder.ImageResolution.VerificationSnapshot,
+                image_chunk_count=len(chunks),
+                chunk_id=chunk_id,
+                data=data)
+            cli._on_image_chunk(cli, pkt)
+
+        on_image.assert_called_once()
+        with Image.open(io.BytesIO(jpeg)) as expected:
+            assert on_image.call_args.args[1].tobytes() == expected.convert("RGB").tobytes()
+
 
 class TestCameraExposure:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
 
     @pytest.mark.parametrize(("exposure_ms", "gain"), [(1, 0.1), (67, 3.984375)])
     def test_sends_manual_settings(self, exposure_ms: int, gain: float) -> None:
