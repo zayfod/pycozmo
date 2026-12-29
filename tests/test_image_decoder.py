@@ -35,6 +35,21 @@ class TestImageDecoder:
         actual = image_to_str(decoder.image)
         assert expected.strip() == actual.strip()
 
+    def test_decode_twice(self) -> None:
+        fixture = FIXTURES["diagonal"]
+        decoder = ImageDecoder(hex_load(fixture["seq"]))
+        first = bytes(decoder.decode())
+        assert bytes(decoder.decode()) == first
+        self.assert_same_image(fixture["image"], decoder)
+
+    def test_decode_after_changing_buffer(self) -> None:
+        buf = bytearray(hex_load(FIXTURES["fill_screen"]["seq"]))
+        decoder = ImageDecoder(buf)
+        decoder.decode()
+        buf[:] = hex_load(FIXTURES["blank"]["seq"])
+        decoder.decode()
+        self.assert_same_image(FIXTURES["blank"]["image"], decoder)
+
     def test_blank(self) -> None:
         fixture = FIXTURES["blank"]
         seq = fixture["seq"]

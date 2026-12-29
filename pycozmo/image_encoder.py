@@ -149,6 +149,8 @@ class ImageDecoder:
 
     def decode(self) -> bytearray:
         """ Decode the image to 128x32 bytes, one per pixel. """
+        self.x = self.y = 0
+        self.image[:] = bytes(128 * 32)
         for i, b in enumerate(self.buffer):
             if self.debug:
                 sys.stdout.write("{}: ".format(i))
