@@ -15,8 +15,6 @@ import pycozmo
 from pycozmo.anim_encoder import AnimBackpackLights, AnimClip, AnimHeadAngle, AnimLiftHeight, AnimLight
 
 
-green = AnimLight(green=1.0)
-
 clip = AnimClip("nod", [
     # Times are in milliseconds, angles in degrees and heights in millimeters.
     AnimHeadAngle(trigger_time_ms=0, duration_ms=300, angle_deg=20),
@@ -25,8 +23,9 @@ clip = AnimClip("nod", [
     AnimHeadAngle(trigger_time_ms=1200, duration_ms=300, angle_deg=0),
     AnimLiftHeight(trigger_time_ms=0, duration_ms=500, height_mm=60),
     AnimLiftHeight(trigger_time_ms=1000, duration_ms=500, height_mm=32),
-    AnimBackpackLights(trigger_time_ms=0, duration_ms=1500, left=green, front=green, middle=green, back=green,
-                       right=green),
+    AnimBackpackLights(trigger_time_ms=0, duration_ms=1500,
+                       left=AnimLight(green=1.0), front=AnimLight(green=1.0), middle=AnimLight(green=1.0),
+                       back=AnimLight(green=1.0), right=AnimLight(green=1.0)),
 ])
 
 
