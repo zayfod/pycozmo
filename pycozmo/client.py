@@ -778,7 +778,7 @@ class Client(event.Dispatcher):
             if name not in self._clips:
                 self._load_clips(self._clip_metadata[name].fspec)
             clip = self._clips[name]
-            self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip)
+            self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip, util.get_cozmo_face_anim_dir())
 
         ppclip = self._ppclips[name]
         logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))

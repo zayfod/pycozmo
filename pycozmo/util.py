@@ -879,6 +879,12 @@ def get_cozmo_anim_dir() -> pathlib.Path:
     return path
 
 
+def get_cozmo_face_anim_dir() -> pathlib.Path:
+    """ Get Cozmo face animation asset directory, with PNG sprite sequences. """
+    path = get_cozmo_asset_dir() / "cozmo_resources" / "assets" / "faceAnimations"
+    return path
+
+
 def get_cozmo_sound_dir() -> pathlib.Path:
     """ Get Cozmo sound asset directory, with the WWise SoundBanks and WEM files. """
     path = get_cozmo_asset_dir() / "cozmo_resources" / "sound"

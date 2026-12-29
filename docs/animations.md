@@ -20,6 +20,12 @@ from `StartAnimation`. A canceled animation's `AnimationEnded` can arrive after 
 going.
 `AbortAnimation` clears the ESP8266 animation buffer.
 
+## Face
+
+The robot only shows images: each frame can carry one `DisplayImage`. PyCozmo renders procedural face keyframes, and
+the faces between them, interpolated linearly, one per frame, as the Cozmo app does. Face animations are PNG sprite
+sequences in `faceAnimations`, one image per frame. They take precedence over procedural faces.
+
 ## Head and lift
 
 ```text
