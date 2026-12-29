@@ -209,7 +209,10 @@ class SoundBankReader:
     @staticmethod
     def _read_uint32(chunk: Chunk) -> int:
         """ Read uint32 value from chunk. """
-        return int(struct.unpack('<L', chunk.read(4))[0])
+        try:
+            return int(struct.unpack('<L', chunk.read(4))[0])
+        except struct.error as e:
+            raise exception.AudioKineticIOError(f"Failed to read uint32 from {chunk.getname()!r} chunk.") from e
 
     @staticmethod
     def _read_parent_id(data: bytes, offset: int) -> int:
