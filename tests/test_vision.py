@@ -19,8 +19,9 @@ STILL = robot.RobotStatusFlag.HEAD_IN_POS | robot.RobotStatusFlag.LIFT_IN_POS
 
 class TestVision:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
         self.cli.robot_status = STILL
         self.cli.vision.settle_time = 0.0
         self.motions: list[Motion] = []
@@ -114,12 +115,10 @@ class TestVision:
 
 class TestImagePointAngles:
 
-    def test_center(self) -> None:
-        cli = pycozmo.Client()
+    def test_center(self, cli: pycozmo.Client) -> None:
         assert get_image_point_angles(cli, 160, 120) == (0.0, 0.0)
 
-    def test_directions(self) -> None:
-        cli = pycozmo.Client()
+    def test_directions(self, cli: pycozmo.Client) -> None:
         turn, head = get_image_point_angles(cli, 0, 0)
         # Top left: turn left and raise the head.
         assert math.degrees(turn) == pytest.approx(28.9, abs=0.1)
