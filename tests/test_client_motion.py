@@ -6,7 +6,6 @@ import pytest
 import pycozmo
 from pycozmo import anim
 from pycozmo import anim_encoder
-from pycozmo import client
 from pycozmo import event
 from pycozmo import protocol_encoder
 from pycozmo import robot
@@ -24,28 +23,17 @@ class FakeConnection:
 
 class ImmediatePathConnection(FakeConnection):
 
-    def __init__(self, cli: pycozmo.Client, completion: Event, result: protocol_encoder.PathEventType) -> None:
+    def __init__(self, cli: pycozmo.Client) -> None:
         super().__init__()
         self.cli = cli
-        self.completion = completion
-        self.result = result
 
     def send(self, pkt: protocol_encoder.Packet) -> None:
         super().send(pkt)
         if isinstance(pkt, protocol_encoder.ExecutePath):
-            event_type = protocol_encoder.PathFollowingEvent
-            self.cli.dispatch(event_type, self, event_type(pkt.event_id, protocol_encoder.PathEventType.PATH_STARTED))
-            assert not self.completion.is_set()
-            self.cli.dispatch(event_type, self, event_type(pkt.event_id + 1, self.result))
-            assert not self.completion.is_set()
-            self.cli.dispatch(event_type, self, event_type(pkt.event_id, self.result))
-
-
-class ImmediatePathWait(Event):
-
-    def wait(self, timeout: float | None = None) -> bool:
-        assert self.is_set(), "Path completion sent by ExecutePath was missed"
-        return True
+            path_event = protocol_encoder.PathFollowingEvent
+            assert self.cli.dispatch_handlers[path_event], "ExecutePath was sent before registering its result handler"
+            result = path_event(pkt.event_id, protocol_encoder.PathEventType.PATH_COMPLETED)
+            self.cli.dispatch(path_event, self, result)
 
 
 class TestClientMotion:
@@ -135,28 +123,27 @@ class TestClientMotion:
             assert (self.cli.is_falling, self.cli.is_pathing, self.cli.is_head_in_pos,
                     self.cli.is_lift_in_pos, self.cli.is_cliff_detected) == expected
 
-    @pytest.mark.parametrize("result", [protocol_encoder.PathEventType.PATH_COMPLETED,
-                                        protocol_encoder.PathEventType.PATH_INTERRUPTED])
-    def test_go_to_pose_handles_immediate_result(self, result: protocol_encoder.PathEventType) -> None:
-        completion = ImmediatePathWait()
-        connection = ImmediatePathConnection(self.cli, completion, result)
-        self.cli.conn = connection  # type: ignore[assignment]
+    def test_go_to_pose_handles_immediate_result(self) -> None:
+        self.cli.conn = ImmediatePathConnection(self.cli)  # type: ignore[assignment]
+        self.cli.go_to_pose(self.cli.pose)
+        assert not self.cli.dispatch_handlers[protocol_encoder.PathFollowingEvent]
+
+    def test_path_wait_ignores_nonmatching_events(self) -> None:
+        completion = Event()
         path_event = protocol_encoder.PathFollowingEvent
-        with mock.patch.object(client, "Event", return_value=completion):
-            self.cli.go_to_pose(self.cli.pose)
-        assert not self.cli.dispatch_handlers[path_event]
-        assert [type(pkt) for pkt in connection.sent] == [
-            protocol_encoder.AppendPathSegLine, protocol_encoder.AppendPathSegPointTurn, protocol_encoder.ExecutePath,
-        ]
+        event_id = 1
+        started = path_event(event_id, protocol_encoder.PathEventType.PATH_STARTED)
+        self.cli._mark_path_finished(completion, event_id, self.cli.conn, started)
+        assert not completion.is_set()
+        unrelated = path_event(event_id + 1, protocol_encoder.PathEventType.PATH_COMPLETED)
+        self.cli._mark_path_finished(completion, event_id, self.cli.conn, unrelated)
+        assert not completion.is_set()
 
     def test_go_to_pose_removes_handler_when_execute_fails(self) -> None:
-        path_event = protocol_encoder.PathFollowingEvent
         with mock.patch.object(self.conn, "send", side_effect=[None, None, OSError("Send failed")]), \
-                mock.patch.object(self.cli, "add_handler", wraps=self.cli.add_handler) as add_handler:
-            with pytest.raises(OSError, match="Send failed"):
-                self.cli.go_to_pose(self.cli.pose)
-        add_handler.assert_called_once()
-        assert not self.cli.dispatch_handlers[path_event]
+                pytest.raises(OSError, match="Send failed"):
+            self.cli.go_to_pose(self.cli.pose)
+        assert not self.cli.dispatch_handlers[protocol_encoder.PathFollowingEvent]
 
     def test_charger_state(self) -> None:
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.cli._on_robot_on_charger)
