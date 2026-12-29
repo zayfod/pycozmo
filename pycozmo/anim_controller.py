@@ -46,6 +46,9 @@ class AnimationQueue:
     def put_audio(self, pkts: list[protocol_encoder.OutputAudio]) -> None:
         """ Queue audio frames. """
         with self.lock:
+            available = self.MAXLEN - len(self.audio_queue)
+            if len(pkts) > available:
+                raise ValueError(f"Audio needs {len(pkts)} frames, but the playback queue has room for {available}.")
             self.audio_queue.extend(pkts)
 
     def put_image(self, pkt: protocol_encoder.DisplayImage) -> None:

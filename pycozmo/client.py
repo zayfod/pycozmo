@@ -917,7 +917,7 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def play_audio(self, fspec: str) -> None:
-        """ Play a 16-bit WAV file. """
+        """ Play a 16-bit WAV file. Raise ValueError if the remaining audio queue cannot hold it. """
         pkts = audio.load_wav(fspec)
         self.anim_controller.play_audio(pkts)
 
