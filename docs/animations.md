@@ -14,7 +14,9 @@ protocol messages, and the robot executes each message as it arrives.
 4. The RTIP runs the timed head, lift and wheel motions, decodes audio and drives the display. The body runs the
    motors and LED patterns.
 
-`StartAnimation` reports `AnimationStarted`. `EndAnimation` ends the active tracks and stops body motion.
+`StartAnimation` reports `AnimationStarted`, and `AnimationEnded` when the animation ends, both with the animation ID
+from `StartAnimation`. A canceled animation's `AnimationEnded` can arrive after the next animation is queued.
+`EndAnimation` ends the active tracks and stops body motion.
 `AbortAnimation` clears the ESP8266 animation buffer.
 
 ## Head and lift

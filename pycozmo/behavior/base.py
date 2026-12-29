@@ -4,7 +4,9 @@ Behavior base class.
 
 """
 
+from dataclasses import dataclass
 from typing import Any
+import math
 
 from .. import event
 from .. import client
@@ -12,8 +14,21 @@ from ..logger import logger
 
 
 __all__ = [
+    "BehaviorContext",
     "Behavior",
 ]
+
+
+@dataclass(frozen=True)
+class BehaviorContext:
+    """ State that decides whether behaviors can run. Times are from time.monotonic(). """
+
+    #: Current time.
+    now: float
+    #: Time the activity that chooses the behavior started.
+    activity_start_time: float = -math.inf
+    #: Time the robot last drove off its charger.
+    drive_off_charger_time: float = -math.inf
 
 
 class Behavior(event.Dispatcher):
@@ -30,6 +45,21 @@ class Behavior(event.Dispatcher):
     def get_id(self) -> str:
         """ Return the behavior ID. """
         return str(self.conf["behaviorID"])
+
+    def wants_to_run(self, context: BehaviorContext) -> bool:
+        """ Return whether the behavior can run now. Behaviors that are not implemented never run. """
+        if type(self).activate is Behavior.activate:
+            return False
+        # Run strategies, e.g. ObstacleDetected, are not implemented.
+        if "wantsToRunStrategyConfig" in self.conf:
+            return False
+        recent = self.conf.get("requiredRecentSwitchToParent_sec")
+        if recent is not None and context.now - context.activity_start_time > float(recent):
+            return False
+        recent = self.conf.get("requiredRecentDriveOffCharger_sec")
+        if recent is not None and context.now - context.drive_off_charger_time > float(recent):
+            return False
+        return True
 
     def activate(self) -> None:
         """ Start the behavior. Behaviors trigger EvtBehaviorDone when done. """

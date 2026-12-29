@@ -669,6 +669,7 @@ class Client(event.Dispatcher):
 
         # Start animation.
         pkt: protocol_encoder.Packet = protocol_encoder.StartAnimation(anim_id=self._next_anim_id)
+        self.anim_controller.anim_id = self._next_anim_id
         self.anim_controller.play_anim_frame(None, None, (pkt, ))
         # The animation ID is one byte. Wrap it, skipping 0.
         self._next_anim_id = self._next_anim_id % 255 + 1
@@ -726,6 +727,7 @@ class Client(event.Dispatcher):
             self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip)
 
         ppclip = self._ppclips[name]
+        logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
         self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]))
 
     @staticmethod
@@ -752,7 +754,6 @@ class Client(event.Dispatcher):
             logger_animation.error("Failed to find animation group {}.".format(anim_group_name))
             return
         member = animation_group.choose_member()
-        logger_animation.info("Playing animation {}".format(member.name))
         self.play_anim(member.name)
 
     def load_anims(self) -> None:
