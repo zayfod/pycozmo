@@ -285,8 +285,8 @@ class Dispatcher:
         e = threading.Event()
         handler = self.add_handler(evt, lambda *args, **kwargs: e.set(), one_shot=True)
         try:
-            received = e.wait(timeout)
+            e.wait(timeout)
         finally:
             self.del_handler(evt, handler)
-        if not received and not e.is_set():
+        if not e.is_set():
             raise exception.Timeout("Failed to receive event in time.")

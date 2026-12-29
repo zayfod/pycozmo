@@ -219,16 +219,12 @@ class TestWaitFor:
         self.d.dispatch(EvtTest)
         assert r.names() == ["method", "once"]
 
-    def dispatch_keyword_event(self, timeout: float | None) -> bool:
+    def test_wait_for_keyword_event(self) -> None:
+        self.start_waiter()
         self.d.dispatch(EvtTest, value=1)
-        return True
-
-    def test_wait_for_keyword_event(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        waiter = Mock()
-        waiter.wait.side_effect = self.dispatch_keyword_event
-        monkeypatch.setattr(threading, "Event", Mock(return_value=waiter))
-        self.d.wait_for(EvtTest)
-        waiter.set.assert_called_once_with()
+        self.waiter.join(timeout=5.0)
+        assert not self.waiter.is_alive()
+        assert self.d.dispatch_handlers[EvtTest] == []
 
     def test_interrupted_wait_removes_listener(self, monkeypatch: pytest.MonkeyPatch) -> None:
         regular = self.d.add_handler(EvtTest, Mock())
