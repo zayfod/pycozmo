@@ -53,7 +53,7 @@ class ImmediateChargerClient(ChargerClient):
 
     def drive_wheels(self, left: float, right: float) -> None:
         self.speeds.append((left, right))
-        self.robot_on_charger = False
+        self.leave_charger()
         self.started.set()
 
 
