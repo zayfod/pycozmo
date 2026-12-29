@@ -499,6 +499,16 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.MoveLift(speed_rad_per_sec=speed)
         self.conn.send(pkt)
 
+    def drive_wheel_motors(self, l_wheel_speed: float, r_wheel_speed: float,
+                           l_wheel_acc: float | None = None, r_wheel_acc: float | None = None) -> None:
+        """
+        Set wheel speeds in mm/s and return immediately. Each acceleration in mm/s^2 defaults to the
+        corresponding speed, as in the Cozmo SDK. Use stop_all_motors() to stop or drive_wheels() for a timed move.
+        """
+        self.drive_wheels(l_wheel_speed, r_wheel_speed,
+                          l_wheel_speed if l_wheel_acc is None else l_wheel_acc,
+                          r_wheel_speed if r_wheel_acc is None else r_wheel_acc)
+
     def drive_wheels(self, lwheel_speed: float, rwheel_speed: float,
                      lwheel_acc: float = 0.0, rwheel_acc: float = 0.0,
                      duration: float | None = None) -> None:

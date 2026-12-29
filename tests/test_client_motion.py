@@ -34,6 +34,21 @@ class TestClientMotion:
         assert pkt.radius_mm == robot.RADIUS_TURN_IN_PLACE
         assert pkt.speed == pytest.approx(-1.5)
 
+    @pytest.mark.parametrize("left_acc, right_acc, expected", [
+        (None, None, (-30.0, 50.0)),
+        (0.0, None, (0.0, 50.0)),
+        (None, 20.0, (-30.0, 20.0)),
+    ])
+    def test_drive_wheel_motors(self, left_acc: float | None, right_acc: float | None,
+                                expected: tuple[float, float]) -> None:
+        with mock.patch("time.sleep") as sleep:
+            self.cli.drive_wheel_motors(-30.0, 50.0, l_wheel_acc=left_acc, r_wheel_acc=right_acc)
+        sleep.assert_not_called()
+        pkt, = self.conn.sent
+        assert isinstance(pkt, protocol_encoder.DriveWheels)
+        assert (pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps) == (-30.0, 50.0)
+        assert (pkt.lwheel_accel_mmps2, pkt.rwheel_accel_mmps2) == expected
+
     def test_drive_arc(self) -> None:
         self.cli.drive_arc(50.0, -100)
         pkt = self.conn.sent[0]
