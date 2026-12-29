@@ -1,3 +1,4 @@
+import multiprocessing
 import pathlib
 import subprocess
 import sys
@@ -66,6 +67,40 @@ def test_list_includes_sprite_duration(tmp_path: pathlib.Path, capsys: pytest.Ca
             mock.patch.object(render, "load_clips", return_value=[("test.bin", clip)]):
         render.main()
     assert "0.15 s  test.bin" in capsys.readouterr().out
+
+
+def write_ffmpeg_output(args: list[str], *, check: bool, fail_suffix: str | None) -> None:
+    assert check
+    destination = pathlib.Path(args[-1])
+    if destination.suffix == fail_suffix:
+        destination.write_bytes(b"partial output")
+        raise subprocess.CalledProcessError(1, args)
+    destination.write_bytes(b"new output")
+
+
+@pytest.mark.parametrize("suffix", [".mp4", ".gif"])
+@pytest.mark.parametrize("fails", [True, False])
+def test_render_replaces_destination_only_after_success(tmp_path: pathlib.Path, suffix: str, fails: bool) -> None:
+    destination = tmp_path / f"preview{suffix}"
+    destination.write_bytes(b"existing output")
+    clip = anim_encoder.AnimClip("test", [])
+    with mock.patch.object(sys, "argv", ["pycozmo_render", "-o", str(destination)]), \
+            mock.patch.object(pycozmo.util, "check_assets"), \
+            mock.patch.object(pycozmo.util, "get_cozmo_anim_dir", return_value=tmp_path / "animations"), \
+            mock.patch.object(render, "load_clips", return_value=[("test.bin", clip)]), \
+            mock.patch.object(render, "find_ffmpeg", return_value="ffmpeg"), \
+            mock.patch.object(multiprocessing, "Pool") as pool, \
+            mock.patch.object(subprocess, "run",
+                              side_effect=partial(write_ffmpeg_output, fail_suffix=suffix if fails else None)):
+        pool.return_value.__enter__.return_value.map.return_value = ["segment.mp4"]
+        if fails:
+            with pytest.raises(subprocess.CalledProcessError):
+                render.main()
+        else:
+            render.main()
+
+    assert destination.read_bytes() == (b"existing output" if fails else b"new output")
+    assert list(tmp_path.iterdir()) == [destination]
 
 
 def test_concat_list_quotes_utf8_paths(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -248,6 +248,7 @@ def main() -> None:
         acc += d
 
     out = pathlib.Path(args.output)
+    destination = out.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work = [(chunk, os.path.join(tmp, f"seg{i:03}.mp4"), ffmpeg, str(face_dir), not args.no_hud,
                  not args.no_interpolation) for i, chunk in enumerate(chunks)]
@@ -256,13 +257,18 @@ def main() -> None:
             segments = pool.map(render_segment, work)
         concat = os.path.join(tmp, "concat.txt")
         write_concat_list(concat, segments)
-        mp4 = os.path.join(tmp, "all.mp4") if out.suffix.lower() == ".gif" else str(out)
-        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concat,
-                        "-c", "copy", "-movflags", "+faststart", mp4], check=True)
-        if out.suffix.lower() == ".gif":
-            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", mp4, "-vf",
-                            "fps=15,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none",
-                            str(out)], check=True)
+        # Stage the finished video on the destination filesystem so failures preserve existing output.
+        with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+            staged_output = pathlib.Path(staging) / out.name
+            is_gif = out.suffix.lower() == ".gif"
+            mp4 = os.path.join(tmp, "all.mp4") if is_gif else str(staged_output)
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concat,
+                            "-c", "copy", "-movflags", "+faststart", mp4], check=True)
+            if is_gif:
+                subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", mp4, "-vf",
+                                "fps=15,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none",
+                                str(staged_output)], check=True)
+            staged_output.replace(destination)
     print(f"Wrote {out}")
 
 
