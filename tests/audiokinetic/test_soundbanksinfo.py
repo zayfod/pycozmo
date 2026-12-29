@@ -12,6 +12,30 @@ class TestLoadSoundbanksInfo:
         with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
             pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(f)
 
+    @pytest.mark.parametrize("field", [
+        '<StreamedFiles><File Id="bad"/></StreamedFiles>',
+        '<SoundBanks><SoundBank Id="bad"/></SoundBanks>',
+        '<IncludedEvents><Event Id="bad"/></IncludedEvents>',
+        '<ReferencedStreamedFiles><File Id="bad"/></ReferencedStreamedFiles>',
+        '<IncludedMemoryFiles><File Id="bad"/></IncludedMemoryFiles>',
+        '<IncludedMemoryFiles><File Id="12"><PrefetchSize>bad</PrefetchSize></File></IncludedMemoryFiles>',
+    ])
+    def test_invalid_number(self, field: str) -> None:
+        if not field.startswith(("<StreamedFiles>", "<SoundBanks>")):
+            bank = '<SoundBank Id="7"><ShortName>SFX</ShortName><Path>SFX.bnk</Path><ObjectPath>SFX</ObjectPath>'
+            field = f"<SoundBanks>{bank}{field}</SoundBank></SoundBanks>"
+        dump = f"<SoundBanksInfo>{field}</SoundBanksInfo>"
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError, match="bad"):
+            pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(io.StringIO(dump))
+
+    def test_unknown_streamed_file(self) -> None:
+        dump = """<SoundBanksInfo><SoundBanks><SoundBank Id="7">
+            <ShortName>SFX</ShortName><Path>SFX.bnk</Path><ObjectPath>SFX</ObjectPath>
+            <ReferencedStreamedFiles><File Id="42"/></ReferencedStreamedFiles>
+        </SoundBank></SoundBanks></SoundBanksInfo>"""
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError, match="42"):
+            pycozmo.audiokinetic.soundbanksinfo.load_soundbanksinfo(io.StringIO(dump))
+
     def test_empty(self) -> None:
         dump = r"""
 <SoundBanksInfo Platform="Android" BasePlatform="Android" SchemaVersion="11" SoundbankVersion="120">
