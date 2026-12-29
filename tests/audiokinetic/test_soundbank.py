@@ -20,6 +20,20 @@ class TestLoadSoundBank:
         with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticFormatError):
             reader.load_file(f, "test")
 
+    @pytest.mark.parametrize("payload", [b"\x78", struct.pack("<L", 120) + b"\x11"])
+    def test_truncated_header_fields(self, payload: bytes) -> None:
+        f = io.BytesIO(b"BKHD" + struct.pack("<L", 32) + payload)
+        reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticIOError, match="BKHD"):
+            reader.load_file(f, "test")
+
+    def test_truncated_hirc_count(self) -> None:
+        header = b"BKHD" + struct.pack("<LLL", 32, 120, 0x44332211) + bytes(24)
+        f = io.BytesIO(header + b"HIRC" + struct.pack("<L", 4) + b"\x01")
+        reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
+        with pytest.raises(pycozmo.audiokinetic.exception.AudioKineticIOError, match="HIRC"):
+            reader.load_file(f, "test")
+
     def test_empty(self) -> None:
         f = io.BytesIO(b"BKHD\x20\0\0\0\x78\0\0\0\x11\x22\x33\x44\0\0\0\0\0\0\0\0\x6b\x0a\0\0\0\0\0\0\0\0\0\0\0\0\0\0")
         reader = pycozmo.audiokinetic.soundbank.SoundBankReader({})
