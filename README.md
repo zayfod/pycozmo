@@ -166,6 +166,7 @@ Advanced:
 - [procedural_face_expressions.py](examples/procedural_face_expressions.py) - demonstrates displaying various facial
     expressions ([video](https://youtu.be/UyMTEOG2FyU))
 - [anim.py](examples/anim.py) - demonstrates animating Cozmo
+- [activity.py](examples/activity.py) - demonstrates choosing behaviors with an activity and its behavior chooser
 
 
 PyCozmo In The Wild
