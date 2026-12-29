@@ -74,6 +74,13 @@ class TestVision:
         self.send(make_image())
         assert self.received.wait(2.0)
 
+    def test_coalesced_frames_keep_movement(self) -> None:
+        self.cli.robot_status = STILL | robot.RobotStatusFlag.IS_MOVING
+        self.cli.vision._on_camera_image(self.cli, make_image())
+        self.cli.robot_status = STILL
+        self.cli.vision._on_camera_image(self.cli, make_image())
+        assert self.cli.vision._image is not None and self.cli.vision._image[1]
+
     def test_settle_time(self) -> None:
         self.cli.vision.settle_time = 0.3
         self.cli.vision.enable_motion_detection()

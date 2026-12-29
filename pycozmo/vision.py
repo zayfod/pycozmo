@@ -105,6 +105,8 @@ class Vision:
             moving = now < self._moving_until
         with self._cv:
             # Replace an image that was not processed yet.
+            if self._image is not None:
+                moving = moving or self._image[1]
             self._image = (image, moving)
             self._cv.notify()
 
