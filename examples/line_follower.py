@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Follow a strip of black tape on a light floor for up to 30 seconds.
+Follow a strip of black tape on a light floor for up to 60 seconds.
 Start off the charger, facing along the line, in a clear area away from edges.
 """
 
@@ -45,7 +45,7 @@ with pycozmo.connect() as cli:
     cli.enable_camera()
     time.sleep(1.0)
 
-    deadline = time.monotonic() + 30.0
+    deadline = time.monotonic() + 60.0
     last_frame = time.monotonic()
     camera_paused = False
     last_line = time.monotonic()
@@ -71,9 +71,11 @@ with pycozmo.connect() as cli:
                     offset = line_offset(image)
                     if offset is not None:
                         last_line = last_frame
-                        search_turn = 25.0 if offset > 0 else -25.0 if offset < 0 else search_turn
-                        speed = 40.0 * (1.0 - abs(offset))
-                        turn = 100.0 * offset
+                        # Small offsets are unreliable as the line leaves the image.
+                        if abs(offset) > 0.3:
+                            search_turn = 25.0 if offset > 0 else -25.0
+                        speed = 40.0 * (1.0 - 0.6 * abs(offset))
+                        turn = 60.0 * offset
                         cli.drive_wheels(speed + turn, speed - turn)
                     elif time.monotonic() - last_line < 3.0:
                         cli.drive_wheels(search_turn, -search_turn)
@@ -86,6 +88,6 @@ with pycozmo.connect() as cli:
                 camera_paused = True
             time.sleep(0.02)
         else:
-            print("Stopping: 30-second run complete.")
+            print("Stopping: 60-second run complete.")
     finally:
         cli.stop_all_motors()
