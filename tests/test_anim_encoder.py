@@ -29,6 +29,34 @@ ANIM_DIR = util.get_cozmo_anim_dir()
 
 class TestClips:
 
+    @pytest.mark.parametrize("existing", [True, False])
+    def test_failed_fb_file_encoding_preserves_destination(self, tmp_path: Path, existing: bool) -> None:
+        path = tmp_path / "clip.bin"
+        original = b""
+        if existing:
+            valid = AnimClips([anim_encoder.AnimClip("valid", [AnimHeadAngle(angle_deg=0)])])
+            valid.to_fb_file(str(path))
+            original = path.read_bytes()
+
+        # The int8 angle cannot be encoded. Failure must not truncate or create the output.
+        invalid = AnimClips([anim_encoder.AnimClip("invalid", [AnimHeadAngle(angle_deg=128)])])
+        with pytest.raises(TypeError):
+            invalid.to_fb_file(str(path))
+        if existing:
+            assert path.read_bytes() == original
+        else:
+            assert not path.exists()
+
+    def test_fb_file_matches_stream(self, tmp_path: Path) -> None:
+        clips = AnimClips([anim_encoder.AnimClip("valid", [AnimHeadAngle(angle_deg=15)])])
+        stream = io.BytesIO()
+        clips.to_fb_stream(stream)
+        path = tmp_path / "clip.bin"
+        path.write_bytes(b"older output")
+        clips.to_fb_file(str(path))
+        assert path.read_bytes() == stream.getvalue()
+        assert AnimClips.from_fb_file(str(path)).to_dict() == clips.to_dict()
+
     def test_json_file_reads_utf8(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         clips = AnimClips([anim_encoder.AnimClip("café", [])])
         path = tmp_path / "clip.json"
