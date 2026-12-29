@@ -11,7 +11,6 @@ come from Cozmo's resources. See the pycozmo_resources tool.
 
 import random
 import time
-from typing import Any
 
 import pycozmo
 
@@ -28,8 +27,8 @@ ANIMATION_GROUPS = {
 class Bored(pycozmo.behavior.Behavior):
     """ Play one of the animation groups, chosen at random by weight. """
 
-    def __init__(self, cli: pycozmo.Client, conf: dict[str, Any]) -> None:
-        super().__init__(cli, conf)
+    def __init__(self, cli: pycozmo.Client) -> None:
+        super().__init__(cli)
         # A behavior receives client events while it is active.
         self.add_handler(pycozmo.event.EvtAnimationCompleted, self.on_animation_completed)
 
@@ -55,7 +54,7 @@ with pycozmo.connect() as cli:
     if cli.robot_on_charger:
         print("Take Cozmo off its charger first.")
     else:
-        bored = Bored(cli, {"behaviorID": "Bored"})
+        bored = Bored(cli)
         for i in range(5):
             cli.activate_behavior(bored)
             cli.wait_for(pycozmo.event.EvtBehaviorDone, timeout=30.0)
