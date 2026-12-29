@@ -52,15 +52,22 @@ def extract(fspec: pathlib.Path, dspec: pathlib.Path) -> bool:
         return False
 
 
+def _valid_codebooks(fspec: pathlib.Path) -> bool:
+    """ Check the installed or downloaded codebook file against its pinned hash. """
+    try:
+        with open(fspec, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest() == CODEBOOKS_SHA256
+    except OSError:
+        return False
+
+
 def download_codebooks(fspec: pathlib.Path) -> bool:
     """ Download the WWise Vorbis codebooks and check their hash. """
     os.makedirs(fspec.parent, exist_ok=True)
     tmp_fspec = fspec.with_suffix(".tmp")
     if not download(tmp_fspec, CODEBOOKS_URL):
         return False
-    with open(tmp_fspec, "rb") as f:
-        digest = hashlib.sha256(f.read()).hexdigest()
-    if digest != CODEBOOKS_SHA256:
+    if not _valid_codebooks(tmp_fspec):
         os.remove(tmp_fspec)
         return False
     os.replace(tmp_fspec, fspec)
@@ -71,8 +78,10 @@ def do_status() -> None:
     """ Check whether resources are available. """
     asset_dir = pycozmo.util.get_cozmo_asset_dir()
     codebooks = pycozmo.util.get_wwise_codebooks_path()
-    if os.path.exists(codebooks):
+    if _valid_codebooks(codebooks):
         print(f"WWise Vorbis codebooks found in {codebooks}")
+    elif os.path.exists(codebooks):
+        print(f"WWise Vorbis codebooks invalid in {codebooks}. Run 'pycozmo_resources download' to repair.")
     else:
         print(f"WWise Vorbis codebooks NOT found in {codebooks}. Most animation sounds will not play.")
     if os.path.exists(asset_dir / "resources.txt"):
@@ -88,7 +97,7 @@ def do_download() -> None:
     asset_dir = pycozmo.util.get_cozmo_asset_dir()
     codebooks = pycozmo.util.get_wwise_codebooks_path()
     resources_available = os.path.exists(asset_dir / "resources.txt")
-    codebooks_available = os.path.exists(codebooks)
+    codebooks_available = _valid_codebooks(codebooks)
 
     if resources_available and codebooks_available:
         print(f"Resources already available in {asset_dir}")
@@ -106,6 +115,8 @@ def do_download() -> None:
             raise
 
     if not codebooks_available:
+        if os.path.exists(codebooks):
+            print(f"WWise Vorbis codebooks invalid in {codebooks}.")
         print("Downloading WWise Vorbis codebooks...")
         if not download_codebooks(codebooks):
             print("ERROR: Codebook download failed.")
