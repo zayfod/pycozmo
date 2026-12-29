@@ -281,10 +281,12 @@ class Dispatcher:
             child.dispatch(event, *args, **kwargs)
 
     def wait_for(self, evt: Any, timeout: float | None = None) -> None:
-        """ Wait for an event. Raises Timeout after timeout seconds, if given. """
+        """ Wait for an event without returning its payload. Raise Timeout if the limit expires. """
         e = threading.Event()
-        handler = self.add_handler(evt, lambda *args: e.set(), one_shot=True)
-        if not e.wait(timeout):
+        handler = self.add_handler(evt, lambda *args, **kwargs: e.set(), one_shot=True)
+        try:
+            received = e.wait(timeout)
+        finally:
             self.del_handler(evt, handler)
-            if not e.is_set():
-                raise exception.Timeout("Failed to receive event in time.")
+        if not received and not e.is_set():
+            raise exception.Timeout("Failed to receive event in time.")

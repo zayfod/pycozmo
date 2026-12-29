@@ -2,6 +2,7 @@ import threading
 import time
 from collections.abc import Callable
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -217,6 +218,26 @@ class TestWaitFor:
         assert self.d.dispatch_handlers[EvtTest] == [regular, once]
         self.d.dispatch(EvtTest)
         assert r.names() == ["method", "once"]
+
+    def dispatch_keyword_event(self, timeout: float | None) -> bool:
+        self.d.dispatch(EvtTest, value=1)
+        return True
+
+    def test_wait_for_keyword_event(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        waiter = Mock()
+        waiter.wait.side_effect = self.dispatch_keyword_event
+        monkeypatch.setattr(threading, "Event", Mock(return_value=waiter))
+        self.d.wait_for(EvtTest)
+        waiter.set.assert_called_once_with()
+
+    def test_interrupted_wait_removes_listener(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        regular = self.d.add_handler(EvtTest, Mock())
+        waiter = Mock()
+        waiter.wait.side_effect = KeyboardInterrupt
+        monkeypatch.setattr(threading, "Event", Mock(return_value=waiter))
+        with pytest.raises(KeyboardInterrupt):
+            self.d.wait_for(EvtTest)
+        assert self.d.dispatch_handlers[EvtTest] == [regular]
 
     def dispatch_before_removal(self, evt: Any, handler: event.Handler) -> None:
         self.d.dispatch(evt)
