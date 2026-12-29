@@ -190,7 +190,7 @@ class Brain:
         now = time.monotonic()
         if self.behavior:
             logger_behavior.info("Completed {}".format(self.behavior.get_id()))
-            if isinstance(self.behavior, behavior.BehaviorDriveOffCharger):
+            if isinstance(self.behavior, behavior.BehaviorDriveOffCharger) and not self.cli.robot_on_charger:
                 self.drive_off_charger_time = now
             self.deactivate_behavior()
         self.behavior_end_time = now

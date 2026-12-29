@@ -118,9 +118,11 @@ def test_freeplay_pauses(states: int, busy: bool, picked_up: bool, on_charger: b
     assert activated == (["DriveOffCharger"] if runs else [])
 
 
-def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("on_charger", "drive_off_time"), [(False, 42.0), (True, 0.0)])
+def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch, on_charger: bool, drive_off_time: float) -> None:
     monkeypatch.setattr(time, "monotonic", Mock(return_value=42.0))
     cli = Mock()
+    cli.robot_on_charger = on_charger
     brain = Brain.__new__(Brain)
     brain.cli = cli
     brain.reaction_queue = Queue()
@@ -132,7 +134,7 @@ def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch) -> None:
     complete = brain.reaction_queue.get_nowait()
     assert callable(complete)
     complete()
-    assert brain.drive_off_charger_time == 42.0
+    assert brain.drive_off_charger_time == drive_off_time
     assert brain.behavior is None
 
 
