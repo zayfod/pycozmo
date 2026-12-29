@@ -20,6 +20,9 @@ Examples:
 
     pycozmo_anim images anim_bored_01.bin
 
+    Exports use <prefix>-<clip name>-<timestamp>.png. Repeated names and timestamps
+    get a -duplicate2, -duplicate3, ... suffix before .png.
+
 """
 
 import sys
@@ -107,11 +110,15 @@ def do_images(args: argparse.Namespace) -> None:
         print("ERROR: Failed to load animation file '{}'. {}".format(ifspec, e))
         sys.exit(1)
 
+    exports: Counter[str] = Counter()
     for clip in clips.clips:
         for keyframe in clip.keyframes:
             if isinstance(keyframe, pycozmo.anim_encoder.AnimProceduralFace):
-                ofspec = "{}-{}-{:06d}.png".format(prefix, clip.name, keyframe.trigger_time_ms)
-                write_procedural_face(keyframe, ofspec)
+                stem = "{}-{}-{:06d}".format(prefix, clip.name, keyframe.trigger_time_ms)
+                exports[stem] += 1
+                if exports[stem] > 1:
+                    stem += f"-duplicate{exports[stem]}"
+                write_procedural_face(keyframe, stem + ".png")
 
 
 def parse_arguments() -> argparse.Namespace:
