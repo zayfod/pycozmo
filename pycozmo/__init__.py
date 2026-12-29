@@ -38,6 +38,7 @@ from . import activity
 from . import behavior
 from . import emotions
 from . import needs
+from . import singing
 from . import brain
 from . import audiokinetic
 from . import expressions

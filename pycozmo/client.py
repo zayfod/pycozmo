@@ -4,11 +4,13 @@ Cozmo protocol client and high-level API.
 
 """
 
+from collections.abc import Iterable
 from functools import partial
 from threading import Event
 from typing import TYPE_CHECKING, Any
 import json
 import math
+import pathlib
 import time
 import io
 
@@ -36,7 +38,11 @@ from . import anim_audio
 from . import audio
 from . import anim_controller
 from . import robot_debug
+from . import singing
+from .audiokinetic import exception as audiokinetic_exception
+from .audiokinetic import midi
 from .audiokinetic import resolver
+from .audiokinetic import soundbanksinfo
 
 if TYPE_CHECKING:
     from .behavior import Behavior
@@ -45,6 +51,13 @@ if TYPE_CHECKING:
 __all__ = [
     "Client",
 ]
+
+
+# Tempos of the singing animations, in beats per minute.
+SINGING_TEMPOS = (80, 100, 120)
+# Cozmo raises its head to sing without dancing.
+SINGING_HEAD_ANGLE_DEG = 30
+SINGING_HEAD_DURATION_MS = 300
 
 
 class Client(event.Dispatcher):
@@ -123,6 +136,9 @@ class Client(event.Dispatcher):
         self.animation_groups: dict[str, anim.AnimationGroup] = {}
         # Mixes animation sound. Created by load_anims(), if Cozmo's sound resources are available.
         self.anim_audio_mixer: anim_audio.AnimAudioMixer | None = None
+        # Cozmo's singing voice and songs, by name. Loaded by load_anims(), if Cozmo's sound resources are available.
+        self.singing_voice: singing.SingingVoice | None = None
+        self.songs: dict[str, midi.MidiTrack] = {}
 
     def start(self) -> None:
         """ Start the connection and animation threads. """
@@ -779,16 +795,51 @@ class Client(event.Dispatcher):
         elif name not in self._clip_metadata:
             raise ValueError("Unknown clip name.")
 
+        ppclip = self._get_ppclip(name)
+        logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
+        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]), ignore_body_track=ignore_body_track,
+                              ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
+
+    def _get_ppclip(self, name: str) -> anim.PreprocessedClip:
+        """ Return a preprocessed clip by name, loading and preprocessing it once. """
         if name not in self._ppclips:
             if name not in self._clips:
                 self._load_clips(self._clip_metadata[name].fspec)
             clip = self._clips[name]
             self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip, util.get_cozmo_face_anim_dir())
+        return self._ppclips[name]
 
-        ppclip = self._ppclips[name]
-        logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
-        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]), ignore_body_track=ignore_body_track,
-                              ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
+    def sing(self, notes: Iterable[midi.MidiNote], tempo: float, dance: bool = False) -> None:
+        """
+        Sing notes, e.g. those of a song in songs, at a tempo in beats per minute. Requires load_anims() and Cozmo's
+        sound resources. Cozmo raises its head to sing. With dance, it dances to the singing animation for the closest
+        tempo instead, for as long as the song lasts. EvtAnimationCompleted follows when the song ends.
+        """
+        if not self.singing_voice:
+            raise ValueError("Singing voice not loaded.")
+        head = protocol_encoder.AnimHead(duration_ms=SINGING_HEAD_DURATION_MS, angle_deg=SINGING_HEAD_ANGLE_DEG)
+        ppclip = anim.PreprocessedClip({0: [head]}, SINGING_HEAD_DURATION_MS)
+        if dance:
+            bpm = min(SINGING_TEMPOS, key=lambda singing_tempo: abs(singing_tempo - tempo))
+            group = self.animation_groups.get("Singing_{}bpm".format(bpm))
+            if not group:
+                raise ValueError("Singing animations not loaded.")
+            ppclip = self._get_ppclip(group.choose_member().name)
+        pkts = audio.encode_pcm(self.singing_voice.render(notes))
+        if dance and ppclip.duration_ms:
+            # The dance repeats for as long as the song lasts.
+            song_ms = len(pkts) * audio.SAMPLES_PER_FRAME * 1000 / audio.SAMPLE_RATE
+            ppclip = ppclip.repeat(max(1, round(song_ms / ppclip.duration_ms)))
+        logger_animation.info("Singing, ID {}.".format(self._next_anim_id))
+        self.play_anim_ppclip(ppclip, pkts)
+
+    def play_song(self, song_notes: Iterable[singing.SongNote], tempo: float = 100.0, dance: bool = False) -> None:
+        """
+        Sing a custom song, given as notes, at a tempo in beats per minute. Requires load_anims() and Cozmo's sound
+        resources. Cozmo raises its head to sing. With dance, it dances along instead. EvtAnimationCompleted follows
+        when the song ends.
+        """
+        self.sing(singing.song_to_midi(song_notes, tempo), tempo, dance)
 
     @staticmethod
     def _get_audio_pkt(audio_pkts: list[protocol_encoder.OutputAudio],
@@ -832,12 +883,35 @@ class Client(event.Dispatcher):
         self._ppclips = {}
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
+        self.anim_audio_mixer = None
+        self.singing_voice = None
+        self.songs = {}
         sound_dir = util.get_cozmo_sound_dir()
-        if sound_dir.is_dir():
-            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
-        else:
+        if not sound_dir.is_dir():
             logger_animation.warning("Sound resources not found in {}. Animations play without sound.".format(
                 sound_dir))
+            return
+        try:
+            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
+        except (audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            logger_animation.warning("Failed to load sound resources from {}: {} Animations play without sound.".format(
+                sound_dir, e))
+            return
+        self._load_singing(sound_dir, self.anim_audio_mixer)
+
+    def _load_singing(self, sound_dir: pathlib.Path, mixer: anim_audio.AnimAudioMixer) -> None:
+        """ Load Cozmo's singing voice and songs. """
+        info_fspec = sound_dir / "SoundbanksInfo.xml"
+        if not info_fspec.exists():
+            logger_animation.warning("{} not found. Cozmo can't sing.".format(info_fspec))
+            return
+        try:
+            info = soundbanksinfo.load_soundbanksinfo(str(info_fspec))
+            self.singing_voice = singing.SingingVoice.from_soundbanksinfo(info, mixer)
+            self.songs = singing.load_songs(info, mixer.resolver)
+        except (ValueError, audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            # Animations work without singing.
+            logger_animation.warning("Failed to load the singing voice: {}".format(e))
 
     def get_anim_names(self) -> set[str]:
         """ Return the names of the loaded animations. """

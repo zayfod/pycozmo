@@ -82,6 +82,14 @@ class PreprocessedClip:
         im = Image.fromarray(np_im2)
         return im
 
+    def repeat(self, count: int) -> "PreprocessedClip":
+        """ Return a clip that plays this clip count times in a row. """
+        keyframes: dict[int, list[protocol_encoder.Packet]] = defaultdict(list)
+        for i in range(count):
+            for time_ms, pkts in self.keyframes.items():
+                keyframes[time_ms + i * self.duration_ms].extend(pkts)
+        return PreprocessedClip(keyframes, count * self.duration_ms)
+
     @classmethod
     def from_anim_clip(cls, clip: anim_encoder.AnimClip,
                        face_anim_dir: str | pathlib.Path | None = None) -> "PreprocessedClip":
@@ -133,11 +141,12 @@ class PreprocessedClip:
                         radius_mm = 1 if keyframe.radius_mm > 0 else -1
                 pkt = protocol_encoder.AnimBody(speed=keyframe.speed, radius_mm=radius_mm)
                 keyframes[keyframe.trigger_time_ms].append(pkt)
-                # A replacement started by this motion's end takes over the wheels.
+                # A replacement started by this motion's end takes over the wheels. Otherwise the wheels are stopped
+                # with an animation message: the robot ignores DriveWheels during animations.
                 end_ms = keyframe.trigger_time_ms + keyframe.duration_ms
                 i = bisect.bisect_right(motion_starts, (keyframe.trigger_time_ms, index))
                 if i == len(motion_starts) or motion_starts[i][0] > end_ms:
-                    keyframes[end_ms].append(protocol_encoder.DriveWheels())
+                    keyframes[end_ms].append(protocol_encoder.AnimBody(speed=0, radius_mm=robot.RADIUS_STRAIGHT))
             elif isinstance(keyframe, anim_encoder.AnimBackpackLights):
                 left = lights.Color(rgb=keyframe.left.rgb())
                 front = lights.Color(rgb=keyframe.front.rgb())

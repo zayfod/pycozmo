@@ -22,7 +22,7 @@ class TestAnimationWire:
         assert isinstance(packets[0][0], protocol_encoder.AnimBody)
         assert isinstance(packets[second_start][0], protocol_encoder.AnimBody)
         stop_times = {time for time, group in packets.items()
-                      if any(isinstance(packet, protocol_encoder.DriveWheels) for packet in group)}
+                      if any(isinstance(packet, protocol_encoder.AnimBody) and packet.speed == 0 for packet in group)}
         assert stop_times == ({100, second_start + 200} if second_start > 100 else {second_start + 200})
 
     def test_head_duration_uses_both_bytes(self) -> None:
@@ -166,12 +166,12 @@ class TestPlayAnimTracks:
         return {type(pkt).__name__ for _, _, pkts in frames for pkt in pkts or ()}
 
     def test_all_tracks(self) -> None:
-        assert self.sent_types() == {"StartAnimation", "AnimHead", "AnimLift", "AnimBody", "DriveWheels",
-                                     "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}
+        assert self.sent_types() == {"StartAnimation", "AnimHead", "AnimLift", "AnimBody", "RecordHeading",
+                                     "TurnToRecordedHeading", "EndAnimation"}
 
     def test_ignore_body_track(self) -> None:
         assert self.sent_types(ignore_body_track=True) == {"StartAnimation", "AnimHead", "AnimLift", "EndAnimation"}
 
     def test_ignore_head_and_lift_tracks(self) -> None:
         assert self.sent_types(ignore_head_track=True, ignore_lift_track=True) == {
-            "StartAnimation", "AnimBody", "DriveWheels", "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}
+            "StartAnimation", "AnimBody", "RecordHeading", "TurnToRecordedHeading", "EndAnimation"}
