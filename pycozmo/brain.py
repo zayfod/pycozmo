@@ -17,6 +17,7 @@ from .logger import logger, logger_reaction, logger_behavior
 from . import client
 from . import event
 from . import emotions
+from . import handling
 from . import json_loader
 from . import motion_detector
 from . import vision
@@ -43,6 +44,14 @@ TURN_INTERVAL = 3.0
 HEARTBEAT_INTERVAL = 1.0
 #: Seconds between hiccups.
 HICCUP_INTERVAL = 60.0
+#: Reaction triggers for orientations, once they have held.
+ORIENTATION_TRIGGERS = {
+    robot.RobotOrientation.ON_THREADS: "ReturnedToTreads",
+    robot.RobotOrientation.ON_BACK: "RobotOnBack",
+    robot.RobotOrientation.ON_FACE: "RobotOnFace",
+    robot.RobotOrientation.ON_LEFT_SIDE: "RobotOnSide",
+    robot.RobotOrientation.ON_RIGHT_SIDE: "RobotOnSide",
+}
 
 
 class Brain:
@@ -72,7 +81,6 @@ class Brain:
         self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
         self.cli.add_handler(event.EvtRobotStateUpdated, self.on_robot_state_updated)
         self.cli.add_handler(event.EvtCliffDetectedChange, self.on_cliff_detected)
-        self.cli.add_handler(event.EvtRobotOrientationChange, self.on_robot_orientation_change)
         self.cli.add_handler(event.EvtRobotPickedUpChange, self.on_robot_picked_up_change)
         self.cli.add_handler(event.EvtRobotFallingChange, self.on_robot_falling_change)
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.on_robot_on_charger_change)
@@ -102,6 +110,10 @@ class Brain:
         # Robot state messages received. Freeplay waits for the first one, e.g. to know whether the robot is on its
         # charger.
         self.robot_states = 0
+        self.shake_detector = handling.ShakeDetector()
+        # Whether RobotShaken was posted for the current shake.
+        self.shake_posted = False
+        self.orientation_filter = handling.OrientationFilter()
 
     def start(self) -> None:
         """ Start the brain thread. """
@@ -137,28 +149,22 @@ class Brain:
         self.reaction_queue.put(None)
 
     def on_robot_state_updated(self, cli: client.Client) -> None:
-        """ Count robot state messages. """
+        """ Count robot state messages, and detect shaking and orientation changes. """
         self.robot_states += 1
+        now = time.monotonic()
+        if self.shake_detector.update(now, cli.accel):
+            self.shake_posted = False
+        # The robot reports that it is picked up up to 0.6 s after shaking starts.
+        if self.shake_detector.shaken and cli.robot_picked_up and not self.shake_posted:
+            self.shake_posted = True
+            self.post_reaction("RobotShaken")
+        if self.orientation_filter.update(now, cli.robot_orientation, steady=not self.shake_detector.shaken):
+            self.post_reaction(ORIENTATION_TRIGGERS[self.orientation_filter.orientation])
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
         """ React to a cliff while moving. """
         if state and not cli.robot_picked_up and cli.are_wheels_moving:
             self.post_reaction("CliffDetected")
-
-    def on_robot_orientation_change(self, cli: client.Client, orientation: robot.RobotOrientation) -> None:
-        """ React to an orientation change. Disabled for now. """
-        # TODO: Enable once the ReactToRobotOnBack, ReactToRobotOnSide, ReactToRobotOnFace and ReactToReturnedToTreads
-        #  behaviors are implemented.
-        # if orientation == robot.RobotOrientation.ON_THREADS:
-        #     self.post_reaction("ReturnedToTreads")
-        # elif orientation == robot.RobotOrientation.ON_BACK:
-        #     self.post_reaction("RobotOnBack")
-        # elif orientation == robot.RobotOrientation.ON_FACE:
-        #     self.post_reaction("RobotOnFace")
-        # elif orientation == robot.RobotOrientation.ON_LEFT_SIDE or \
-        #         orientation == robot.RobotOrientation.ON_RIGHT_SIDE:
-        #     self.post_reaction("RobotOnSide")
-        pass
 
     def on_robot_picked_up_change(self, cli: client.Client, state: bool) -> None:
         """ React to being picked up. """

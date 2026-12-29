@@ -6,6 +6,9 @@ from unittest.mock import Mock
 import pytest
 
 from pycozmo import brain as brain_module
+from pycozmo import handling
+from pycozmo import robot
+from pycozmo import util
 from pycozmo.behavior import BehaviorDriveOffCharger, BehaviorReactToOnCharger, ReactionTrigger
 from pycozmo.brain import Brain
 
@@ -132,3 +135,74 @@ def test_starting_on_charger_is_not_placing_on_it(states: int, placed: bool, rea
     brain.on_robot_on_charger_change(Mock(), True)
     assert brain.placed_on_charger is placed
     assert posted == reactions
+
+
+class FakeTime:
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+def make_handling_brain(monkeypatch: pytest.MonkeyPatch) -> tuple[Brain, FakeClient, FakeTime, list[str]]:
+    clock = FakeTime()
+    monkeypatch.setattr(brain_module, "time", clock)
+    brain = Brain.__new__(Brain)
+    cli = FakeClient()
+    brain.cli = cli  # type: ignore[assignment]
+    brain.robot_states = 0
+    brain.shake_detector = handling.ShakeDetector()
+    brain.orientation_filter = handling.OrientationFilter()
+    posted: list[str] = []
+    setattr(brain, "post_reaction", posted.append)
+    return brain, cli, clock, posted
+
+
+def send_states(brain: Brain, cli: FakeClient, clock: FakeTime, seconds: float) -> None:
+    for _ in range(int(seconds * 30)):
+        clock.now += 1.0 / 30.0
+        brain.on_robot_state_updated(cli)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("orientation,trigger", [
+    (robot.RobotOrientation.ON_BACK, "RobotOnBack"),
+    (robot.RobotOrientation.ON_FACE, "RobotOnFace"),
+    (robot.RobotOrientation.ON_LEFT_SIDE, "RobotOnSide"),
+    (robot.RobotOrientation.ON_RIGHT_SIDE, "RobotOnSide"),
+])
+def test_brain_posts_orientation_reactions(
+        orientation: robot.RobotOrientation, trigger: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    send_states(brain, cli, clock, 1.0)
+    cli.robot_orientation = orientation
+    send_states(brain, cli, clock, 0.3)
+    assert posted == []
+    send_states(brain, cli, clock, 1.0)
+    cli.robot_orientation = robot.RobotOrientation.ON_THREADS
+    send_states(brain, cli, clock, 1.0)
+    assert posted == [trigger, "ReturnedToTreads"]
+
+
+@pytest.mark.parametrize("picked_up,posted_triggers", [(True, ["RobotShaken"]), (False, [])])
+def test_brain_posts_robot_shaken(picked_up: bool, posted_triggers: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    cli.robot_picked_up = picked_up
+    cli.accel = util.Vector3(0.0, 0.0, robot.GRAVITY + 10000.0)
+    # Orientation readings while shaken are ignored.
+    cli.robot_orientation = robot.RobotOrientation.ON_RIGHT_SIDE
+    send_states(brain, cli, clock, 2.0)
+    assert posted == posted_triggers
+    assert brain.shake_detector.shaken
+
+
+def test_brain_posts_robot_shaken_once_picked_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    cli.accel = util.Vector3(0.0, 0.0, robot.GRAVITY + 10000.0)
+    send_states(brain, cli, clock, 0.5)
+    assert posted == []
+    # The robot reports that it is picked up after shaking starts.
+    cli.robot_picked_up = True
+    send_states(brain, cli, clock, 1.0)
+    assert posted == ["RobotShaken"]

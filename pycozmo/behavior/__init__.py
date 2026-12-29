@@ -12,7 +12,13 @@ from .play_arbitrary_anim import BehaviorPlayArbitraryAnim
 from .pounce_on_motion import BehaviorPounceOnMotion
 from .react_to_cliff import BehaviorReactToCliff
 from .react_to_on_charger import BehaviorReactToOnCharger
+from .react_to_orientation import BehaviorReactToRobotOrientation
 from .react_to_pickup import BehaviorReactToPickup
+from .react_to_returned_to_treads import BehaviorReactToReturnedToTreads
+from .react_to_robot_on_back import BehaviorReactToRobotOnBack
+from .react_to_robot_on_face import BehaviorReactToRobotOnFace
+from .react_to_robot_on_side import BehaviorReactToRobotOnSide
+from .react_to_robot_shaken import BehaviorReactToRobotShaken
 from .reaction_trigger import ReactionTrigger
 
 __all__ = [
@@ -26,6 +32,12 @@ __all__ = [
     "BehaviorPounceOnMotion",
     "BehaviorReactToOnCharger",
     "BehaviorReactToPickup",
+    "BehaviorReactToRobotOrientation",
+    "BehaviorReactToRobotOnBack",
+    "BehaviorReactToRobotOnFace",
+    "BehaviorReactToRobotOnSide",
+    "BehaviorReactToReturnedToTreads",
+    "BehaviorReactToRobotShaken",
 
     "get_behavior_class_from_dict",
     "load_behaviors",

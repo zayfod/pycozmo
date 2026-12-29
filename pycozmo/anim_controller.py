@@ -145,6 +145,12 @@ class AnimationController:
         self.playing_animation = True
 
     def _on_animation_ended(self, cli: Any, pkt: protocol_encoder.AnimationEnded) -> None:
+        if self.anim_id is None:
+            # Canceled, and no animation was started since.
+            logger.debug("Canceled animation {} ended.".format(pkt.anim_id))
+            self.playing_animation = False
+            self._clear_last_image_pkt()
+            return
         if pkt.anim_id != self.anim_id:
             logger.debug("Canceled animation {} ended.".format(pkt.anim_id))
             return
@@ -244,7 +250,9 @@ class AnimationController:
         self.queue.put_anim_frame(audio_pkt, image_pkt, pkts)
 
     def cancel_anim(self) -> None:
-        """ Clear the queue and end the animation that is playing. """
+        """ Clear the queue and end the animation that is playing. It does not complete. """
+        # The robot ends the animation later, possibly while the next one is prepared and has no ID yet.
+        self.anim_id = None
         self.queue.clear()
         # Send EndAnimation from the animation thread, between frames. Sent from another thread, it can split a
         # frame, which corrupts the robot's animation buffer.
