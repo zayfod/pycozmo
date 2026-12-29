@@ -91,6 +91,22 @@ class TestClientMotion:
             self.cli._on_robot_state(self.cli, pkt)
             assert self.cli.is_anim_buffer_full is full
 
+    def test_reported_status_properties(self) -> None:
+        flags = robot.RobotStatusFlag
+        for status, expected in (
+            (flags.IS_FALLING, (True, False, False, False, False)),
+            (flags.IS_PATHING, (False, True, False, False, False)),
+            (flags.HEAD_IN_POS, (False, False, True, False, False)),
+            (flags.LIFT_IN_POS, (False, False, False, True, False)),
+            (flags.CLIFF_DETECTED, (False, False, False, False, True)),
+            (flags.HEAD_IN_POS | flags.LIFT_IN_POS, (False, False, True, True, False)),
+            (flags.IS_MOVING, (False, False, False, False, False)),
+        ):
+            pkt = protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0))
+            self.cli._on_robot_state(self.cli, pkt)
+            assert (self.cli.is_falling, self.cli.is_pathing, self.cli.is_head_in_pos,
+                    self.cli.is_lift_in_pos, self.cli.is_cliff_detected) == expected
+
     def test_charger_state(self) -> None:
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.cli._on_robot_on_charger)
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
