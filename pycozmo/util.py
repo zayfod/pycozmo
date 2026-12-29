@@ -753,7 +753,8 @@ class Pose:
         res_y = y + (sin_angle * new_x) + (cos_angle * new_y)
         res_z = z + new_z
         res_angle = angle_z + new_angle_z
-        return Pose(res_x, res_y, res_z, angle_z=res_angle, origin_id=self._origin_id)
+        return Pose(res_x, res_y, res_z, angle_z=res_angle, origin_id=self._origin_id,
+                    is_accurate=self._is_accurate and new_pose._is_accurate)
 
     def invalidate(self) -> None:
         """
