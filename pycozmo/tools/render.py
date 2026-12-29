@@ -200,7 +200,10 @@ def write_concat_list(path: str, segments: list[str]) -> None:
     """ Write an ffmpeg concat list in the given segment order. """
     with open(path, "w", encoding="utf-8") as f:
         # ffmpeg's concat format needs forward slashes, also on Windows.
-        f.writelines(f"file '{pathlib.Path(s).as_posix()}'\n" for s in segments)
+        for segment in segments:
+            # A literal apostrophe must be escaped outside the single-quoted part.
+            name = pathlib.Path(segment).as_posix().replace("'", r"'\''")
+            f.write(f"file '{name}'\n")
 
 
 def main() -> None:

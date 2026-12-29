@@ -57,12 +57,12 @@ def test_list_includes_sprite_duration(tmp_path: pathlib.Path, capsys: pytest.Ca
     assert "0.15 s  test.bin" in capsys.readouterr().out
 
 
-def test_concat_list_uses_utf8(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    segments = [tmp_path / "café" / "seg001.mp4", tmp_path / "clip files" / "seg000.mp4"]
+def test_concat_list_quotes_utf8_paths(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    segments = [pathlib.Path("café") / "seg001.mp4", pathlib.Path("O'Brien files") / "seg000.mp4"]
     concat = tmp_path / "concat.txt"
     monkeypatch.setattr(render, "open", partial(open, encoding="cp1252"), raising=False)
     render.write_concat_list(str(concat), [str(segment) for segment in segments])
     assert concat.read_text(encoding="utf-8") == (
-        f"file '{segments[0].as_posix()}'\n"
-        f"file '{segments[1].as_posix()}'\n"
+        "file 'café/seg001.mp4'\n"
+        "file 'O'\\''Brien files/seg000.mp4'\n"
     )

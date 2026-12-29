@@ -6,6 +6,7 @@ Unreleased
 
 - Added an example that streams a light cube's accelerometer readings (thanks to @leeven6539).
 - Fixed retrying a resource download after incomplete extraction (thanks to @leeven6539).
+- Fixed off-line animation rendering when the temporary directory contains an apostrophe (thanks to @leeven6539).
 
 v0.11.0 (Dec 28, 2026)
 ----------------------
