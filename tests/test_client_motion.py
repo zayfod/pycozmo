@@ -1,3 +1,4 @@
+from threading import Event
 from unittest import mock
 
 import pytest
@@ -20,10 +21,26 @@ class FakeConnection:
         self.sent.append(pkt)
 
 
+class ImmediatePathConnection(FakeConnection):
+
+    def __init__(self, cli: pycozmo.Client) -> None:
+        super().__init__()
+        self.cli = cli
+
+    def send(self, pkt: protocol_encoder.Packet) -> None:
+        super().send(pkt)
+        if isinstance(pkt, protocol_encoder.ExecutePath):
+            path_event = protocol_encoder.PathFollowingEvent
+            assert self.cli.dispatch_handlers[path_event], "ExecutePath was sent before registering its result handler"
+            result = path_event(pkt.event_id, protocol_encoder.PathEventType.PATH_COMPLETED)
+            self.cli.dispatch(path_event, self, result)
+
+
 class TestClientMotion:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
         self.conn = FakeConnection()
         self.cli.conn = self.conn  # type: ignore[assignment]
 
@@ -33,6 +50,33 @@ class TestClientMotion:
         assert isinstance(pkt, protocol_encoder.DriveArc)
         assert pkt.radius_mm == robot.RADIUS_TURN_IN_PLACE
         assert pkt.speed == pytest.approx(-1.5)
+
+    @pytest.mark.parametrize("left_acc, right_acc, expected", [
+        (None, None, (-30.0, 50.0)),
+        (0.0, None, (0.0, 50.0)),
+        (None, 20.0, (-30.0, 20.0)),
+    ])
+    def test_drive_wheel_motors(self, left_acc: float | None, right_acc: float | None,
+                                expected: tuple[float, float]) -> None:
+        with mock.patch("time.sleep") as sleep:
+            self.cli.drive_wheel_motors(-30.0, 50.0, l_wheel_acc=left_acc, r_wheel_acc=right_acc)
+        sleep.assert_not_called()
+        pkt, = self.conn.sent
+        assert isinstance(pkt, protocol_encoder.DriveWheels)
+        assert (pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps) == (-30.0, 50.0)
+        assert (pkt.lwheel_accel_mmps2, pkt.rwheel_accel_mmps2) == expected
+
+    @pytest.mark.parametrize("method, args, packet_type", [
+        ("drive_wheels", (30.0, 30.0), protocol_encoder.DriveWheels),
+        ("drive_arc", (30.0, 100), protocol_encoder.DriveArc),
+        ("turn_in_place_at_speed", (1.0,), protocol_encoder.DriveArc),
+    ])
+    def test_interrupted_timed_motion_stops_motors(
+            self, method: str, args: tuple[float, ...], packet_type: type[protocol_encoder.Packet]) -> None:
+        with mock.patch("time.sleep", side_effect=KeyboardInterrupt) as sleep, pytest.raises(KeyboardInterrupt):
+            getattr(self.cli, method)(*args, duration=1.0)
+        sleep.assert_called_once_with(1.0)
+        assert [type(pkt) for pkt in self.conn.sent] == [packet_type, protocol_encoder.StopAllMotors]
 
     def test_drive_arc(self) -> None:
         self.cli.drive_arc(50.0, -100)
@@ -107,6 +151,28 @@ class TestClientMotion:
             assert (self.cli.is_falling, self.cli.is_pathing, self.cli.is_head_in_pos,
                     self.cli.is_lift_in_pos, self.cli.is_cliff_detected) == expected
 
+    def test_go_to_pose_handles_immediate_result(self) -> None:
+        self.cli.conn = ImmediatePathConnection(self.cli)  # type: ignore[assignment]
+        self.cli.go_to_pose(self.cli.pose)
+        assert not self.cli.dispatch_handlers[protocol_encoder.PathFollowingEvent]
+
+    def test_path_wait_ignores_nonmatching_events(self) -> None:
+        completion = Event()
+        path_event = protocol_encoder.PathFollowingEvent
+        event_id = 1
+        started = path_event(event_id, protocol_encoder.PathEventType.PATH_STARTED)
+        self.cli._mark_path_finished(completion, event_id, self.cli.conn, started)
+        assert not completion.is_set()
+        unrelated = path_event(event_id + 1, protocol_encoder.PathEventType.PATH_COMPLETED)
+        self.cli._mark_path_finished(completion, event_id, self.cli.conn, unrelated)
+        assert not completion.is_set()
+
+    def test_go_to_pose_removes_handler_when_execute_fails(self) -> None:
+        with mock.patch.object(self.conn, "send", side_effect=[None, None, OSError("Send failed")]), \
+                pytest.raises(OSError, match="Send failed"):
+            self.cli.go_to_pose(self.cli.pose)
+        assert not self.cli.dispatch_handlers[protocol_encoder.PathFollowingEvent]
+
     def test_charger_state(self) -> None:
         self.cli.add_handler(event.EvtRobotOnChargerChange, self.cli._on_robot_on_charger)
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
@@ -169,9 +235,7 @@ class TestMotorAutoEnabled:
         assert not pkt.enabled
         assert protocol_encoder.PACKETS_BY_ID[0xd8] == protocol_encoder.MotorAutoEnabled
 
-    def test_client_state_and_events(self, request: pytest.FixtureRequest) -> None:
-        cli = pycozmo.Client()
-        request.addfinalizer(cli.conn.sock.close)
+    def test_client_state_and_events(self, cli: pycozmo.Client) -> None:
         changes = []
         cli.add_handler(event.EvtLiftMotorEnabledChange, lambda _, state: changes.append(("lift", state)))
         cli.add_handler(event.EvtHeadMotorEnabledChange, lambda _, state: changes.append(("head", state)))

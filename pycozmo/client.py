@@ -4,10 +4,13 @@ Cozmo protocol client and high-level API.
 
 """
 
+from collections.abc import Iterable
+from functools import partial
 from threading import Event
 from typing import TYPE_CHECKING, Any
 import json
 import math
+import pathlib
 import time
 import io
 
@@ -35,7 +38,11 @@ from . import anim_audio
 from . import audio
 from . import anim_controller
 from . import robot_debug
+from . import singing
+from .audiokinetic import exception as audiokinetic_exception
+from .audiokinetic import midi
 from .audiokinetic import resolver
+from .audiokinetic import soundbanksinfo
 
 if TYPE_CHECKING:
     from .behavior import Behavior
@@ -44,6 +51,13 @@ if TYPE_CHECKING:
 __all__ = [
     "Client",
 ]
+
+
+# Tempos of the singing animations, in beats per minute.
+SINGING_TEMPOS = (80, 100, 120)
+# Cozmo raises its head to sing without dancing.
+SINGING_HEAD_ANGLE_DEG = 30
+SINGING_HEAD_DURATION_MS = 300
 
 
 class Client(event.Dispatcher):
@@ -58,6 +72,7 @@ class Client(event.Dispatcher):
         super().__init__()
         # Whether to automatically initialize the robot when connection is established.
         self.auto_initialize = bool(auto_initialize)
+        self._robot_ready = Event()
 
         self.conn = conn.Connection(robot_addr, protocol_log_messages)
         self.conn.add_child_dispatcher(self)
@@ -121,6 +136,9 @@ class Client(event.Dispatcher):
         self.animation_groups: dict[str, anim.AnimationGroup] = {}
         # Mixes animation sound. Created by load_anims(), if Cozmo's sound resources are available.
         self.anim_audio_mixer: anim_audio.AnimAudioMixer | None = None
+        # Cozmo's singing voice and songs, by name. Loaded by load_anims(), if Cozmo's sound resources are available.
+        self.singing_voice: singing.SingingVoice | None = None
+        self.songs: dict[str, midi.MidiTrack] = {}
 
     def start(self) -> None:
         """ Start the connection and animation threads. """
@@ -153,6 +171,7 @@ class Client(event.Dispatcher):
     def connect(self) -> None:
         """ Start connecting to the robot. Use wait_for_robot() to wait for the connection. """
         logger.debug("Connecting...")
+        self._robot_ready.clear()
         self.conn.connect()
 
     def disconnect(self) -> None:
@@ -183,8 +202,6 @@ class Client(event.Dispatcher):
 
         self.anim_controller.start()
 
-        self.dispatch(event.EvtRobotReady, self)
-
     def _on_hardware_info(self, cli: Any, pkt: protocol_encoder.HardwareInfo) -> None:
         del cli
         self.serial_number_head = pkt.serial_number_head
@@ -211,28 +228,23 @@ class Client(event.Dispatcher):
                     pkt.serial_number, pkt.body_hw_version, pkt.body_color.value)
         if self.auto_initialize:
             self._initialize_robot()
+        self._robot_ready.set()
+        if self.auto_initialize:
+            self.dispatch(event.EvtRobotReady, self)
         self.dispatch(event.EvtRobotFound, self)
 
     def wait_for_robot(self, timeout: float = 5.0) -> None:
-        """ Wait for the robot to connect. Raises ConnectionTimeout after timeout seconds. """
-        if not self.robot_fw_sig:
-            try:
-                self.wait_for(event.EvtRobotFound, timeout=timeout)
-            except exception.Timeout as e:
-                raise exception.ConnectionTimeout("Failed to connect to Cozmo.") from e
-
-        if not self.serial_number:
-            try:
-                self.wait_for(event.EvtRobotReady, timeout=timeout)
-            except exception.Timeout as e:
-                raise exception.ConnectionTimeout("Failed to initialize Cozmo.") from e
+        """ Wait for the robot and any automatic initialization. Raises ConnectionTimeout on timeout. """
+        if not self._robot_ready.wait(timeout):
+            if self.robot_fw_sig and self.auto_initialize:
+                raise exception.ConnectionTimeout("Failed to initialize Cozmo.")
+            raise exception.ConnectionTimeout("Failed to connect to Cozmo.")
 
     def _reset_partial_state(self) -> None:
         self._partial_image_timestamp: int | None = None
-        self._partial_data: np.ndarray | None = None
+        self._partial_data = bytearray()
         self._partial_image_id: int | None = None
         self._partial_invalid = False
-        self._partial_size = 0
         self._partial_image_encoding: protocol_encoder.ImageEncoding | None = None
         self._partial_image_resolution: protocol_encoder.ImageResolution | None = None
         self._last_chunk_id = -1
@@ -256,11 +268,6 @@ class Client(event.Dispatcher):
             self._partial_image_encoding = protocol_encoder.ImageEncoding(pkt.image_encoding)
             self._partial_image_resolution = protocol_encoder.ImageResolution(pkt.image_resolution)
 
-            image_resolution = protocol_encoder.ImageResolution(pkt.image_resolution)
-            width, height = camera.RESOLUTIONS[image_resolution]
-            max_size = width * height * 3  # 3 bytes per pixel (RGB)
-            self._partial_data = np.empty(max_size, dtype=np.uint8)
-
         if pkt.chunk_id != (self._last_chunk_id + 1) or pkt.image_id != self._partial_image_id:
             logger.debug("Image missing chunks - discarding (last_chunk_id=%d partial_image_id=%s).",
                          self._last_chunk_id, self._partial_image_id)
@@ -268,12 +275,7 @@ class Client(event.Dispatcher):
             self._partial_invalid = True
             return
 
-        if self._partial_data is None:
-            # No image in progress.
-            return
-        offset = self._partial_size
-        self._partial_data[offset:offset + len(pkt.data)] = np.frombuffer(bytes(pkt.data), dtype=np.uint8)
-        self._partial_size += len(pkt.data)
+        self._partial_data.extend(pkt.data)
         self._last_chunk_id = pkt.chunk_id
         # The first chunks of an image carry a frame timestamp of 0. Keep the one from the last chunk.
         self._partial_image_timestamp = pkt.frame_timestamp
@@ -283,25 +285,25 @@ class Client(event.Dispatcher):
             self._reset_partial_state()
 
     def _process_completed_image(self) -> None:
-        if self._partial_data is None or self._partial_image_resolution is None:
-            # No image in progress.
+        if not self._partial_data or self._partial_image_resolution is None:
             return
-        data = self._partial_data[0:self._partial_size]
+        data = bytes(self._partial_data)
 
         # The first byte of the image is whether or not it is in color
         is_color_image = data[0] != 0
 
         if self._partial_image_encoding == protocol_encoder.ImageEncoding.JPEGMinimizedGray:
             width, height = camera.RESOLUTIONS[self._partial_image_resolution]
+            mini = np.frombuffer(data, dtype=np.uint8)
 
             if is_color_image:
                 # Color images are half width
                 width = width // 2
-                data = camera.minicolor_to_jpeg(data, width, height)
+                data = camera.minicolor_to_jpeg(mini, width, height).tobytes()
             else:
-                data = camera.minigray_to_jpeg(data, width, height)
+                data = camera.minigray_to_jpeg(mini, width, height).tobytes()
 
-        image = Image.open(io.BytesIO(data.tobytes())).convert('RGB')
+        image = Image.open(io.BytesIO(data)).convert('RGB')
 
         # Color images need to be resized to the proper resolution
         if is_color_image:
@@ -367,6 +369,9 @@ class Client(event.Dispatcher):
         self.cliff_data_raw = tuple(pkt.cliff_data_raw)
         old_status = self.robot_status
         self.robot_status = pkt.status
+        old_orientation = self.robot_orientation
+        robot_orientation = robot.get_orientation(self.accel, self.head_angle, old_orientation)
+        self.robot_orientation = robot_orientation
         self.dispatch(event.EvtRobotStateUpdated, self)
         # Dispatch status flag change events.
         for flag, evt in event.STATUS_EVENTS.items():
@@ -374,10 +379,7 @@ class Client(event.Dispatcher):
                 state = (pkt.status & flag) != 0
                 logger.debug("%s: %i", robot.RobotStatusFlagNames[flag], state)
                 self.dispatch(evt, self, state)
-        # Orientation, from the direction of gravity.
-        robot_orientation = robot.get_orientation(self.accel, self.head_angle, self.robot_orientation)
-        if self.robot_orientation != robot_orientation:
-            self.robot_orientation = robot_orientation
+        if old_orientation != robot_orientation:
             self.dispatch(event.EvtRobotOrientationChange, self, robot_orientation)
 
     def _on_robot_picked_up(self, cli: Any, state: bool) -> None:
@@ -499,18 +501,27 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.MoveLift(speed_rad_per_sec=speed)
         self.conn.send(pkt)
 
+    def drive_wheel_motors(self, l_wheel_speed: float, r_wheel_speed: float,
+                           l_wheel_acc: float | None = None, r_wheel_acc: float | None = None) -> None:
+        """
+        Set wheel speeds in mm/s and return immediately. Each acceleration in mm/s^2 defaults to the
+        corresponding speed, as in the Cozmo SDK. Use stop_all_motors() to stop or drive_wheels() for a timed move.
+        """
+        self.drive_wheels(l_wheel_speed, r_wheel_speed,
+                          l_wheel_speed if l_wheel_acc is None else l_wheel_acc,
+                          r_wheel_speed if r_wheel_acc is None else r_wheel_acc)
+
     def drive_wheels(self, lwheel_speed: float, rwheel_speed: float,
                      lwheel_acc: float = 0.0, rwheel_acc: float = 0.0,
                      duration: float | None = None) -> None:
         """
-        Drive the wheels at speeds in mm/s, with accelerations in mm/s^2. Stops after duration seconds, if given.
+        Drive the wheels at speeds in mm/s, with accelerations in mm/s^2.
+        If duration is given, stop after it or when the wait is interrupted.
         """
         pkt = protocol_encoder.DriveWheels(lwheel_speed_mmps=lwheel_speed, rwheel_speed_mmps=rwheel_speed,
                                            lwheel_accel_mmps2=lwheel_acc, rwheel_accel_mmps2=rwheel_acc)
         self.conn.send(pkt)
-        if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+        self._wait_and_stop_motion(duration)
 
     def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
         """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """
@@ -523,28 +534,31 @@ class Client(event.Dispatcher):
                   duration: float | None = None) -> None:
         """
         Drive along an arc with the given turning radius (positive to turn left, negative to turn right).
-        Use robot.RADIUS_STRAIGHT to drive straight. If duration is given, stop after it.
+        Use robot.RADIUS_STRAIGHT to drive straight. If duration is given, stop after it or when interrupted.
         """
         if radius_mm == robot.RADIUS_TURN_IN_PLACE:
             raise ValueError("Use turn_in_place_at_speed() to turn in place.")
         pkt = protocol_encoder.DriveArc(speed=speed_mmps, accel=accel_mmps2, radius_mm=radius_mm)
         self.conn.send(pkt)
-        if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+        self._wait_and_stop_motion(duration)
 
     def turn_in_place_at_speed(self, speed_rad_per_sec: float, accel_rad_per_sec2: float = 50.0,
                                duration: float | None = None) -> None:
         """
         Turn in place at a speed (positive to turn left, negative to turn right), up to robot.MAX_TURN_SPEED.
-        If duration is given, stop after it.
+        If duration is given, stop after it or when the wait is interrupted.
         """
         pkt = protocol_encoder.DriveArc(speed=speed_rad_per_sec, accel=accel_rad_per_sec2,
                                         radius_mm=robot.RADIUS_TURN_IN_PLACE)
         self.conn.send(pkt)
+        self._wait_and_stop_motion(duration)
+
+    def _wait_and_stop_motion(self, duration: float | None) -> None:
         if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+            try:
+                time.sleep(duration)
+            finally:
+                self.stop_all_motors()
 
     def turn_in_place(self, angle_rad: float, speed_rad_per_sec: float = math.radians(100.0),
                       accel_rad_per_sec2: float = 50.0, angle_tolerance_rad: float = math.radians(2.0),
@@ -569,7 +583,7 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
 
     def go_to_pose(self, pose: util.Pose, relative_to_robot: bool = False) -> None:
-        """ Move to a specific pose (position and orientation). """
+        """ Move to a specific pose and wait for path completion or interruption. """
 
         if relative_to_robot:
             pose = util.Pose(self.pose.position.x, self.pose.position.y,
@@ -586,17 +600,21 @@ class Client(event.Dispatcher):
             angle_tolerance_rad=0.01,
             speed_mmps=40.0, accel_mmps2=20.0, decel_mmps2=20.0)
         self.conn.send(pkt)
-        pkt = protocol_encoder.ExecutePath(event_id=1)
-        self.conn.send(pkt)
+        execute = protocol_encoder.ExecutePath(event_id=1)
+        completion = Event()
+        path_event = protocol_encoder.PathFollowingEvent
+        handler = self.add_handler(path_event, partial(self._mark_path_finished, completion, execute.event_id))
+        try:
+            self.conn.send(execute)
+            completion.wait()
+        finally:
+            self.del_handler(path_event, handler)
 
-        e = Event()
-
-        def event_wait(_: Any, pkt2: protocol_encoder.PathFollowingEvent) -> None:
-            if pkt2.event_type != protocol_encoder.PathEventType.PATH_STARTED:
-                e.set()
-
-        self.add_handler(protocol_encoder.PathFollowingEvent, event_wait)
-        e.wait()
+    @staticmethod
+    def _mark_path_finished(completion: Event, event_id: int, _: conn.Connection,
+                            pkt: protocol_encoder.PathFollowingEvent) -> None:
+        if pkt.event_id == event_id and pkt.event_type != protocol_encoder.PathEventType.PATH_STARTED:
+            completion.set()
 
     def set_backpack_lights(self,
                             left_light: protocol_encoder.LightState,
@@ -686,14 +704,26 @@ class Client(event.Dispatcher):
         logger.debug("Loaded {} in {:.02f} s.".format(fspec, time.perf_counter() - start_time))
 
     def play_anim_ppclip(self, ppclip: anim.PreprocessedClip,
-                         audio_pkts: list[protocol_encoder.OutputAudio] | None = None) -> None:
+                         audio_pkts: list[protocol_encoder.OutputAudio] | None = None, *,
+                         ignore_body_track: bool = False, ignore_head_track: bool = False,
+                         ignore_lift_track: bool = False) -> None:
         """
         Play a preprocessed animation clip, canceling any animation that is playing.
 
         audio_pkts are the clip's sound, one packet per animation frame from the start of the clip. The animation
         is extended until the sound ends.
+
+        Ignored tracks are not played, which leaves the wheels, the head or the lift to other commands, e.g. to keep
+        driving or looking at something while the animation plays.
         """
         audio_pkts = audio_pkts or []
+        ignored: tuple[type[protocol_encoder.Packet], ...] = ()
+        if ignore_body_track:
+            ignored += anim.BODY_TRACK_PACKETS
+        if ignore_head_track:
+            ignored += anim.HEAD_TRACK_PACKETS
+        if ignore_lift_track:
+            ignored += anim.LIFT_TRACK_PACKETS
 
         # Ensure no other animation is playing.
         self.cancel_anim()
@@ -726,6 +756,8 @@ class Client(event.Dispatcher):
                     audio_pkt = action
                 elif isinstance(action, protocol_encoder.DisplayImage):
                     image_pkt = action
+                elif isinstance(action, ignored):
+                    pass
                 elif isinstance(action, protocol_encoder.Packet):
                     pkts.append(action)
             self.anim_controller.play_anim_frame(audio_pkt, image_pkt, pkts)
@@ -744,22 +776,59 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.EndAnimation()
         self.anim_controller.play_anim_frame(None, None, (pkt, ))
 
-    def play_anim(self, name: str) -> None:
-        """ Play an animation by name. Requires load_anims(). """
+    def play_anim(self, name: str, *, ignore_body_track: bool = False, ignore_head_track: bool = False,
+                  ignore_lift_track: bool = False) -> None:
+        """ Play an animation by name. Requires load_anims(). Ignored tracks are not played. """
         if not self._clip_metadata:
             raise ValueError("Animations not loaded.")
         elif name not in self._clip_metadata:
             raise ValueError("Unknown clip name.")
 
+        ppclip = self._get_ppclip(name)
+        logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
+        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]), ignore_body_track=ignore_body_track,
+                              ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)
+
+    def _get_ppclip(self, name: str) -> anim.PreprocessedClip:
+        """ Return a preprocessed clip by name, loading and preprocessing it once. """
         if name not in self._ppclips:
             if name not in self._clips:
                 self._load_clips(self._clip_metadata[name].fspec)
             clip = self._clips[name]
-            self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip)
+            self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip, util.get_cozmo_face_anim_dir())
+        return self._ppclips[name]
 
-        ppclip = self._ppclips[name]
-        logger_animation.info("Playing animation {}, ID {}.".format(name, self._next_anim_id))
-        self.play_anim_ppclip(ppclip, self._mix_anim_audio(self._clips[name]))
+    def sing(self, notes: Iterable[midi.MidiNote], tempo: float, dance: bool = False) -> None:
+        """
+        Sing notes, e.g. those of a song in songs, at a tempo in beats per minute. Requires load_anims() and Cozmo's
+        sound resources. Cozmo raises its head to sing. With dance, it dances to the singing animation for the closest
+        tempo instead, for as long as the song lasts. EvtAnimationCompleted follows when the song ends.
+        """
+        if not self.singing_voice:
+            raise ValueError("Singing voice not loaded.")
+        head = protocol_encoder.AnimHead(duration_ms=SINGING_HEAD_DURATION_MS, angle_deg=SINGING_HEAD_ANGLE_DEG)
+        ppclip = anim.PreprocessedClip({0: [head]}, SINGING_HEAD_DURATION_MS)
+        if dance:
+            bpm = min(SINGING_TEMPOS, key=lambda singing_tempo: abs(singing_tempo - tempo))
+            group = self.animation_groups.get("Singing_{}bpm".format(bpm))
+            if not group:
+                raise ValueError("Singing animations not loaded.")
+            ppclip = self._get_ppclip(group.choose_member().name)
+        pkts = audio.encode_pcm(self.singing_voice.render(notes))
+        if dance and ppclip.duration_ms:
+            # The dance repeats for as long as the song lasts.
+            song_ms = len(pkts) * audio.SAMPLES_PER_FRAME * 1000 / audio.SAMPLE_RATE
+            ppclip = ppclip.repeat(max(1, round(song_ms / ppclip.duration_ms)))
+        logger_animation.info("Singing, ID {}.".format(self._next_anim_id))
+        self.play_anim_ppclip(ppclip, pkts)
+
+    def play_song(self, song_notes: Iterable[singing.SongNote], tempo: float = 100.0, dance: bool = False) -> None:
+        """
+        Sing a custom song, given as notes, at a tempo in beats per minute. Requires load_anims() and Cozmo's sound
+        resources. Cozmo raises its head to sing. With dance, it dances along instead. EvtAnimationCompleted follows
+        when the song ends.
+        """
+        self.sing(singing.song_to_midi(song_notes, tempo), tempo, dance)
 
     @staticmethod
     def _get_audio_pkt(audio_pkts: list[protocol_encoder.OutputAudio],
@@ -777,30 +846,61 @@ class Client(event.Dispatcher):
         """ Cancel the animation that is playing. """
         self.anim_controller.cancel_anim()
 
-    def play_anim_group(self, anim_group_name: str) -> None:
-        """ Play a random member of an animation group. Requires load_anims(). """
+    def play_anim_group(self, anim_group_name: str, *, ignore_body_track: bool = False,
+                        ignore_head_track: bool = False, ignore_lift_track: bool = False) -> bool:
+        """
+        Play a random member of an animation group. Requires load_anims(). Ignored tracks are not played.
+
+        Return whether the group was found. Nothing is played, and no EvtAnimationCompleted follows, if it was not.
+        """
         logger_animation.info("Playing animation group {}".format(anim_group_name))
         animation_group = self.animation_groups.get(anim_group_name)
         if not animation_group:
             logger_animation.error("Failed to find animation group {}.".format(anim_group_name))
-            return
+            return False
         member = animation_group.choose_member()
-        self.play_anim(member.name)
+        self.play_anim(member.name, ignore_body_track=ignore_body_track, ignore_head_track=ignore_head_track,
+                       ignore_lift_track=ignore_lift_track)
+        return True
 
     def load_anims(self) -> None:
-        """ Load animation and animation group metadata from Cozmo's resources. """
+        """ Load animation metadata from Cozmo's resources and discard previously cached clips. """
         util.check_assets()
         anim_dir = str(util.get_cozmo_anim_dir())
         self._clip_metadata = anim_encoder.get_clip_metadata(anim_dir)
         self._clips = {}
+        self._ppclips = {}
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
+        self.anim_audio_mixer = None
+        self.singing_voice = None
+        self.songs = {}
         sound_dir = util.get_cozmo_sound_dir()
-        if sound_dir.is_dir():
-            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
-        else:
+        if not sound_dir.is_dir():
             logger_animation.warning("Sound resources not found in {}. Animations play without sound.".format(
                 sound_dir))
+            return
+        try:
+            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
+        except (audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            logger_animation.warning("Failed to load sound resources from {}: {} Animations play without sound.".format(
+                sound_dir, e))
+            return
+        self._load_singing(sound_dir, self.anim_audio_mixer)
+
+    def _load_singing(self, sound_dir: pathlib.Path, mixer: anim_audio.AnimAudioMixer) -> None:
+        """ Load Cozmo's singing voice and songs. """
+        info_fspec = sound_dir / "SoundbanksInfo.xml"
+        if not info_fspec.exists():
+            logger_animation.warning("{} not found. Cozmo can't sing.".format(info_fspec))
+            return
+        try:
+            info = soundbanksinfo.load_soundbanksinfo(str(info_fspec))
+            self.singing_voice = singing.SingingVoice.from_soundbanksinfo(info, mixer)
+            self.songs = singing.load_songs(info, mixer.resolver)
+        except (ValueError, audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            # Animations work without singing.
+            logger_animation.warning("Failed to load the singing voice: {}".format(e))
 
     def get_anim_names(self) -> set[str]:
         """ Return the names of the loaded animations. """
@@ -822,9 +922,13 @@ class Client(event.Dispatcher):
         self.anim_controller.play_audio(pkts)
 
     def activate_behavior(self, behavior: "Behavior") -> None:
-        """ Activate a behavior and dispatch events to it. """
+        """ Activate a behavior and dispatch events to it until deactivation or an activation error. """
         self.add_child_dispatcher(behavior)
-        behavior.activate()
+        try:
+            behavior.activate()
+        except BaseException:
+            self.del_child_dispatcher(behavior)
+            raise
 
     def deactivate_behavior(self, behavior: "Behavior") -> None:
         """ Deactivate a behavior and stop dispatching events to it. """

@@ -61,9 +61,17 @@ Conventions
   @login", or "@login" without a name). The release notes are the release's CHANGES.md section, so GitHub links and
   notifies the contributors once, when the release is published.
 - Credit outside contributors in commits with a `Co-authored-by` trailer.
+- Fix problems that affect real use, and say in the pull request how the problem shows up, e.g. in Cozmo's
+  resources or on a robot. Leave out fixes for inputs that nothing passes.
+- Keep pull request descriptions short: what changed, why, and public API changes. Don't list local check runs: CI
+  runs the checks.
 - Documentation for a change goes in the same pull request. Keep docs high-level and short.
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.
+- Put tests in the existing test module for the code under test, e.g. `tests/test_client_motion.py` for the `Client`
+  motion methods and `tests/test_event.py` for `event`. Add a test module only for a new module.
+- Keep tests small: use the existing fakes and helpers, e.g. `tests/behavior/fakes.py`, and patch only what the test
+  needs. Don't replace `threading.Event` or other standard library classes.
 - Write tests in pytest style: plain `assert` statements, `pytest.raises()`, `pytest.approx()` and fixtures, not
   `unittest.TestCase`.
 - Avoid real-time sleeps in tests: patch `time` or drive the code step by step instead.

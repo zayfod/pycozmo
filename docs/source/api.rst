@@ -7,6 +7,7 @@ pycozmo package
 
     pycozmo.audiokinetic.chunk
     pycozmo.audiokinetic.exception
+    pycozmo.audiokinetic.midi
     pycozmo.audiokinetic.resolver
     pycozmo.audiokinetic.soundbank
     pycozmo.audiokinetic.soundbanksinfo
@@ -20,7 +21,13 @@ pycozmo package
     pycozmo.behavior.pounce_on_motion
     pycozmo.behavior.react_to_cliff
     pycozmo.behavior.react_to_on_charger
+    pycozmo.behavior.react_to_orientation
     pycozmo.behavior.react_to_pickup
+    pycozmo.behavior.react_to_returned_to_treads
+    pycozmo.behavior.react_to_robot_on_back
+    pycozmo.behavior.react_to_robot_on_face
+    pycozmo.behavior.react_to_robot_on_side
+    pycozmo.behavior.react_to_robot_shaken
     pycozmo.behavior.reaction_trigger
     pycozmo.expressions.expressions
     pycozmo.activity
@@ -39,11 +46,13 @@ pycozmo package
     pycozmo.exception
     pycozmo.filter
     pycozmo.frame
+    pycozmo.handling
     pycozmo.image_encoder
     pycozmo.json_loader
     pycozmo.lights
     pycozmo.logger
     pycozmo.motion_detector
+    pycozmo.needs
     pycozmo.objects
     pycozmo.procedural_face
     pycozmo.protocol_ast
@@ -55,6 +64,7 @@ pycozmo package
     pycozmo.robot
     pycozmo.robot_debug
     pycozmo.run
+    pycozmo.singing
     pycozmo.util
     pycozmo.vision
     pycozmo.window

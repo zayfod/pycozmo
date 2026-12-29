@@ -5,8 +5,15 @@ from unittest.mock import Mock
 
 import pytest
 
+from pycozmo import activity
 from pycozmo import brain as brain_module
-from pycozmo.behavior import BehaviorDriveOffCharger, BehaviorReactToOnCharger, ReactionTrigger
+from pycozmo import Client
+from pycozmo import event
+from pycozmo import handling
+from pycozmo import needs
+from pycozmo import robot
+from pycozmo import util
+from pycozmo.behavior import Behavior, BehaviorDriveOffCharger, BehaviorReactToOnCharger
 from pycozmo.brain import Brain
 
 from tests.behavior.fakes import FakeClient
@@ -17,14 +24,14 @@ def test_brain_skips_disabled_reaction_triggers(
         trigger: str, activated: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
     brain = Brain.__new__(Brain)
     brain.behavior = BehaviorReactToOnCharger(FakeClient(), {"behaviorID": "ReactToOnCharger"})  # type: ignore[arg-type]
-    brain.reaction_trigger_beahvior_map = {
-        "Hiccup": ReactionTrigger("Hiccup", "Hiccup"),
-        "RobotPickedUp": ReactionTrigger("RobotPickedUp", "ReactToPickup"),
+    brain.reactions = {
+        "Hiccup": Behavior(FakeClient(), {"behaviorID": "Hiccup"}),  # type: ignore[arg-type]
+        "RobotPickedUp": Behavior(FakeClient(), {"behaviorID": "ReactToPickup"}),  # type: ignore[arg-type]
     }
-    calls: list[str] = []
+    calls: list[Behavior] = []
     monkeypatch.setattr(brain, "activate_behavior", calls.append)
     brain.process_reaction(trigger)
-    assert calls == activated
+    assert [b.get_id() for b in calls] == activated
 
 
 def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,10 +46,12 @@ def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPat
     emotion_type.update.side_effect = [RuntimeError("Test error.")] + [None] * 100000
     brain.emotion_types = {"Happy": emotion_type}
     brain.emotion_events = {}
+    brain.needs = needs.Needs()
+    brain.activity = Mock()
     reactions: list[str] = []
     monkeypatch.setattr(brain, "process_reaction", reactions.append)
     freeplay_updates = Mock()
-    monkeypatch.setattr(brain, "update_freeplay", freeplay_updates)
+    monkeypatch.setattr(brain, "update_activity", freeplay_updates)
     brain.reaction_thread = Thread(daemon=True, target=brain.reaction_thread_run)
     brain.reaction_thread.start()
     brain.post_reaction("RobotPickedUp")
@@ -70,19 +79,20 @@ def make_freeplay_brain(behavior_id: str | None) -> tuple[Brain, Mock, list[str]
     brain.drive_off_charger_time = 5.0
     brain.placed_on_charger = False
     brain.robot_states = 2
-    freeplay = Mock()
-    freeplay.choose_sub_behavior.return_value = behavior_id
-    brain.freeplay = freeplay
+    freeplay = Mock(start_time=1.0)
+    freeplay.choose_behavior.return_value = Mock(get_id=Mock(return_value=behavior_id))
+    brain.activity = freeplay
     activated: list[str] = []
-    setattr(brain, "activate_behavior", activated.append)
+    setattr(brain, "activate_behavior", lambda b: activated.append(b.get_id()))
     return brain, freeplay, activated
 
 
 def test_freeplay_starts_the_chosen_behavior() -> None:
     brain, freeplay, activated = make_freeplay_brain("NothingToDo_Idle")
-    brain.update_freeplay()
+    brain.update_activity()
     assert activated == ["NothingToDo_Idle"]
-    assert freeplay.choose_sub_behavior.call_args.args[3] == 5.0
+    context = freeplay.choose_behavior.call_args.args[0]
+    assert (context.activity_start_time, context.drive_off_charger_time) == (1.0, 5.0)
 
 
 @pytest.mark.parametrize("states,busy,picked_up,on_charger,placed,runs", [
@@ -103,8 +113,8 @@ def test_freeplay_pauses(states: int, busy: bool, picked_up: bool, on_charger: b
     brain.cli.robot_picked_up = picked_up
     brain.cli.robot_on_charger = on_charger
     brain.placed_on_charger = placed
-    brain.update_freeplay()
-    assert freeplay.choose_sub_behavior.called is runs
+    brain.update_activity()
+    assert freeplay.choose_behavior.called is runs
     assert activated == (["DriveOffCharger"] if runs else [])
 
 
@@ -116,10 +126,57 @@ def test_behavior_done_wakes_freeplay(monkeypatch: pytest.MonkeyPatch) -> None:
     brain.reaction_queue = Queue()
     brain.drive_off_charger_time = 0.0
     brain.behavior = BehaviorDriveOffCharger(cli, {"behaviorID": "DriveOffCharger"})
-    brain.on_behavior_done(cli)
+    brain.on_behavior_done(cli, brain.behavior)
+    # The reaction thread deactivates the behavior.
+    assert brain.behavior is not None
+    complete = brain.reaction_queue.get_nowait()
+    assert callable(complete)
+    complete()
     assert brain.drive_off_charger_time == 42.0
-    assert brain.reaction_queue.get_nowait() is None
     assert brain.behavior is None
+
+
+def test_completion_of_replaced_behavior_is_ignored() -> None:
+    cli = Mock()
+    brain = Brain.__new__(Brain)
+    brain.cli = cli
+    replaced = Behavior(cli, {"behaviorID": "Replaced"})
+    active = Behavior(cli, {"behaviorID": "Active"})
+    brain.behavior = active
+    brain.complete_behavior(replaced)
+    assert brain.behavior is active
+    cli.deactivate_behavior.assert_not_called()
+
+
+def test_client_detaches_behavior_after_failed_activation(monkeypatch: pytest.MonkeyPatch, cli: Client) -> None:
+    behavior = Behavior(cli, {"behaviorID": "TestBehavior"})
+    observer = event.Dispatcher()
+    cli.add_child_dispatcher(observer)
+    handler = Mock()
+    behavior.add_handler(event.EvtRobotStateUpdated, handler)
+    monkeypatch.setattr(behavior, "activate", Mock(side_effect=ValueError("Missing animation")))
+
+    with pytest.raises(ValueError, match="Missing animation"):
+        cli.activate_behavior(behavior)
+    cli.dispatch(event.EvtRobotStateUpdated, cli)
+
+    handler.assert_not_called()
+    assert cli.dispatch_children == [observer]
+
+
+def test_brain_can_retry_after_failed_activation(monkeypatch: pytest.MonkeyPatch, cli: Client) -> None:
+    brain = Brain.__new__(Brain)
+    brain.cli = cli
+    brain.behavior = None
+    behavior = Behavior(cli, {"behaviorID": "TestBehavior"})
+    monkeypatch.setattr(behavior, "activate", Mock(side_effect=[ValueError("Missing animation"), None]))
+
+    with pytest.raises(ValueError, match="Missing animation"):
+        brain.activate_behavior(behavior)
+    assert brain.can_move()
+    brain.activate_behavior(behavior)
+    assert not brain.can_move()
+    assert cli.dispatch_children == [behavior]
 
 
 @pytest.mark.parametrize("states,placed,reactions", [(1, False, []), (2, True, ["PlacedOnCharger"])])
@@ -132,3 +189,113 @@ def test_starting_on_charger_is_not_placing_on_it(states: int, placed: bool, rea
     brain.on_robot_on_charger_change(Mock(), True)
     assert brain.placed_on_charger is placed
     assert posted == reactions
+
+
+class FakeTime:
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+def make_handling_brain(monkeypatch: pytest.MonkeyPatch) -> tuple[Brain, FakeClient, FakeTime, list[str]]:
+    clock = FakeTime()
+    monkeypatch.setattr(brain_module, "time", clock)
+    brain = Brain.__new__(Brain)
+    cli = FakeClient()
+    brain.cli = cli  # type: ignore[assignment]
+    brain.robot_states = 0
+    brain.shake_detector = handling.ShakeDetector()
+    brain.orientation_filter = handling.OrientationFilter()
+    posted: list[str] = []
+    setattr(brain, "post_reaction", posted.append)
+    return brain, cli, clock, posted
+
+
+def send_states(brain: Brain, cli: FakeClient, clock: FakeTime, seconds: float) -> None:
+    for _ in range(int(seconds * 30)):
+        clock.now += 1.0 / 30.0
+        brain.on_robot_state_updated(cli)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("orientation,trigger", [
+    (robot.RobotOrientation.ON_BACK, "RobotOnBack"),
+    (robot.RobotOrientation.ON_FACE, "RobotOnFace"),
+    (robot.RobotOrientation.ON_LEFT_SIDE, "RobotOnSide"),
+    (robot.RobotOrientation.ON_RIGHT_SIDE, "RobotOnSide"),
+])
+def test_brain_posts_orientation_reactions(
+        orientation: robot.RobotOrientation, trigger: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    send_states(brain, cli, clock, 1.0)
+    cli.robot_orientation = orientation
+    send_states(brain, cli, clock, 0.3)
+    assert posted == []
+    send_states(brain, cli, clock, 1.0)
+    cli.robot_orientation = robot.RobotOrientation.ON_THREADS
+    send_states(brain, cli, clock, 1.0)
+    assert posted == [trigger, "ReturnedToTreads"]
+
+
+@pytest.mark.parametrize("picked_up,posted_triggers", [(True, ["RobotShaken"]), (False, [])])
+def test_brain_posts_robot_shaken(picked_up: bool, posted_triggers: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    cli.robot_picked_up = picked_up
+    cli.accel = util.Vector3(0.0, 0.0, robot.GRAVITY + 10000.0)
+    # Orientation readings while shaken are ignored.
+    cli.robot_orientation = robot.RobotOrientation.ON_RIGHT_SIDE
+    send_states(brain, cli, clock, 2.0)
+    assert posted == posted_triggers
+    assert brain.shake_detector.shaken
+
+
+def test_brain_posts_robot_shaken_once_picked_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, cli, clock, posted = make_handling_brain(monkeypatch)
+    cli.accel = util.Vector3(0.0, 0.0, robot.GRAVITY + 10000.0)
+    send_states(brain, cli, clock, 0.5)
+    assert posted == []
+    # The robot reports that it is picked up after shaking starts.
+    cli.robot_picked_up = True
+    send_states(brain, cli, clock, 1.0)
+    assert posted == ["RobotShaken"]
+
+
+class Wave(Behavior):
+
+    def activate(self) -> None:
+        pass
+
+
+def test_brain_with_own_activity_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Cozmo's resources are not needed.
+    monkeypatch.setattr(util, "check_assets", Mock(side_effect=AssertionError("Resources loaded.")))
+    cli = Mock(robot_picked_up=False, robot_on_charger=False)
+    wave = Wave(cli)
+    surprise = Wave(cli, {"behaviorID": "Surprise"})
+    chooser = activity.BehaviorChooser("Scoring")
+    chooser.add(wave)
+    act = activity.BehaviorsActivity("Waving", chooser)
+    brain = Brain(cli, activity=act, reactions={"RobotPickedUp": surprise})
+    brain.robot_states = 1
+    brain.update_activity()
+    assert brain.behavior is wave
+    brain.process_reaction("RobotPickedUp")
+    assert brain.behavior is surprise
+    # Triggers without a reaction are ignored.
+    brain.process_reaction("RobotFalling")
+    assert brain.behavior is surprise
+
+
+def test_brain_updates_needs(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Mock(return_value=0.0)
+    monkeypatch.setattr(time, "monotonic", clock)
+    brain = Brain(Mock(), activity=activity.BehaviorsActivity("Idle", None))
+    brain.needs.decay = True
+    brain.needs.config.decay_rates = {"Play": [(0.0, 0.5)]}
+    brain.needs.set_level("Play", 0.9)
+    brain.heartbeat()
+    clock.return_value = 60.0
+    brain.heartbeat()
+    assert brain.needs.get_level("Play") == pytest.approx(0.4)

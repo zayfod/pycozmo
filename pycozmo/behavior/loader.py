@@ -20,6 +20,11 @@ from .pounce_on_motion import BehaviorPounceOnMotion
 from .react_to_cliff import BehaviorReactToCliff
 from .react_to_on_charger import BehaviorReactToOnCharger
 from .react_to_pickup import BehaviorReactToPickup
+from .react_to_returned_to_treads import BehaviorReactToReturnedToTreads
+from .react_to_robot_on_back import BehaviorReactToRobotOnBack
+from .react_to_robot_on_face import BehaviorReactToRobotOnFace
+from .react_to_robot_on_side import BehaviorReactToRobotOnSide
+from .react_to_robot_shaken import BehaviorReactToRobotShaken
 from .reaction_trigger import ReactionTrigger
 
 
@@ -40,6 +45,11 @@ def get_behavior_class_from_dict(data: dict[str, Any]) -> type[Behavior]:
         "PounceOnMotion": BehaviorPounceOnMotion,
         "ReactToOnCharger": BehaviorReactToOnCharger,
         "ReactToPickup": BehaviorReactToPickup,
+        "ReactToRobotOnBack": BehaviorReactToRobotOnBack,
+        "ReactToRobotOnFace": BehaviorReactToRobotOnFace,
+        "ReactToRobotOnSide": BehaviorReactToRobotOnSide,
+        "ReactToReturnedToTreads": BehaviorReactToReturnedToTreads,
+        "ReactToRobotShaken": BehaviorReactToRobotShaken,
     }
     cls = class_map.get(data["behaviorClass"], Behavior)
     return cls
