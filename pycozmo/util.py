@@ -652,39 +652,19 @@ class Quaternion:
 
     @property
     def euler_angles(self) -> tuple[float, float, float]:
+        """Return the x, y and z rotation angles in radians (intrinsic Z-Y-X convention).
+
+        At gimbal lock the z angle is set to zero. The quaternion is expected to be normalized.
         """
-        Returns the pitch, yaw, roll Euler components of the object's
-        rotation defined as rotations in the x, y, and z axis respectively.
-
-        :return:
-        """
-
-        # convert to matrix
-        matrix = self.to_matrix()
-
-        # normalize the magnitudes of cos(roll)*sin(pitch) (i.e. m12) and
-        #   cos(roll)*cos(pitch) (ie. m22), to isolate cos(roll) to be compared
-        #   against -sin(roll) (m02).  Unfortunately, this omits results with an
-        #   absolute angle larger than 90 degrees on roll.
-        absolute_cos_roll = math.sqrt(matrix.m12 * matrix.m12 + matrix.m22 * matrix.m22)
-        near_gimbal_lock = absolute_cos_roll < 1e-6
-        if not near_gimbal_lock:
-            # general case euler decomposition
-            pitch = math.atan2(matrix.m22, matrix.m12)
-            yaw = math.atan2(matrix.m00, matrix.m01)
-            roll = math.atan2(absolute_cos_roll, -matrix.m02)
-        else:
-            # special case euler angle decomposition near gimbal lock
-            pitch = math.atan2(matrix.m11, -matrix.m21)
-            yaw = 0
-            roll = math.atan2(absolute_cos_roll, -matrix.m02)
-
-        # adjust roll to be consistent with how the device is oriented
-        roll = math.pi * 0.5 - roll
-        if roll > math.pi:
-            roll -= math.pi * 2
-
-        return pitch, yaw, roll
+        w, x, y, z = self.q0_q1_q2_q3
+        sin_y = 2.0 * (w * y - z * x)
+        if abs(sin_y) >= 1.0 - 1e-12:
+            angle_x = math.atan2(2.0 * (w * x - y * z), 1.0 - 2.0 * (x * x + z * z))
+            return angle_x, math.copysign(math.pi / 2.0, sin_y), 0.0
+        angle_x = math.atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
+        angle_y = math.asin(sin_y)
+        angle_z = math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        return angle_x, angle_y, angle_z
 
 
 class Pose:
@@ -876,6 +856,12 @@ def check_assets() -> None:
 def get_cozmo_anim_dir() -> pathlib.Path:
     """ Get Cozmo animation asset directory. """
     path = get_cozmo_asset_dir() / "cozmo_resources" / "assets" / "animations"
+    return path
+
+
+def get_cozmo_face_anim_dir() -> pathlib.Path:
+    """ Get Cozmo face animation asset directory, with PNG sprite sequences. """
+    path = get_cozmo_asset_dir() / "cozmo_resources" / "assets" / "faceAnimations"
     return path
 
 

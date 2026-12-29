@@ -1,6 +1,7 @@
 from typing import Any
 
 from PIL import Image
+import pytest
 
 import pycozmo
 from pycozmo import protocol_encoder
@@ -106,13 +107,11 @@ class TestAnimationControllerImages:
 
 class TestClientDisplayImage:
 
-    def setup_method(self) -> None:
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
         # The client is not started, so nothing is sent.
-        self.cli = pycozmo.Client()
+        self.cli = cli
         self.im = Image.new("1", (128, 32), color=0)
-
-    def teardown_method(self) -> None:
-        self.cli.conn.sock.close()
 
     def queued_images(self) -> list[bytes]:
         images = []
@@ -168,3 +167,36 @@ def test_only_the_current_animation_completes() -> None:
         playing.append(controller.playing_animation)
     assert playing == [True, False]
     assert cli.conn.events == [pycozmo.event.EvtAnimationCompleted]
+
+
+def test_canceled_animation_does_not_complete() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.anim_id = 1
+    controller.playing_animation = True
+    controller.cancel_anim()
+    # The robot ends the canceled animation before the next one has an ID.
+    controller._on_animation_ended(cli, protocol_encoder.AnimationEnded(anim_id=1))
+    assert not controller.playing_animation
+    assert cli.conn.events == []
+
+
+class PausedFace:
+    """ A procedural face that does not move. """
+
+    def render_current(self) -> Image.Image:
+        return Image.new("1", (128, 32), color=1)
+
+
+def test_face_is_shown_again_after_an_animation() -> None:
+    cli = FakeClient()
+    controller = AnimationController(cli)    # type: ignore[arg-type]
+    controller.procedural_face = PausedFace()    # type: ignore[assignment]
+    controller.face_generator = iter([None, None])
+    # A face is shown while the generator pauses.
+    controller.last_image_pkt = protocol_encoder.DisplayImage(image=FACE)
+    assert controller._get_face_image() is None
+    # The end of an animation clears the screen. The face is shown again, although it does not move.
+    controller._clear_last_image_pkt()
+    pkt = controller._get_face_image()
+    assert pkt is not None and bytes(pkt.image) != BLANK

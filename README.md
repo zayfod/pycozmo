@@ -98,7 +98,7 @@ Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md
 - [x] Camera calibration
 - [ ] Navigation map building
 - [ ] Text-to-speech
-- [ ] Songs
+- [x] Songs
 
 Extra off-board functions:
 - [ ] Vector animations from FlatBuffers .bin files
@@ -166,6 +166,13 @@ Advanced:
 - [procedural_face_expressions.py](examples/procedural_face_expressions.py) - demonstrates displaying various facial
     expressions ([video](https://youtu.be/UyMTEOG2FyU))
 - [anim.py](examples/anim.py) - demonstrates animating Cozmo
+- [anim_clip.py](examples/anim_clip.py) - demonstrates building an animation in code and playing it
+- [song_notes.py](examples/song_notes.py) - demonstrates Cozmo singing a tune given as notes
+- [song.py](examples/song.py) - demonstrates Cozmo singing one of its own songs
+- [behavior.py](examples/behavior.py) - demonstrates implementing and running a behavior
+- [behavior_anim.py](examples/behavior_anim.py) - demonstrates a behavior that plays Cozmo's animations
+- [activity.py](examples/activity.py) - demonstrates choosing behaviors with an activity and its behavior chooser
+- [brain.py](examples/brain.py) - demonstrates a brain that runs an activity and reacts to being picked up
 
 
 PyCozmo In The Wild

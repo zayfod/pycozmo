@@ -87,3 +87,12 @@ class TestReactToPickup:
         time.sleep(0.1)
         self.behavior.deactivate()
         assert not self.cli.conn.done.is_set()
+
+    def test_deactivate_before_playing(self) -> None:
+        # deactivate() runs while play() waits to check whether the behavior stopped.
+        with self.behavior.lock:
+            thread = threading.Thread(target=self.behavior.play, args=("ReactToPickup", ))
+            thread.start()
+            self.behavior.deactivate()
+        thread.join(5.0)
+        assert self.cli.anims == []

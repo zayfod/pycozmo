@@ -13,9 +13,7 @@ __all__ = [
 
 
 class BehaviorPlayArbitraryAnim(BehaviorPlayAnim):
-    """ Play a random animation trigger. """
-
-    def activate(self) -> None:
-        """ Play the first animation trigger. """
-        # TODO: Pick random animation trigger and put it in sequence
-        super().activate()
+    """
+    Play animation triggers chosen by the application, in anim_triggers. Its JSON lists none: the Cozmo app sets them
+    before it plays the behavior. No activity uses it.
+    """

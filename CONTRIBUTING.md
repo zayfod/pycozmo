@@ -26,7 +26,9 @@ Pull Requests
     ```
 - Code should adhere to the [PEP 8 style guide](https://www.python.org/dev/peps/pep-0008/).
 - Using docstrings is encouraged.
-- Adding tests is encouraged.
+- Fixes should come with a test, in the existing test module for the code under test.
+- Describe how a fixed problem shows up in real use, e.g. with Cozmo's resources or on a robot.
+- [AGENTS.md](AGENTS.md) lists the project's code and test conventions. They apply to all contributions.
 - Please don't edit [CHANGES.md](CHANGES.md): it is updated when a release is prepared. Describe the change in the
     pull request title and description, including any changes to the public API.
 
