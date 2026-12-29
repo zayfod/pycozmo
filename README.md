@@ -167,6 +167,7 @@ Advanced:
     expressions ([video](https://youtu.be/UyMTEOG2FyU))
 - [anim.py](examples/anim.py) - demonstrates animating Cozmo
 - [behavior.py](examples/behavior.py) - demonstrates implementing and running a behavior
+- [behavior_anim.py](examples/behavior_anim.py) - demonstrates a behavior that plays Cozmo's animations
 
 
 PyCozmo In The Wild
