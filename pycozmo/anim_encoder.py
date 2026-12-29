@@ -411,18 +411,23 @@ class AnimClips(AnimBase):
         with open(fspec, encoding="utf-8") as f:
             return cls.from_json_stream(f)
 
-    def to_fb_stream(self, f: BinaryIO) -> None:
-        """ Save clips to a FlatBuffers stream. """
+    def _fb_buffer(self) -> bytearray:
+        """ Encode clips completely before writing them. """
         builder = flatbuffers.Builder(1024)
         fbclips = self.to_fb(builder)
         builder.Finish(fbclips)
-        buf = builder.Output()
-        f.write(buf)
+        buf: bytearray = builder.Output()
+        return buf
+
+    def to_fb_stream(self, f: BinaryIO) -> None:
+        """ Save clips to a FlatBuffers stream. """
+        f.write(self._fb_buffer())
 
     def to_fb_file(self, fspec: str) -> None:
-        """ Save clips to a FlatBuffers file. """
+        """ Save clips to a FlatBuffers file. Encoding failures leave the destination unchanged. """
+        buf = self._fb_buffer()
         with open(fspec, "wb") as f:
-            self.to_fb_stream(f)
+            f.write(buf)
 
     @classmethod
     def from_fb_stream(cls, f: BinaryIO) -> "AnimClips":
