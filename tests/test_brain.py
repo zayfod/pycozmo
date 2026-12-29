@@ -10,6 +10,7 @@ from pycozmo import brain as brain_module
 from pycozmo import Client
 from pycozmo import event
 from pycozmo import handling
+from pycozmo import needs
 from pycozmo import robot
 from pycozmo import util
 from pycozmo.behavior import Behavior, BehaviorDriveOffCharger, BehaviorReactToOnCharger
@@ -45,6 +46,7 @@ def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPat
     emotion_type.update.side_effect = [RuntimeError("Test error.")] + [None] * 100000
     brain.emotion_types = {"Happy": emotion_type}
     brain.emotion_events = {}
+    brain.needs = needs.Needs()
     brain.activity = Mock()
     reactions: list[str] = []
     monkeypatch.setattr(brain, "process_reaction", reactions.append)
@@ -284,3 +286,16 @@ def test_brain_with_own_activity_and_reactions(monkeypatch: pytest.MonkeyPatch) 
     # Triggers without a reaction are ignored.
     brain.process_reaction("RobotFalling")
     assert brain.behavior is surprise
+
+
+def test_brain_updates_needs(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Mock(return_value=0.0)
+    monkeypatch.setattr(time, "monotonic", clock)
+    brain = Brain(Mock(), activity=activity.BehaviorsActivity("Idle", None))
+    brain.needs.decay = True
+    brain.needs.config.decay_rates = {"Play": [(0.0, 0.5)]}
+    brain.needs.set_level("Play", 0.9)
+    brain.heartbeat()
+    clock.return_value = 60.0
+    brain.heartbeat()
+    assert brain.needs.get_level("Play") == pytest.approx(0.4)

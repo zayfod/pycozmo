@@ -150,6 +150,11 @@ motion, as events. The brain reacts to these events and configures vision from `
 
 The reaction thread also drives the personality engine and timers for activities and behaviors, once per second.
 
+Needs (`needs.py`) are Cozmo's repair, energy and play levels, which activities and behaviors use. In the Cozmo app
+they drop over time and are restored by repairing, feeding and playing. PyCozmo keeps them full by default, since
+those ways to restore them are not available: programs can set them through `Brain.needs`, apply needs actions, e.g.
+"Feed", and turn decay on.
+
 When no reaction runs, the Freeplay activity chooses the next behavior. It runs one sub-activity at a time, e.g.
 Hiking or NothingToDo, the first in priority order that is not cooling down and has a behavior that can run. Each
 activity's behavior chooser picks the highest-scoring behavior that can run. Activities and behavior classes that are

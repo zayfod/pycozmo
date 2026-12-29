@@ -20,6 +20,7 @@ from . import emotions
 from . import handling
 from . import json_loader
 from . import motion_detector
+from . import needs as needs_module
 from . import vision
 from . import behavior
 from . import activity as activity_module
@@ -86,6 +87,8 @@ class Brain:
         self.emotion_types: dict[str, emotions.EmotionType] = {}
         self.emotion_events: dict[str, emotions.EmotionEvent] = {}
         self.vision_config: dict[str, Any] = {}
+        #: Repair, energy and play levels. Full, without decay, unless changed.
+        self.needs = needs_module.Needs()
         if activity is None:
             activity = self.load_resources()
         #: Activity that chooses the next behavior when no behavior runs.
@@ -123,7 +126,7 @@ class Brain:
         self.orientation_filter = handling.OrientationFilter()
 
     def load_resources(self) -> activity_module.Activity:
-        """ Load Cozmo's activities, behaviors, reactions and emotions, and return the Freeplay activity. """
+        """ Load Cozmo's activities, behaviors, reactions, emotions and needs, and return the Freeplay activity. """
         util.check_assets()
 
         start_time = time.perf_counter()
@@ -136,6 +139,7 @@ class Brain:
                 self.reactions.setdefault(trigger, b)
         self.emotion_types = emotions.load_emotion_types(resource_dir)
         self.emotion_events = emotions.load_emotion_events(resource_dir)
+        self.needs = needs_module.Needs(needs_module.load_needs_config(resource_dir))
         self.cli.load_anims()
         self.vision_config = json_loader.load_json_file(
             os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))
@@ -362,8 +366,9 @@ class Brain:
             self.activate_behavior(b)
 
     def heartbeat(self) -> None:
-        """ Update emotions and post timed reactions. """
+        """ Update emotions and needs, and post timed reactions. """
         self.update_emotion_types()
+        self.needs.update(time.monotonic())
 
         now = time.monotonic()
         if now >= self.next_hiccup_time:
