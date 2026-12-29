@@ -503,14 +503,13 @@ class Client(event.Dispatcher):
                      lwheel_acc: float = 0.0, rwheel_acc: float = 0.0,
                      duration: float | None = None) -> None:
         """
-        Drive the wheels at speeds in mm/s, with accelerations in mm/s^2. Stops after duration seconds, if given.
+        Drive the wheels at speeds in mm/s, with accelerations in mm/s^2.
+        If duration is given, stop after it or when the wait is interrupted.
         """
         pkt = protocol_encoder.DriveWheels(lwheel_speed_mmps=lwheel_speed, rwheel_speed_mmps=rwheel_speed,
                                            lwheel_accel_mmps2=lwheel_acc, rwheel_accel_mmps2=rwheel_acc)
         self.conn.send(pkt)
-        if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+        self._wait_and_stop_motion(duration)
 
     def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
         """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """
@@ -523,28 +522,31 @@ class Client(event.Dispatcher):
                   duration: float | None = None) -> None:
         """
         Drive along an arc with the given turning radius (positive to turn left, negative to turn right).
-        Use robot.RADIUS_STRAIGHT to drive straight. If duration is given, stop after it.
+        Use robot.RADIUS_STRAIGHT to drive straight. If duration is given, stop after it or when interrupted.
         """
         if radius_mm == robot.RADIUS_TURN_IN_PLACE:
             raise ValueError("Use turn_in_place_at_speed() to turn in place.")
         pkt = protocol_encoder.DriveArc(speed=speed_mmps, accel=accel_mmps2, radius_mm=radius_mm)
         self.conn.send(pkt)
-        if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+        self._wait_and_stop_motion(duration)
 
     def turn_in_place_at_speed(self, speed_rad_per_sec: float, accel_rad_per_sec2: float = 50.0,
                                duration: float | None = None) -> None:
         """
         Turn in place at a speed (positive to turn left, negative to turn right), up to robot.MAX_TURN_SPEED.
-        If duration is given, stop after it.
+        If duration is given, stop after it or when the wait is interrupted.
         """
         pkt = protocol_encoder.DriveArc(speed=speed_rad_per_sec, accel=accel_rad_per_sec2,
                                         radius_mm=robot.RADIUS_TURN_IN_PLACE)
         self.conn.send(pkt)
+        self._wait_and_stop_motion(duration)
+
+    def _wait_and_stop_motion(self, duration: float | None) -> None:
         if duration is not None:
-            time.sleep(duration)
-            self.stop_all_motors()
+            try:
+                time.sleep(duration)
+            finally:
+                self.stop_all_motors()
 
     def turn_in_place(self, angle_rad: float, speed_rad_per_sec: float = math.radians(100.0),
                       accel_rad_per_sec2: float = 50.0, angle_tolerance_rad: float = math.radians(2.0),
