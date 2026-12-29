@@ -80,8 +80,11 @@ class BehaviorPounceOnMotion(ThreadedBehavior):
         self._take_motion()
 
     def _look_down(self) -> None:
-        self.cli.set_head_angle(self.HEAD_ANGLE)
-        self.cli.set_lift_height(robot.MAX_LIFT_HEIGHT.mm)
+        with self.lock:
+            if self.stop_event.is_set():
+                return
+            self.cli.set_head_angle(self.HEAD_ANGLE)
+            self.cli.set_lift_height(robot.MAX_LIFT_HEIGHT.mm)
         self._wait_still()
 
     def _pounce(self) -> None:

@@ -1,5 +1,6 @@
 import math
 import time
+from unittest.mock import patch
 
 import pytest
 
@@ -68,6 +69,13 @@ class TestPounceOnMotion:
         start = time.monotonic()
         self.behavior.deactivate()
         assert time.monotonic() - start < 1.0
+
+    def test_stopped_before_looking_down_does_not_move_motors(self) -> None:
+        with patch.object(self.cli, "set_head_angle") as head:
+            self.behavior.stop_event.set()
+            self.behavior.run()
+        head.assert_not_called()
+        assert self.cli.lift_heights == []
 
     def test_far_motion_is_ignored(self) -> None:
         self.run_with_motion(motion_at(160, 30))
