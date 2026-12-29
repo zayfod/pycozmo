@@ -1,5 +1,5 @@
 from queue import Queue
-from threading import Thread
+from threading import Lock, Thread
 import time
 from unittest.mock import Mock
 
@@ -10,6 +10,7 @@ from pycozmo import brain as brain_module
 from pycozmo import Client
 from pycozmo import event
 from pycozmo import handling
+from pycozmo import motion_detector
 from pycozmo import needs
 from pycozmo import robot
 from pycozmo import util
@@ -34,12 +35,51 @@ def test_brain_skips_disabled_reaction_triggers(
     assert [b.get_id() for b in calls] == activated
 
 
+@pytest.mark.parametrize("start", [True, False])
+def test_stopping_brain_deactivates_active_behavior(cli: Client, monkeypatch: pytest.MonkeyPatch, start: bool) -> None:
+    monkeypatch.setattr(cli.conn, "send", Mock())
+    brain = Brain(cli, activity=activity.Activity("Idle"))
+    active = Mock(spec=Behavior)
+    brain.activate_behavior(active)
+
+    if start:
+        brain.start()
+    brain.stop()
+
+    active.deactivate.assert_called_once_with()
+    assert active not in cli.dispatch_children
+    assert brain.behavior is None
+
+
+def test_stopped_brain_ignores_peripheral_motion(cli: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    send = Mock()
+    monkeypatch.setattr(cli.conn, "send", send)
+    brain = Brain(cli, activity=activity.Activity("Idle"))
+    brain.last_turn_time = float("-inf")
+    observer = Mock()
+    handler = cli.add_handler(event.EvtPeripheralMotion, observer)
+
+    brain.start()
+    brain.stop()
+
+    send.reset_mock()
+    motion = motion_detector.PeripheralMotion("left", (30.0, 120.0))
+    cli.dispatch(event.EvtPeripheralMotion, cli, motion)
+    brain.on_peripheral_motion(cli, motion)
+    send.assert_not_called()
+    observer.assert_called_once_with(cli, motion)
+    assert cli.dispatch_handlers[event.EvtPeripheralMotion] == [handler]
+
+
 def test_brain_thread_runs_heartbeat_and_reactions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(brain_module, "HEARTBEAT_INTERVAL", 0.01)
     monkeypatch.setattr(brain_module, "HICCUP_INTERVAL", 0.05)
     brain = Brain.__new__(Brain)
     brain.cli = Mock()
     brain.stop_flag = False
+    brain._peripheral_turn_lock = Lock()
+    brain.behavior = None
+    brain._event_handlers = {}
     brain.reaction_queue = Queue()
     emotion_type = Mock()
     # A failure must not end the thread.

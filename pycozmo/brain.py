@@ -4,7 +4,7 @@ Brain class - high level behavior and emotion engine.
 
 """
 
-from threading import Thread
+from threading import Lock, Thread
 from queue import Queue, Empty
 from collections.abc import Callable, Mapping
 from functools import partial
@@ -66,7 +66,7 @@ class Brain:
 
     The brain runs an activity, which chooses the next behavior whenever no behavior runs, and reactions, which
     interrupt it. Reactions are behaviors that run on reaction triggers, given by name. See REACTION_TRIGGERS.
-    Behaviors are activated and deactivated only by the reaction thread.
+    While running, the reaction thread activates and deactivates behaviors.
 
     Without an activity, the brain runs Cozmo's Freeplay activity, with Cozmo's behaviors, reactions, emotions and
     motion detection, loaded from Cozmo's resources. With an activity, it uses only the activity and the reactions.
@@ -94,19 +94,11 @@ class Brain:
         #: Activity that chooses the next behavior when no behavior runs.
         self.activity = activity
 
-        self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
-        self.cli.add_handler(event.EvtRobotStateUpdated, self.on_robot_state_updated)
-        self.cli.add_handler(event.EvtCliffDetectedChange, self.on_cliff_detected)
-        self.cli.add_handler(event.EvtRobotPickedUpChange, self.on_robot_picked_up_change)
-        self.cli.add_handler(event.EvtRobotFallingChange, self.on_robot_falling_change)
-        self.cli.add_handler(event.EvtRobotOnChargerChange, self.on_robot_on_charger_change)
-        self.cli.add_handler(event.EvtMotionDetected, self.on_motion_detected)
-        self.cli.add_handler(event.EvtPeripheralMotion, self.on_peripheral_motion)
-
         # Reaction triggers, and calls to make, for the reaction thread. None wakes it up, e.g. to stop it.
         self.reaction_queue: Queue[str | Callable[[], None] | None] = Queue()
 
         self.stop_flag = False
+        self._peripheral_turn_lock = Lock()
         self.reaction_thread = Thread(daemon=True, name="ReactionThread", target=self.reaction_thread_run)
         self.next_hiccup_time = 0.0
 
@@ -124,6 +116,20 @@ class Brain:
         # Whether RobotShaken was posted for the current shake.
         self.shake_posted = False
         self.orientation_filter = handling.OrientationFilter()
+
+        self._event_handlers = {
+            evt: self.cli.add_handler(evt, handler)
+            for evt, handler in (
+                (event.EvtBehaviorDone, self.on_behavior_done),
+                (event.EvtRobotStateUpdated, self.on_robot_state_updated),
+                (event.EvtCliffDetectedChange, self.on_cliff_detected),
+                (event.EvtRobotPickedUpChange, self.on_robot_picked_up_change),
+                (event.EvtRobotFallingChange, self.on_robot_falling_change),
+                (event.EvtRobotOnChargerChange, self.on_robot_on_charger_change),
+                (event.EvtMotionDetected, self.on_motion_detected),
+                (event.EvtPeripheralMotion, self.on_peripheral_motion),
+            )
+        }
 
     def load_resources(self) -> activity_module.Activity:
         """ Load Cozmo's activities, behaviors, reactions, emotions and needs, and return the Freeplay activity. """
@@ -167,13 +173,17 @@ class Brain:
             self.cli.enable_camera(enable=True, color=False)
 
     def stop(self) -> None:
-        """ Stop the brain thread. """
-        # Disconnect from robot
-        self.stop_flag = True
+        """ Stop the brain thread and deactivate its current behavior. """
+        with self._peripheral_turn_lock:
+            self.stop_flag = True
+            for evt, handler in self._event_handlers.items():
+                self.cli.del_handler(evt, handler)
+            self._event_handlers.clear()
         self.cli.vision.stop()
         self.reaction_queue.put(None)
         if self.reaction_thread.is_alive():
             self.reaction_thread.join()
+        self.deactivate_behavior()
 
     def on_behavior_done(self, cli: client.Client, b: behavior.Behavior | None = None) -> None:
         """ Have the reaction thread deactivate the behavior that has completed and choose the next one. """
@@ -252,16 +262,17 @@ class Brain:
     def on_peripheral_motion(self, cli: client.Client, motion: motion_detector.PeripheralMotion) -> None:
         """ Turn toward motion at the edges of the camera image when idle. """
         logger.debug("Peripheral motion at the {} edge.".format(motion.region))
-        now = time.monotonic()
-        if not self.can_move() or now - self.last_turn_time < TURN_INTERVAL:
-            return
-        self.last_turn_time = now
-        turn_angle, head_angle = vision.get_image_point_angles(cli, *motion.centroid)
-        logger_reaction.info("Turning toward motion at the {} edge.".format(motion.region))
-        cli.turn_in_place(turn_angle)
-        head_angle = min(max(cli.head_angle.radians + head_angle, robot.MIN_HEAD_ANGLE.radians),
-                         robot.MAX_HEAD_ANGLE.radians)
-        cli.set_head_angle(head_angle)
+        with self._peripheral_turn_lock:
+            now = time.monotonic()
+            if self.stop_flag or not self.can_move() or now - self.last_turn_time < TURN_INTERVAL:
+                return
+            self.last_turn_time = now
+            turn_angle, head_angle = vision.get_image_point_angles(cli, *motion.centroid)
+            logger_reaction.info("Turning toward motion at the {} edge.".format(motion.region))
+            cli.turn_in_place(turn_angle)
+            head_angle = min(max(cli.head_angle.radians + head_angle, robot.MIN_HEAD_ANGLE.radians),
+                             robot.MAX_HEAD_ANGLE.radians)
+            cli.set_head_angle(head_angle)
 
     def post_reaction(self, reaction_trigger: str) -> None:
         """ Post a reaction trigger to the reaction trigger queue. """
@@ -299,7 +310,7 @@ class Brain:
             except Exception as e:
                 logger.error("Failed to get from reaction trigger queue. {}".format(e))
                 continue
-            if reaction_trigger is None:
+            if reaction_trigger is None or self.stop_flag:
                 continue
             if not isinstance(reaction_trigger, str):
                 try:
