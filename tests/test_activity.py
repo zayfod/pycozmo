@@ -153,11 +153,12 @@ class TestAddedBehaviors:
     def test_behavior_id_defaults_to_class_name(self) -> None:
         assert FakeBehavior(FakeClient()).get_id() == "FakeBehavior"  # type: ignore[arg-type]
 
-    def test_scoring_with_cooldown(self) -> None:
+    @pytest.mark.parametrize("choice_type", ["Scoring", "StrictPriority"])
+    def test_added_behavior_cooldown(self, choice_type: str) -> None:
         cli = FakeClient()
         high = FakeBehavior(cli, {"behaviorID": "High"})  # type: ignore[arg-type]
         low = FakeBehavior(cli, {"behaviorID": "Low"})  # type: ignore[arg-type]
-        chooser = activity.BehaviorChooser("Scoring")
+        chooser = activity.BehaviorChooser(choice_type)
         chooser.add(high, score=2.0, cooldown=10.0)
         chooser.add(low)
         act = activity.BehaviorsActivity("Test", chooser)
