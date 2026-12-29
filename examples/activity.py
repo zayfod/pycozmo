@@ -10,28 +10,14 @@ LookUp, which scores highest, runs at most every 20 seconds, and Nod and Wiggle 
 """
 
 import math
-import threading
 import time
 
 import pycozmo
 
 
-class Gesture(pycozmo.behavior.Behavior):
-    """ A short gesture, done in a thread. Reports that the behavior is done when the gesture ends. """
-
-    def activate(self) -> None:
-        threading.Thread(target=self.run_gesture, daemon=True).start()
-
-    def run_gesture(self) -> None:
-        self.gesture()
-        self.cli.conn.post_event(pycozmo.event.EvtBehaviorDone, self.cli)
-
-    def gesture(self) -> None:
-        pass
-
-
-class LookUp(Gesture):
-    def gesture(self) -> None:
+# A ThreadedBehavior runs run() in a thread, since behaviors must not block, and is done when run() returns.
+class LookUp(pycozmo.behavior.ThreadedBehavior):
+    def run(self) -> None:
         self.cli.set_all_backpack_lights(pycozmo.lights.blue_light)
         self.cli.set_head_angle(pycozmo.robot.MAX_HEAD_ANGLE.radians)
         time.sleep(2.0)
@@ -40,15 +26,15 @@ class LookUp(Gesture):
         time.sleep(1.0)
 
 
-class Nod(Gesture):
-    def gesture(self) -> None:
+class Nod(pycozmo.behavior.ThreadedBehavior):
+    def run(self) -> None:
         for angle in (0.4, -0.2, 0.4, -0.2, 0.0):
             self.cli.set_head_angle(angle)
             time.sleep(0.4)
 
 
-class Wiggle(Gesture):
-    def gesture(self) -> None:
+class Wiggle(pycozmo.behavior.ThreadedBehavior):
+    def run(self) -> None:
         for angle in (20.0, -40.0, 20.0):
             self.cli.turn_in_place(math.radians(angle))
             time.sleep(1.0)
