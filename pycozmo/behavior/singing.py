@@ -64,7 +64,7 @@ class BehaviorSinging(ThreadedBehavior):
         if song is None or self.cli.singing_voice is None:
             return
         # The first song decodes the voice samples, which takes a few seconds. Do it before the get-in animation.
-        self.cli.singing_voice.render(song.notes)
+        self.cli.singing_voice.prepare(song.notes)
         self.play("Singing_GetIn")
         self.sing(song)
         self.play("Singing_GetOut")
