@@ -110,6 +110,7 @@ class AnimationController:
         self.anim_id: int | None = None
         # Whether an image, displayed with display_image(), is shown. Procedural face is paused while it is.
         self.image_displayed = False
+        self._displayed_image_pkt: protocol_encoder.DisplayImage | None = None
         self.last_image_pkt = protocol_encoder.DisplayImage(image=BLANK_IMAGE)
         self.procedural_face = procedural_face.ProceduralFaceGenerator()
         self.face_generator = iter(self.procedural_face)
@@ -117,7 +118,7 @@ class AnimationController:
         self.procedural_face_enabled = False
 
     def _clear_last_image_pkt(self) -> None:
-        self.last_image_pkt = protocol_encoder.DisplayImage(image=BLANK_IMAGE)
+        self.last_image_pkt = self._displayed_image_pkt or protocol_encoder.DisplayImage(image=BLANK_IMAGE)
 
     def start(self) -> None:
         """ Start the animation thread. """
@@ -243,12 +244,14 @@ class AnimationController:
         """ Display an image until clear_screen() is called or another image is displayed. """
         # Set before queueing, so that procedural face cannot replace the image in between.
         self.image_displayed = True
+        self._displayed_image_pkt = pkt
         self.queue.put_image(pkt)
 
     def clear_screen(self) -> None:
         """ Clear the screen and resume procedural face, if enabled. """
         self.queue.put_image(protocol_encoder.DisplayImage(image=BLANK_IMAGE))
         self.image_displayed = False
+        self._displayed_image_pkt = None
 
     def play_anim_frame(
             self,

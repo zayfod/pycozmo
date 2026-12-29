@@ -67,6 +67,16 @@ class TestAnimationControllerImages:
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
         assert self.run_frames(4) == [b"image", b"image", b"image", b"image"]
 
+    def test_displayed_image_returns_after_animation(self) -> None:
+        self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
+        assert self.run_frames(1) == [b"image"]
+        self.controller.anim_id = 1
+        self.controller._on_animation_started(self.cli, protocol_encoder.AnimationStarted(anim_id=1))
+        self.controller.play_anim_frame(None, protocol_encoder.DisplayImage(image=b"animation"), None)
+        assert self.run_frames(1) == [b"animation"]
+        self.controller._on_animation_ended(self.cli, protocol_encoder.AnimationEnded(anim_id=1))
+        assert self.run_frames(1) == [b"image"]
+
     def test_clear_screen_resumes_procedural_face(self) -> None:
         self.controller.display_image(protocol_encoder.DisplayImage(image=b"image"))
         self.run_frames(2)
