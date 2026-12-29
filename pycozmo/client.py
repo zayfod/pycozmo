@@ -523,6 +523,42 @@ class Client(event.Dispatcher):
         self.conn.send(pkt)
         self._wait_and_stop_motion(duration)
 
+    def drive_off_charger_contacts(self, stop_event: Event | None = None) -> bool:
+        """
+        Drive forward for up to five seconds. Return whether the charger contacts separated.
+        Wait for the first robot state before calling: is_on_charger is initially False.
+        Set stop_event to stop driving early.
+        """
+        return self._drive_to_charger_state(False, 60.0, 5.0, stop_event)
+
+    def backup_onto_charger(self, max_drive_time: float = 3.0, stop_event: Event | None = None) -> bool:
+        """
+        Back straight onto a charger directly behind the robot. Return whether the contacts connected.
+        Wait for the first robot state before calling: is_on_charger is initially False.
+        Stop after max_drive_time seconds or when stop_event is set.
+        """
+        return self._drive_to_charger_state(True, -30.0, max_drive_time, stop_event)
+
+    def _drive_to_charger_state(self, on_charger: bool, speed: float, timeout: float, stop_event: Event | None) -> bool:
+        if not math.isfinite(timeout):
+            raise ValueError("Drive time must be finite.")
+        if self.is_on_charger == on_charger:
+            return True
+        if stop_event is None:
+            stop_event = Event()
+        if timeout <= 0.0 or stop_event.is_set():
+            return False
+        deadline = time.monotonic() + timeout
+        try:
+            self.drive_wheels(speed, speed)
+            while self.is_on_charger != on_charger:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0 or stop_event.wait(min(remaining, 0.05)):
+                    break
+        finally:
+            self.stop_all_motors()
+        return self.is_on_charger == on_charger
+
     def drive_straight(self, distance_mm: float, speed_mmps: float) -> None:
         """ Drive straight for a distance (negative to drive backwards) and stop. Blocks until done. """
         if speed_mmps <= 0.0:

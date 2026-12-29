@@ -93,6 +93,41 @@ class TestClientMotion:
         assert pkt.speed_rad_per_sec <= robot.MAX_TURN_SPEED.radians
         assert pkt.angle_rad == pytest.approx(1.0)
 
+    @pytest.mark.parametrize("on_charger, speed", [(True, 60.0), (False, -30.0)])
+    def test_drive_until_charger_change(self, on_charger: bool, speed: float) -> None:
+        self.cli.is_on_charger = on_charger
+        drive = self.cli.drive_off_charger_contacts if on_charger else self.cli.backup_onto_charger
+        stop = Event()
+        with mock.patch.object(stop, "wait", side_effect=lambda _: setattr(self.cli, "is_on_charger", not on_charger)):
+            assert drive(stop_event=stop)
+        motion, stopped = self.conn.sent
+        assert isinstance(motion, protocol_encoder.DriveWheels)
+        assert motion.lwheel_speed_mmps == motion.rwheel_speed_mmps == speed
+        assert isinstance(stopped, protocol_encoder.StopAllMotors)
+        assert drive()
+        assert len(self.conn.sent) == 2
+
+    def test_backup_timeout(self) -> None:
+        with mock.patch("time.monotonic", side_effect=[0.0, 3.0]):
+            assert not self.cli.backup_onto_charger()
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+
+    def test_backup_canceled(self) -> None:
+        stop = Event()
+        with mock.patch.object(stop, "wait", return_value=True) as wait:
+            assert not self.cli.backup_onto_charger(stop_event=stop)
+        wait.assert_called_once()
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+        stop.set()
+        assert not self.cli.backup_onto_charger(stop_event=stop)
+        assert len(self.conn.sent) == 2
+
+    def test_backup_interrupted(self) -> None:
+        stop = Event()
+        with mock.patch.object(stop, "wait", side_effect=KeyboardInterrupt), pytest.raises(KeyboardInterrupt):
+            self.cli.backup_onto_charger(stop_event=stop)
+        assert isinstance(self.conn.sent[-1], protocol_encoder.StopAllMotors)
+
     def test_drive_straight(self) -> None:
         with mock.patch("time.sleep") as sleep:
             self.cli.drive_straight(-100.0, 50.0)
