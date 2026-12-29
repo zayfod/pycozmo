@@ -104,9 +104,9 @@ class Client(event.Dispatcher):
         self.gyro = util.Vector3(0.0, 0.0, 0.0)
         self.robot_status = 0
         self.robot_orientation = robot.RobotOrientation.ON_THREADS
-        self.robot_picked_up = False
-        self.robot_on_charger = False
-        self.robot_charging = False
+        self.is_picked_up = False
+        self.is_on_charger = False
+        self.is_charging = False
         # Raw cliff sensor readings. Cozmo has one cliff sensor, at index 0.
         self.cliff_data_raw: tuple[int, ...] = (0, 0, 0, 0)
         # Whether the head and lift motors are enabled. The robot disables them when they are forced out of position.
@@ -385,21 +385,21 @@ class Client(event.Dispatcher):
     def _on_robot_picked_up(self, cli: Any, state: bool) -> None:
         del cli
         if state:
-            self.robot_picked_up = True
+            self.is_picked_up = True
         else:
             # Robot put down - reset world frame origin.
-            self.robot_picked_up = False
+            self.is_picked_up = False
             pkt = protocol_encoder.SetOrigin(
                 pose_frame_id=self.pose_frame_id + 1, pose_origin_id=self.pose.origin_id + 1)
             self.conn.send(pkt)
 
     def _on_robot_on_charger(self, cli: Any, state: bool) -> None:
         del cli
-        self.robot_on_charger = state
+        self.is_on_charger = state
 
     def _on_robot_charging(self, cli: Any, state: bool) -> None:
         del cli
-        self.robot_charging = state
+        self.is_charging = state
 
     def _on_motor_auto_enabled(self, cli: Any, pkt: protocol_encoder.MotorAutoEnabled) -> None:
         del cli

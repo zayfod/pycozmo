@@ -25,7 +25,7 @@ class ShakingClient(FakeClient):
 
     def __init__(self, clock: FakeTime, peak_level: float, loops: int) -> None:
         super().__init__()
-        self.robot_picked_up = True
+        self.is_picked_up = True
         self.clock = clock
         self.peak_level = peak_level
         self.loops = loops
@@ -51,7 +51,7 @@ def test_shaken(peak_level: float, picked_up: bool, anims: list[str], monkeypatc
     clock = FakeTime()
     monkeypatch.setattr(react_to_robot_shaken, "time", clock)
     cli = ShakingClient(clock, peak_level, 2)
-    cli.robot_picked_up = picked_up
+    cli.is_picked_up = picked_up
     behavior = BehaviorReactToRobotShaken(cli, {"behaviorID": "Test"})  # type: ignore[arg-type]
     cli.behavior = behavior
     behavior.activate()

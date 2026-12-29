@@ -178,9 +178,21 @@ class TestClientMotion:
         self.cli.add_handler(event.EvtRobotChargingChange, self.cli._on_robot_charging)
         status = robot.RobotStatusFlag.IS_ON_CHARGER | robot.RobotStatusFlag.IS_CHARGING
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (True, True)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (True, True)
         self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
-        assert (self.cli.robot_on_charger, self.cli.robot_charging) == (False, False)
+        assert (self.cli.is_on_charger, self.cli.is_charging) == (False, False)
+
+    def test_picked_up_state(self) -> None:
+        self.cli.add_handler(event.EvtRobotPickedUpChange, self.cli._on_robot_picked_up)
+        status = robot.RobotStatusFlag.IS_PICKED_UP
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=status, cliff_data_raw=(0, 0, 0, 0)))
+        assert (self.cli.is_picked_up, len(self.conn.sent)) == (True, 0)
+        self.cli._on_robot_state(self.cli, protocol_encoder.RobotState(status=0, cliff_data_raw=(0, 0, 0, 0)))
+        assert (self.cli.is_picked_up, len(self.conn.sent)) == (False, 1)
+        set_origin, = self.conn.sent
+        assert isinstance(set_origin, protocol_encoder.SetOrigin)
+        assert set_origin.pose_frame_id == self.cli.pose_frame_id + 1
+        assert set_origin.pose_origin_id == self.cli.pose.origin_id + 1
 
     def test_lift_position(self) -> None:
         # RobotState reports the lift arm angle in radians.

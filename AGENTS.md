@@ -93,4 +93,4 @@ Robot and resources
 - `pycozmo_resources download` downloads Cozmo's resources (animations, sounds) and the WWise Vorbis codebooks.
   `PYCOZMO_DIR` selects where they are stored.
 - Behavior on the robot should be verified on a robot when possible. Before moving the robot, check that it is not on
-  its charger (`Client.robot_on_charger`). Pose and battery readings take 1-2 seconds after connecting.
+  its charger (`Client.is_on_charger`). Pose and battery readings take 1-2 seconds after connecting.
