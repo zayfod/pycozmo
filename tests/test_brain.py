@@ -1,3 +1,4 @@
+from functools import partial
 from queue import Queue
 from threading import Thread
 import time
@@ -85,6 +86,20 @@ def make_freeplay_brain(behavior_id: str | None) -> tuple[Brain, Mock, list[str]
     activated: list[str] = []
     setattr(brain, "activate_behavior", lambda b: activated.append(b.get_id()))
     return brain, freeplay, activated
+
+
+def test_queued_reaction_precedes_idle_activity(cli: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli.conn, "send", Mock())
+    idle = Mock()
+    idle.choose_behavior.return_value = Wave(cli)
+    reaction = Wave(cli)
+    brain = Brain(cli, activity=idle, reactions={"CliffDetected": reaction})
+    brain.robot_states = 1
+    brain.post_reaction("CliffDetected")
+    brain.reaction_queue.put(partial(setattr, brain, "stop_flag", True))
+    brain.reaction_thread_run()
+    idle.choose_behavior.assert_not_called()
+    assert brain.behavior is reaction
 
 
 def test_freeplay_starts_the_chosen_behavior() -> None:
