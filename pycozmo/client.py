@@ -363,6 +363,9 @@ class Client(event.Dispatcher):
         self.cliff_data_raw = tuple(pkt.cliff_data_raw)
         old_status = self.robot_status
         self.robot_status = pkt.status
+        old_orientation = self.robot_orientation
+        robot_orientation = robot.get_orientation(self.accel, self.head_angle, old_orientation)
+        self.robot_orientation = robot_orientation
         self.dispatch(event.EvtRobotStateUpdated, self)
         # Dispatch status flag change events.
         for flag, evt in event.STATUS_EVENTS.items():
@@ -370,10 +373,7 @@ class Client(event.Dispatcher):
                 state = (pkt.status & flag) != 0
                 logger.debug("%s: %i", robot.RobotStatusFlagNames[flag], state)
                 self.dispatch(evt, self, state)
-        # Orientation, from the direction of gravity.
-        robot_orientation = robot.get_orientation(self.accel, self.head_angle, self.robot_orientation)
-        if self.robot_orientation != robot_orientation:
-            self.robot_orientation = robot_orientation
+        if old_orientation != robot_orientation:
             self.dispatch(event.EvtRobotOrientationChange, self, robot_orientation)
 
     def _on_robot_picked_up(self, cli: Any, state: bool) -> None:
