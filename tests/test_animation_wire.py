@@ -67,6 +67,17 @@ class FakeAnimationController:
 
 class TestPlayAnimEnd:
 
+    def test_head_and_lift_in_one_frame(self, cli: pycozmo.Client) -> None:
+        clip = anim_encoder.AnimClip("timing", [
+            anim_encoder.AnimLiftHeight(trigger_time_ms=20, duration_ms=100, height_mm=60),
+            anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=10),
+        ])
+        controller = FakeAnimationController()
+        cli.anim_controller = controller  # type: ignore[assignment]
+        cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip))
+        _, _, packets = controller.frames[1]
+        assert [type(packet) for packet in packets] == [protocol_encoder.AnimHead, protocol_encoder.AnimLift]
+
     def test_last_keyframe_finishes_before_end(self, cli: pycozmo.Client) -> None:
         clip = anim_encoder.AnimClip("end", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=0),
