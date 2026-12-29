@@ -4,9 +4,13 @@ Cozmo audio encoding. See docs/audio.md for the sample format and rate.
 
 """
 
+import pathlib
+import shutil
 import struct
-import wave
+import subprocess
+import tempfile
 import time
+import wave
 
 import numpy as np
 
@@ -18,6 +22,7 @@ __all__ = [
     "SAMPLES_PER_FRAME",
     "SAMPLE_RATE",
 
+    "load_speech",
     "load_wav",
     "encode_pcm",
     "encode_sample",
@@ -28,6 +33,18 @@ __all__ = [
 SAMPLES_PER_FRAME = 744
 #: Audio sample rate - one OutputAudio packet per 30 Hz animation frame.
 SAMPLE_RATE = 22320
+
+
+def load_speech(text: str, *, voice: str = "en") -> list[protocol_encoder.OutputAudio]:
+    """ Synthesize plain text with eSpeak NG and encode it for Cozmo. Requires espeak-ng on PATH. """
+    executable = shutil.which("espeak-ng")
+    if executable is None:
+        raise FileNotFoundError("Text-to-speech requires espeak-ng on PATH.")
+    with tempfile.TemporaryDirectory() as directory:
+        filename = str(pathlib.Path(directory) / "speech.wav")
+        subprocess.run([executable, "--stdin", "-b", "1", "-v", voice, "-w", filename],
+                       input=text.encode("utf-8"), check=True)
+        return load_wav(filename)
 
 
 def load_wav(filename: str) -> list[protocol_encoder.OutputAudio]:
