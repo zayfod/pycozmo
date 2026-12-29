@@ -26,6 +26,10 @@ from .json_loader import index_files, load_json_file
 
 
 __all__ = [
+    "BODY_TRACK_PACKETS",
+    "HEAD_TRACK_PACKETS",
+    "LIFT_TRACK_PACKETS",
+
     "PreprocessedClip",
     "AnimationGroupMember",
     "AnimationGroup",
@@ -34,6 +38,19 @@ __all__ = [
     "load_cube_animation_groups",
     "load_backpack_light_patterns"
 ]
+
+
+#: Packet types of the body track: driving and turning.
+BODY_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (
+    protocol_encoder.AnimBody,
+    protocol_encoder.DriveWheels,
+    protocol_encoder.RecordHeading,
+    protocol_encoder.TurnToRecordedHeading,
+)
+#: Packet types of the head track.
+HEAD_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (protocol_encoder.AnimHead, )
+#: Packet types of the lift track.
+LIFT_TRACK_PACKETS: tuple[type[protocol_encoder.Packet], ...] = (protocol_encoder.AnimLift, )
 
 
 class PreprocessedClip:
