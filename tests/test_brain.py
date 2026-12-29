@@ -20,7 +20,7 @@ def test_brain_skips_disabled_reaction_triggers(
         trigger: str, activated: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
     brain = Brain.__new__(Brain)
     brain.behavior = BehaviorReactToOnCharger(FakeClient(), {"behaviorID": "ReactToOnCharger"})  # type: ignore[arg-type]
-    brain.reaction_trigger_beahvior_map = {
+    brain.reaction_trigger_behavior_map = {
         "Hiccup": ReactionTrigger("Hiccup", "Hiccup"),
         "RobotPickedUp": ReactionTrigger("RobotPickedUp", "ReactToPickup"),
     }

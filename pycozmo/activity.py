@@ -237,22 +237,6 @@ class BehaviorsActivity(Activity):
             strategy_config=data['activityStrategy'])
 
 
-class VoiceCommandActivity(Activity):
-    """ Voice command activity. """
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Self:
-        """ Create from JSON data. """
-        return cls(
-            activity_id=data['activityID'],
-            activity_type=data['activityType'],
-            strategy=data['activityStrategy']['type'],
-            strategy_config=data['activityStrategy'])
-
-
 class FeedingActivity(Activity):
     """ Feeding activity. """
 
@@ -544,10 +528,7 @@ def get_priority(sub_activity: dict[str, Any]) -> float:
 
 def from_dict(info: dict[str, Any]) -> Activity:
     """ Create an activity of the right type from its JSON data. """
-    if info['activityType'] == 'VoiceCommand':
-        return VoiceCommandActivity.from_json(info)
-
-    elif info['activityType'] == 'BehaviorsOnly':
+    if info['activityType'] == 'BehaviorsOnly':
         return BehaviorsActivity.from_json(info)
 
     elif info['activityType'] == 'Feeding':
