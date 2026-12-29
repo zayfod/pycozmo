@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Follow a wide strip of black tape on a light floor for 30 seconds.
+Follow a strip of black tape on a light floor for up to 30 seconds.
 Start off the charger, facing along the line, in a clear area away from edges.
 """
 
@@ -14,25 +14,27 @@ from PIL import Image
 import pycozmo
 
 
-frames: deque[Image.Image] = deque(maxlen=1)
+frames: deque[tuple[float, Image.Image]] = deque(maxlen=1)
 
 
 def on_image(cli: pycozmo.Client, image: Image.Image) -> None:
-    frames.append(image)
+    frames.append((time.monotonic(), image))
 
 
-def wheel_speeds(image: Image.Image) -> tuple[float, float]:
-    """ Steer toward the center of the dark pixels in a strip below the image center. """
+def line_offset(image: Image.Image) -> float | None:
+    """ Return the line center from -1 (left) to 1 (right), or None when there is no clear line. """
     gray = np.asarray(image.convert("L"))
     height, width = gray.shape
-    strip = gray[height * 2 // 3:height * 3 // 4]
-    _, mask = cv2.threshold(strip, 80, 255, cv2.THRESH_BINARY_INV)
+    # Ignore dark lens edges: use columns 60 to 260 on Cozmo's 320-pixel image.
+    strip = gray[height * 2 // 3:height * 3 // 4, width * 3 // 16:width * 13 // 16]
+    _, mask = cv2.threshold(strip, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
     moments = cv2.moments(mask, binaryImage=True)
-    if not 0.02 < moments["m00"] / mask.size < 0.5:
-        return 0.0, 0.0
-    center = moments["m10"] / moments["m00"]
-    turn = 40.0 * (center - width / 2) / (width / 2)
-    return 40.0 + turn, 40.0 - turn
+    if not 0 < moments["m00"] < mask.size:
+        return None
+    if cv2.mean(strip, mask=cv2.bitwise_not(mask))[0] - cv2.mean(strip, mask=mask)[0] < 30:
+        return None
+    half_width = (strip.shape[1] - 1) / 2
+    return float((moments["m10"] / moments["m00"] - half_width) / half_width)
 
 
 with pycozmo.connect() as cli:
@@ -45,15 +47,45 @@ with pycozmo.connect() as cli:
 
     deadline = time.monotonic() + 30.0
     last_frame = time.monotonic()
+    camera_paused = False
+    last_line = time.monotonic()
+    search_turn = 0.0
     try:
         while time.monotonic() < deadline:
-            if cli.robot_on_charger or cli.robot_picked_up or cli.is_cliff_detected:
+            if cli.is_on_charger:
+                print("Stopping: Cozmo is on the charger.")
                 break
+            if cli.is_picked_up:
+                print("Stopping: Cozmo was picked up.")
+                break
+            if cli.is_cliff_detected:
+                print("Stopping: cliff detected.")
+                break
+
             if frames:
-                last_frame = time.monotonic()
-                cli.drive_wheels(*wheel_speeds(frames.pop()))
-            elif time.monotonic() - last_frame > 0.3:
-                break
+                last_frame, image = frames.pop()
+                if time.monotonic() - last_frame <= 0.3:
+                    if camera_paused:
+                        print("Camera images resumed.")
+                    camera_paused = False
+                    offset = line_offset(image)
+                    if offset is not None:
+                        last_line = last_frame
+                        search_turn = 25.0 if offset > 0 else -25.0 if offset < 0 else search_turn
+                        speed = 40.0 * (1.0 - abs(offset))
+                        turn = 100.0 * offset
+                        cli.drive_wheels(speed + turn, speed - turn)
+                    elif time.monotonic() - last_line < 3.0:
+                        cli.drive_wheels(search_turn, -search_turn)
+                    else:
+                        print("Stopping: no line for 3 seconds.")
+                        break
+            if time.monotonic() - last_frame > 0.3 and not camera_paused:
+                cli.stop_all_motors()
+                print("Paused: no recent camera images. Waiting for the camera.")
+                camera_paused = True
             time.sleep(0.02)
+        else:
+            print("Stopping: 30-second run complete.")
     finally:
         cli.stop_all_motors()

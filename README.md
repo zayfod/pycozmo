@@ -143,7 +143,6 @@ Basic:
 - [display_image.py](examples/display_image.py) - demonstrates visualization of image files on Cozmo's display
 - [events.py](examples/events.py) - demonstrates event handling
 - [camera.py](examples/camera.py) - demonstrates capturing a camera image 
-- [line_follower.py](examples/line_follower.py) - follows a dark line on a light floor using OpenCV
 - [go_to_pose.py](examples/go_to_pose.py) - demonstrates moving to a specific pose (position and orientation) 
 - [path.py](examples/path.py) - demonstrates following a predefined path
 - [imu.py](examples/imu.py) - demonstrates reading Cozmo's accelerometer and gyroscope
@@ -156,6 +155,7 @@ Advanced:
     Logitech Gamepad F310
 - [video.py](examples/video.py) - demonstrates visualizing video captured from the camera back on display
 - [motion.py](examples/motion.py) - demonstrates camera motion detection: Cozmo's eyes look toward motion
+- [line_follower.py](examples/line_follower.py) - follows a dark line on a light floor using OpenCV
 - [cube_acceleration.py](examples/cube_acceleration.py) - demonstrates streaming light cube accelerometer readings
 - [cube_lights.py](examples/cube_lights.py) - demonstrates cube connection and LED control
 - [cube_light_animation.py](examples/cube_light_animation.py) - demonstrates cube LED animation control

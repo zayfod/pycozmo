@@ -43,8 +43,8 @@ class FakeClient:
         self.anims: list[str] = []
         self.turns: list[float] = []
         self.drives: list[float] = []
-        self.robot_picked_up = False
-        self.robot_on_charger = False
+        self.is_picked_up = False
+        self.is_on_charger = False
         self.robot_orientation = robot.RobotOrientation.ON_THREADS
         self.accel = util.Vector3(0.0, 0.0, robot.GRAVITY)
         self.pose_pitch = util.Angle(degrees=0.0)

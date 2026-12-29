@@ -74,5 +74,5 @@ class BehaviorReactToRobotShaken(BehaviorReactToRobotOrientation):
             self.play("DizzyReactionMedium")
         else:
             self.play("DizzyReactionSoft")
-        if self.cli.robot_picked_up:
+        if self.cli.is_picked_up:
             self.play("DizzyStillPickedUp")

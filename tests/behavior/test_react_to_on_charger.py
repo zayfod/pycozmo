@@ -11,7 +11,7 @@ class TestReactToOnCharger:
 
     def setup_method(self) -> None:
         self.cli = FakeClient()
-        self.cli.robot_on_charger = True
+        self.cli.is_on_charger = True
 
     def teardown_method(self) -> None:
         self.behavior.deactivate()
@@ -32,7 +32,7 @@ class TestReactToOnCharger:
 
     def test_leave_charger(self) -> None:
         self.create(300.0)
-        threading.Timer(0.2, setattr, (self.cli, "robot_on_charger", False)).start()
+        threading.Timer(0.2, setattr, (self.cli, "is_on_charger", False)).start()
         self.behavior.activate()
         assert self.cli.conn.done.wait(5.0)
         assert self.cli.anims == ["PlacedOnCharger"]

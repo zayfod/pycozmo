@@ -202,7 +202,7 @@ class Brain:
         if self.shake_detector.update(now, cli.accel):
             self.shake_posted = False
         # The robot reports that it is picked up up to 0.6 s after shaking starts.
-        if self.shake_detector.shaken and cli.robot_picked_up and not self.shake_posted:
+        if self.shake_detector.shaken and cli.is_picked_up and not self.shake_posted:
             self.shake_posted = True
             self.post_reaction("RobotShaken")
         if self.orientation_filter.update(now, cli.robot_orientation, steady=not self.shake_detector.shaken):
@@ -210,7 +210,7 @@ class Brain:
 
     def on_cliff_detected(self, cli: client.Client, state: bool) -> None:
         """ React to a cliff while moving. """
-        if state and not cli.robot_picked_up and cli.are_wheels_moving:
+        if state and not cli.is_picked_up and cli.are_wheels_moving:
             self.post_reaction("CliffDetected")
 
     def on_robot_picked_up_change(self, cli: client.Client, state: bool) -> None:
@@ -234,7 +234,7 @@ class Brain:
 
     def can_move(self) -> bool:
         """ Return whether the robot is free to move: idle, not picked up and not on the charger. """
-        return self.behavior is None and not self.cli.robot_on_charger and not self.cli.robot_picked_up
+        return self.behavior is None and not self.cli.is_on_charger and not self.cli.is_picked_up
 
     def on_motion_detected(self, cli: client.Client, motion: motion_detector.Motion) -> None:
         """ Pounce on motion when idle. """
@@ -359,9 +359,9 @@ class Brain:
 
     def update_activity(self) -> None:
         """ Start the behavior that the activity chooses, when no behavior runs and the robot is free. """
-        if self.robot_states == 0 or self.behavior is not None or self.cli.robot_picked_up:
+        if self.robot_states == 0 or self.behavior is not None or self.cli.is_picked_up:
             return
-        if self.cli.robot_on_charger and self.placed_on_charger:
+        if self.cli.is_on_charger and self.placed_on_charger:
             return
         context = behavior.BehaviorContext(time.monotonic(), self.activity.start_time, self.drive_off_charger_time)
         b = self.activity.choose_behavior(context, self.behaviors)
