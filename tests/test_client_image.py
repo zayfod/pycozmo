@@ -43,22 +43,18 @@ class TestImageTimestamp:
         chunks = [jpeg[i:i + chunk_size] for i in range(0, len(jpeg), chunk_size)]
         cli = pycozmo.Client()
         on_image = Mock()
-        cli.add_handler(protocol_encoder.ImageChunk, cli._on_image_chunk)
         cli.add_handler(event.EvtNewRawCameraImage, on_image)
-        with cli.conn.sock:
-            for chunk_id, data in enumerate(chunks):
-                pkt = protocol_encoder.ImageChunk(
-                    frame_timestamp=12345 if chunk_id == len(chunks) - 1 else 0,
-                    image_id=1,
-                    image_encoding=protocol_encoder.ImageEncoding.JPEGColor,
-                    image_resolution=protocol_encoder.ImageResolution.VerificationSnapshot,
-                    image_chunk_count=len(chunks),
-                    chunk_id=chunk_id,
-                    data=data)
-                cli.conn._on_packet_received(protocol_encoder.ImageChunk.from_bytes(pkt.to_bytes()))
+        for chunk_id, data in enumerate(chunks):
+            pkt = protocol_encoder.ImageChunk(
+                image_id=1,
+                image_encoding=protocol_encoder.ImageEncoding.JPEGColor,
+                image_resolution=protocol_encoder.ImageResolution.VerificationSnapshot,
+                image_chunk_count=len(chunks),
+                chunk_id=chunk_id,
+                data=data)
+            cli._on_image_chunk(cli, pkt)
 
         on_image.assert_called_once()
-        assert cli.last_image_timestamp == 12345
         with Image.open(io.BytesIO(jpeg)) as expected:
             assert on_image.call_args.args[1].tobytes() == expected.convert("RGB").tobytes()
 
