@@ -87,12 +87,14 @@ class BehaviorChooser:
 
     def get_score(self, index: int, now: float) -> float:
         """ Return the score of a behavior, given by index, with its repetition penalty. """
-        score = self.scores[index]
+        return self.scores[index] * self._repetition_multiplier(index, now)
+
+    def _repetition_multiplier(self, index: int, now: float) -> float:
         penalty = self.repetition_penalties[index]
         last_run_time = self.last_run_times.get(self.behavior_ids[index])
         if penalty is not None and last_run_time is not None:
-            score *= penalty.evaluate(now - last_run_time)
-        return score
+            return penalty.evaluate(now - last_run_time)
+        return 1.0
 
     def choose(self, context: behavior.BehaviorContext,
                behaviors: Mapping[str, behavior.Behavior] | None = None) -> behavior.Behavior | None:
@@ -105,7 +107,7 @@ class BehaviorChooser:
             if b is not None and b.wants_to_run(context):
                 candidates[i] = b
         if self.choice_type == 'StrictPriority':
-            return next(iter(candidates.values()), None)
+            return next((b for i, b in candidates.items() if self._repetition_multiplier(i, context.now) > 0.0), None)
         if self.choice_type == 'Scoring':
             scores = {i: self.get_score(i, context.now) for i in candidates}
             scores = {i: score for i, score in scores.items() if score > 0.0}
