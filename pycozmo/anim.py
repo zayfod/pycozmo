@@ -179,25 +179,27 @@ class PreprocessedClip:
                 pass
             else:
                 raise RuntimeError("Unexpected keyframe type '{}'".format(type(keyframe)))
-        cls._add_faces(keyframes, faces)
         duration_ms = max((getattr(keyframe, "trigger_time_ms", 0) + getattr(keyframe, "duration_ms", 0)
                            for keyframe in clip.keyframes), default=0)
-        # Sprites are added last, so that they take precedence over procedural faces.
+        sprite_ranges = []
         for sprite_anim in sprite_anims:
             sprites = anim_renderer.load_face_sprites(face_anim_dir, sprite_anim.anim_name)
             if face_anim_dir is not None and not sprites:
                 logger.warning("Failed to find face animation {}.".format(sprite_anim.anim_name))
+            start = sprite_anim.trigger_time_ms
+            sprite_ranges.append(range(start, start + len(sprites) * FRAME_MS))
             for i, sprite in enumerate(sprites):
-                t = sprite_anim.trigger_time_ms + i * FRAME_MS
+                t = start + i * FRAME_MS
                 keyframes[t].append(cls._image_pkt(Image.fromarray(np.array(sprite)[::2])))
                 duration_ms = max(duration_ms, t + FRAME_MS)
+        cls._add_faces(keyframes, faces, sprite_ranges)
         ppclip = cls(keyframes=keyframes, duration_ms=duration_ms)
         return ppclip
 
 
     @classmethod
     def _add_faces(cls, keyframes: dict[int, list[protocol_encoder.Packet]],
-                   faces: list[anim_encoder.AnimProceduralFace]) -> None:
+                   faces: list[anim_encoder.AnimProceduralFace], sprite_ranges: list[range]) -> None:
         """
         Add images of procedural face keyframes, and of the faces in between, interpolated linearly, one per
         animation frame, as the Cozmo app does.
@@ -205,13 +207,16 @@ class PreprocessedClip:
         faces = sorted(faces, key=lambda kf: kf.trigger_time_ms)
         for i, face in enumerate(faces):
             params = np.array(face.face_params(), dtype=np.float64)
-            keyframes[face.trigger_time_ms].append(cls._face_image_pkt(params))
+            if not any(face.trigger_time_ms in interval for interval in sprite_ranges):
+                keyframes[face.trigger_time_ms].append(cls._face_image_pkt(params))
             if i + 1 == len(faces):
                 break
             t0, t1 = face.trigger_time_ms, faces[i + 1].trigger_time_ms
             next_params = np.array(faces[i + 1].face_params(), dtype=np.float64)
             # Only whole frames before the next keyframe, so that the clip keeps its timing.
             for t in range(t0 + FRAME_MS, t1 - FRAME_MS + 1, FRAME_MS):
+                if any(t in interval for interval in sprite_ranges):
+                    continue
                 x = (t - t0) / (t1 - t0)
                 keyframes[t].append(cls._face_image_pkt(params + x * (next_params - params)))
 
