@@ -29,3 +29,34 @@ def test_object_connected_change() -> None:
         call(cli, 1, 123, cube, False),
         call(cli, 1, 123, cube, True),
     ]
+
+
+def test_object_tapped() -> None:
+    with patch("pycozmo.conn.Connection"):
+        cli = pycozmo.Client()
+    handler = Mock()
+    cli.add_handler(pycozmo.EvtObjectTapped, handler)
+
+    # Decode a report with the wire format's signed tap readings.
+    pkt = protocol.ObjectTapped.from_bytes(b"\x78\x56\x34\x12\x02\x00\x00\x00\x03\x04\x80\x7f")
+    cli._on_object_tapped(cli, pkt)
+    cli._on_object_tapped(cli, protocol.ObjectTapped(timestamp=123, object_id=1, num_taps=1,
+                                                     tap_time=0, tap_neg=-1, tap_pos=0))
+
+    assert handler.call_args_list == [
+        call(cli, 2, 0x12345678, 3, 4, -128, 127),
+        call(cli, 1, 123, 1, 0, -1, 0),
+    ]
+    assert cli.connected_objects == {}
+
+
+def test_object_tapped_registration() -> None:
+    with patch("pycozmo.conn.Connection"):
+        cli = pycozmo.Client()
+    handler = Mock()
+    cli.add_handler(event.EvtObjectTapped, handler)
+    cli.start()
+    pkt = protocol.ObjectTapped(timestamp=123, object_id=2, num_taps=1)
+    cli.dispatch(protocol.ObjectTapped, cli, pkt)
+
+    handler.assert_called_once_with(cli, 2, 123, 1, 0, 0, 0)

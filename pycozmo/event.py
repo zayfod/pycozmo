@@ -44,6 +44,7 @@ __all__ = [
     "EvtRobotStateUpdated",
     "EvtRobotOrientationChange",
     "EvtObjectConnectedChange",
+    "EvtObjectTapped",
     "EvtAudioCompleted",
     "EvtAnimationCompleted",
     "EvtReactionTrigger",
@@ -201,6 +202,14 @@ class EvtRobotOrientationChange(Event):
 
 class EvtObjectConnectedChange(Event):
     """ Triggered after an object connection changes. Passes client, object ID, factory ID, object type and state. """
+
+
+class EvtObjectTapped(Event):
+    """ Triggered by an ObjectTapped report.
+
+    Passes client, object ID, robot timestamp, tap count, tap time, negative and positive tap readings.
+    The numeric values are the original protocol fields, without unit conversions.
+    """
 
 
 class EvtAudioCompleted(Event):

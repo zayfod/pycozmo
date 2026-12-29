@@ -59,3 +59,6 @@ The robot's body, not the cube, runs light patterns. It interpolates `LightState
 
 The body also filters cube acceleration and detects movement, orientation changes and taps. It reports them with the
 messages listed above.
+
+Applications can subscribe to `pycozmo.EvtObjectTapped` with `Client.add_handler()`. The callback receives the client,
+object ID, robot timestamp, tap count, tap time, and the negative and positive tap readings from `ObjectTapped`.
