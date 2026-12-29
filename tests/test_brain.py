@@ -288,6 +288,23 @@ def test_brain_with_own_activity_and_reactions(monkeypatch: pytest.MonkeyPatch) 
     assert brain.behavior is surprise
 
 
+def test_custom_freeplay_cooldown_uses_brain_needs() -> None:
+    cli = Mock()
+    chooser = activity.BehaviorChooser("Scoring")
+    wave = Wave(cli)
+    chooser.add(wave)
+    waving = activity.NeedBasedCooldownActivity("Wave", chooser, strategy_config={
+        "startInCooldown": True,
+        "needCooldownGraph": {"nodes": [{"x": 0.0, "y": 10.0}, {"x": 1.0, "y": 60.0}]},
+    })
+    freeplay = activity.FreeplayActivity("", "", "", "", [{"activityID": "Wave"}], activity_id="Freeplay")
+    freeplay.activities = {"Wave": waving}
+    brain = Brain(cli, activity=freeplay)
+    brain.needs.set_level("Play", 0.0)
+    assert freeplay.choose_sub_behavior(freeplay.activities, {}, 0.0) is None
+    assert freeplay.choose_sub_behavior(freeplay.activities, {}, 10.0) is wave
+
+
 def test_brain_updates_needs(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = Mock(return_value=0.0)
     monkeypatch.setattr(time, "monotonic", clock)

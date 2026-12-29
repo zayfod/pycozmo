@@ -93,6 +93,10 @@ class Brain:
             activity = self.load_resources()
         #: Activity that chooses the next behavior when no behavior runs.
         self.activity = activity
+        if isinstance(activity, activity_module.FreeplayActivity):
+            for act in activity.activities.values():
+                if isinstance(act, activity_module.NeedBasedCooldownActivity) and act.needs is None:
+                    act.needs = self.needs
 
         self.cli.add_handler(event.EvtBehaviorDone, self.on_behavior_done)
         self.cli.add_handler(event.EvtRobotStateUpdated, self.on_robot_state_updated)
@@ -140,9 +144,6 @@ class Brain:
         self.emotion_types = emotions.load_emotion_types(resource_dir)
         self.emotion_events = emotions.load_emotion_events(resource_dir)
         self.needs = needs_module.Needs(needs_module.load_needs_config(resource_dir))
-        for act in self.activities.values():
-            if isinstance(act, activity_module.NeedBasedCooldownActivity):
-                act.needs = self.needs
         self.cli.load_anims()
         self.vision_config = json_loader.load_json_file(
             os.path.join(resource_dir, "cozmo_resources", "config", "engine", "vision_config.json"))
