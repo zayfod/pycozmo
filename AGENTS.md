@@ -39,7 +39,9 @@ Code layout
 - `pycozmo/CozmoAnim/`: generated FlatBuffers code, excluded from linting.
 - `pycozmo/tools/`: command-line tools, installed as `pycozmo_*` commands through `[project.scripts]` in
   `pyproject.toml`. `pycozmo/tools/protocol_generator.py` is a development tool and is not installed as a command.
-- `examples/`: runnable scripts.
+- `examples/`: runnable scripts. Examples are beginner-friendly demos of one feature: short flat scripts in the style
+  of the existing ones, without error handling beyond what the demo needs, and without tests. List new examples in
+  README.md.
 - `tests/`: pytest tests, laid out like the package. Shared test helpers are modules in `tests/`.
 - `docs/`: protocol and hardware notes in Markdown. `docs/source/`: Sphinx API docs. Add new modules to
   `docs/source/api.rst`.
@@ -52,10 +54,13 @@ Order each module as: module docstring, imports (standard library, third-party, 
 Conventions
 -----------
 
-- Every library change adds a short entry at the end of the "Unreleased" section of [CHANGES.md](CHANGES.md), with
-  continuation lines indented by 4 spaces. Credit outside contributors there ("thanks to Name / @login", or
-  "@login" without a name) and with a `Co-authored-by` trailer. The release notes are the release's CHANGES.md
-  section, so GitHub links and notifies the contributors once, when the release is published.
+- Don't edit [CHANGES.md](CHANGES.md) in pull requests: entries in the same place make every open pull request
+  conflict. Describe the change in the pull request title and description instead, and call out public API changes.
+- CHANGES.md is written when a release is prepared, from the commits since the last tag. Group the entries as in
+  earlier releases, with continuation lines indented by 4 spaces. Credit outside contributors ("thanks to Name /
+  @login", or "@login" without a name). The release notes are the release's CHANGES.md section, so GitHub links and
+  notifies the contributors once, when the release is published.
+- Credit outside contributors in commits with a `Co-authored-by` trailer.
 - Documentation for a change goes in the same pull request. Keep docs high-level and short.
 - Add a test for every fix. Tests must not need a robot or the Cozmo resources; tests that use the resources are
   skipped when they are absent.
@@ -64,7 +69,7 @@ Conventions
 - Avoid real-time sleeps in tests: patch `time` or drive the code step by step instead.
 - Check assumptions about Cozmo's resources (value ranges, formats) against the real files, in tests that are
   skipped when the resources are absent.
-- Keep public API changes deliberate and listed in CHANGES.md.
+- Keep public API changes deliberate and call them out in the pull request description.
 - Don't use nested functions. Use methods or module-level functions instead.
 - Don't use `assert` to check data from files or the robot: `python -O` removes asserts. Raise `ValueError`.
 - Open text files with `encoding="utf-8"`.
