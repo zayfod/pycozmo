@@ -125,8 +125,11 @@ class MotionDetector:
         """
         cur = self._prepare(im)
         prev = self._prev
+        if prev is not None and prev.shape != cur.shape:
+            self.reset()
+            prev = None
         self._prev = cur
-        if prev is None or prev.shape != cur.shape:
+        if prev is None:
             return None, []
 
         mask = self._changed(cur, prev)
