@@ -276,8 +276,8 @@ class Dispatcher:
                                              if not handler.one_shot]
         for handler in handlers:
             handler.f(*args, **kwargs)
-        # Dispatch to child dispatchers.
-        for child in self.dispatch_children:
+        # A child may detach itself while it handles the event.
+        for child in self.dispatch_children.copy():
             child.dispatch(event, *args, **kwargs)
 
     def wait_for(self, evt: Any, timeout: float | None = None) -> None:
