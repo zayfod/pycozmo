@@ -22,8 +22,9 @@ class FakeConnection:
 
 class TestClientMotion:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
         self.conn = FakeConnection()
         self.cli.conn = self.conn  # type: ignore[assignment]
 
@@ -48,6 +49,18 @@ class TestClientMotion:
         assert isinstance(pkt, protocol_encoder.DriveWheels)
         assert (pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps) == (-30.0, 50.0)
         assert (pkt.lwheel_accel_mmps2, pkt.rwheel_accel_mmps2) == expected
+
+    @pytest.mark.parametrize("method, args, packet_type", [
+        ("drive_wheels", (30.0, 30.0), protocol_encoder.DriveWheels),
+        ("drive_arc", (30.0, 100), protocol_encoder.DriveArc),
+        ("turn_in_place_at_speed", (1.0,), protocol_encoder.DriveArc),
+    ])
+    def test_interrupted_timed_motion_stops_motors(
+            self, method: str, args: tuple[float, ...], packet_type: type[protocol_encoder.Packet]) -> None:
+        with mock.patch("time.sleep", side_effect=KeyboardInterrupt) as sleep, pytest.raises(KeyboardInterrupt):
+            getattr(self.cli, method)(*args, duration=1.0)
+        sleep.assert_called_once_with(1.0)
+        assert [type(pkt) for pkt in self.conn.sent] == [packet_type, protocol_encoder.StopAllMotors]
 
     def test_drive_arc(self) -> None:
         self.cli.drive_arc(50.0, -100)
@@ -184,9 +197,7 @@ class TestMotorAutoEnabled:
         assert not pkt.enabled
         assert protocol_encoder.PACKETS_BY_ID[0xd8] == protocol_encoder.MotorAutoEnabled
 
-    def test_client_state_and_events(self, request: pytest.FixtureRequest) -> None:
-        cli = pycozmo.Client()
-        request.addfinalizer(cli.conn.sock.close)
+    def test_client_state_and_events(self, cli: pycozmo.Client) -> None:
         changes = []
         cli.add_handler(event.EvtLiftMotorEnabledChange, lambda _, state: changes.append(("lift", state)))
         cli.add_handler(event.EvtHeadMotorEnabledChange, lambda _, state: changes.append(("head", state)))

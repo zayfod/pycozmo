@@ -146,8 +146,7 @@ def test_completion_of_replaced_behavior_is_ignored() -> None:
     cli.deactivate_behavior.assert_not_called()
 
 
-def test_client_detaches_behavior_after_failed_activation(monkeypatch: pytest.MonkeyPatch) -> None:
-    cli = Client()
+def test_client_detaches_behavior_after_failed_activation(monkeypatch: pytest.MonkeyPatch, cli: Client) -> None:
     behavior = Behavior(cli, {"behaviorID": "TestBehavior"})
     observer = event.Dispatcher()
     cli.add_child_dispatcher(observer)
@@ -155,30 +154,27 @@ def test_client_detaches_behavior_after_failed_activation(monkeypatch: pytest.Mo
     behavior.add_handler(event.EvtRobotStateUpdated, handler)
     monkeypatch.setattr(behavior, "activate", Mock(side_effect=ValueError("Missing animation")))
 
-    with cli.conn.sock:
-        with pytest.raises(ValueError, match="Missing animation"):
-            cli.activate_behavior(behavior)
-        cli.dispatch(event.EvtRobotStateUpdated, cli)
+    with pytest.raises(ValueError, match="Missing animation"):
+        cli.activate_behavior(behavior)
+    cli.dispatch(event.EvtRobotStateUpdated, cli)
 
     handler.assert_not_called()
     assert cli.dispatch_children == [observer]
 
 
-def test_brain_can_retry_after_failed_activation(monkeypatch: pytest.MonkeyPatch) -> None:
-    cli = Client()
+def test_brain_can_retry_after_failed_activation(monkeypatch: pytest.MonkeyPatch, cli: Client) -> None:
     brain = Brain.__new__(Brain)
     brain.cli = cli
     brain.behavior = None
     behavior = Behavior(cli, {"behaviorID": "TestBehavior"})
     monkeypatch.setattr(behavior, "activate", Mock(side_effect=[ValueError("Missing animation"), None]))
 
-    with cli.conn.sock:
-        with pytest.raises(ValueError, match="Missing animation"):
-            brain.activate_behavior(behavior)
-        assert brain.can_move()
+    with pytest.raises(ValueError, match="Missing animation"):
         brain.activate_behavior(behavior)
-        assert not brain.can_move()
-        assert cli.dispatch_children == [behavior]
+    assert brain.can_move()
+    brain.activate_behavior(behavior)
+    assert not brain.can_move()
+    assert cli.dispatch_children == [behavior]
 
 
 @pytest.mark.parametrize("states,placed,reactions", [(1, False, []), (2, True, ["PlacedOnCharger"])])

@@ -9,7 +9,7 @@ from pycozmo import protocol_encoder
 from pycozmo import util
 
 
-def test_play_anim_after_reloading_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_play_anim_after_reloading_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Client) -> None:
     monkeypatch.setenv("PYCOZMO_DIR", str(tmp_path))
     anim_dir = util.get_cozmo_anim_dir()
     anim_dir.mkdir(parents=True)
@@ -19,8 +19,7 @@ def test_play_anim_after_reloading_resources(tmp_path: Path, monkeypatch: pytest
     (maps / "AnimationTriggerMap.json").write_text('{"Pairs": []}', encoding="utf-8")
     path = str(anim_dir / "clip.bin")
 
-    cli = Client()
-    with cli.conn.sock, patch.object(cli, "play_anim_ppclip") as play:
+    with patch.object(cli, "play_anim_ppclip") as play:
         for angle in (10, 20):
             clip = anim_encoder.AnimClip("clip", [anim_encoder.AnimHeadAngle(angle_deg=angle)])
             anim_encoder.AnimClips([clip]).to_fb_file(path)
