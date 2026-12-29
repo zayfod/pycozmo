@@ -10,12 +10,10 @@ from pycozmo import protocol_encoder
 
 class TestWaitForRobot:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
         self.cli.robot_fw_sig = {"version": "test"}
-
-    def teardown_method(self) -> None:
-        self.cli.conn.sock.close()
 
     def check_not_ready_during_initialization(self) -> None:
         assert self.cli.serial_number == 123

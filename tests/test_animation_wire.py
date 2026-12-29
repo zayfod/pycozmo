@@ -67,7 +67,7 @@ class FakeAnimationController:
 
 class TestPlayAnimEnd:
 
-    def test_last_keyframe_finishes_before_end(self) -> None:
+    def test_last_keyframe_finishes_before_end(self, cli: pycozmo.Client) -> None:
         clip = anim_encoder.AnimClip("end", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=0),
             anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=990, angle_deg=-20),
@@ -75,7 +75,6 @@ class TestPlayAnimEnd:
         ppclip = PreprocessedClip.from_anim_clip(clip)
         assert ppclip.duration_ms == 1320
 
-        cli = pycozmo.Client()
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(ppclip)
         frames = cli.anim_controller.frames  # type: ignore[attr-defined]
@@ -86,13 +85,12 @@ class TestPlayAnimEnd:
                         if any(isinstance(pkt, protocol_encoder.AnimHead) for pkt in pkts or ()))
         assert (len(frames) - 1 - last_head) * 33 >= 990
 
-    def test_keyframe_timing(self) -> None:
+    def test_keyframe_timing(self, cli: pycozmo.Client) -> None:
         clip = anim_encoder.AnimClip("timing", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=33, angle_deg=0),
             anim_encoder.AnimHeadAngle(trigger_time_ms=33, duration_ms=33, angle_deg=10),
             anim_encoder.AnimHeadAngle(trigger_time_ms=330, duration_ms=33, angle_deg=20),
         ])
-        cli = pycozmo.Client()
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip))
         frames = cli.anim_controller.frames  # type: ignore[attr-defined]
@@ -104,8 +102,12 @@ class TestPlayAnimEnd:
 
 class TestPlayAnimAudio:
 
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
+
     def play(self, clip: anim_encoder.AnimClip, num_audio_pkts: int) -> list[tuple[Any, Any, Any]]:
-        cli = pycozmo.Client()
+        cli = self.cli
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         audio_pkts = audio.encode_pcm(np.zeros(num_audio_pkts * audio.SAMPLES_PER_FRAME, dtype=np.int16))
         cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip), audio_pkts)
@@ -143,8 +145,11 @@ class TestInitAnimController:
 
 class TestPlayAnimTracks:
 
-    @staticmethod
-    def sent_types(ignore_body_track: bool = False, ignore_head_track: bool = False,
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
+
+    def sent_types(self, ignore_body_track: bool = False, ignore_head_track: bool = False,
                    ignore_lift_track: bool = False) -> set[str]:
         clip = anim_encoder.AnimClip("tracks", [
             anim_encoder.AnimHeadAngle(trigger_time_ms=0, duration_ms=100, angle_deg=10),
@@ -153,7 +158,7 @@ class TestPlayAnimTracks:
             anim_encoder.AnimRecordHeading(trigger_time_ms=0),
             anim_encoder.AnimTurnToRecordedHeading(trigger_time_ms=200),
         ])
-        cli = pycozmo.Client()
+        cli = self.cli
         cli.anim_controller = FakeAnimationController()  # type: ignore[assignment]
         cli.play_anim_ppclip(PreprocessedClip.from_anim_clip(clip), ignore_body_track=ignore_body_track,
                              ignore_head_track=ignore_head_track, ignore_lift_track=ignore_lift_track)

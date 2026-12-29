@@ -10,14 +10,13 @@ from pycozmo import protocol_encoder
 
 class TestImageTimestamp:
 
-    def test_timestamp_from_last_chunk(self) -> None:
+    def test_timestamp_from_last_chunk(self, cli: pycozmo.Client) -> None:
         buf = io.BytesIO()
         Image.new("RGB", (320, 240)).save(buf, format="JPEG")
         jpeg = buf.getvalue()
         chunks = [jpeg[i:i + 1000] for i in range(0, len(jpeg), 1000)]
         assert len(chunks) > 1
 
-        cli = pycozmo.Client()
         for chunk_id, data in enumerate(chunks):
             last = chunk_id == len(chunks) - 1
             pkt = protocol_encoder.ImageChunk(
@@ -35,8 +34,9 @@ class TestImageTimestamp:
 
 class TestCameraExposure:
 
-    def setup_method(self) -> None:
-        self.cli = pycozmo.Client()
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
+        self.cli = cli
 
     @pytest.mark.parametrize(("exposure_ms", "gain"), [(1, 0.1), (67, 3.984375)])
     def test_sends_manual_settings(self, exposure_ms: int, gain: float) -> None:

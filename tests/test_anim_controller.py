@@ -1,6 +1,7 @@
 from typing import Any
 
 from PIL import Image
+import pytest
 
 import pycozmo
 from pycozmo import protocol_encoder
@@ -106,13 +107,11 @@ class TestAnimationControllerImages:
 
 class TestClientDisplayImage:
 
-    def setup_method(self) -> None:
+    @pytest.fixture(autouse=True)
+    def use_client(self, cli: pycozmo.Client) -> None:
         # The client is not started, so nothing is sent.
-        self.cli = pycozmo.Client()
+        self.cli = cli
         self.im = Image.new("1", (128, 32), color=0)
-
-    def teardown_method(self) -> None:
-        self.cli.conn.sock.close()
 
     def queued_images(self) -> list[bytes]:
         images = []
