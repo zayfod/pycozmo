@@ -10,7 +10,6 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TextIO
-from threading import Lock
 
 from .logger import logger, logger_protocol, logger_robot, logger_reaction, logger_behavior, logger_animation
 from . import client
@@ -24,7 +23,6 @@ __all__ = [
 
 
 _basic_logging_handler: logging.Handler | None = None
-_basic_logging_lock = Lock()
 
 
 def setup_basic_logging(
@@ -46,38 +44,28 @@ def setup_basic_logging(
         # Keeping the default to WARNING due to "AnimationController.IsReadyToPlay.BufferStarved" messages.
         robot_log_level = os.environ.get('PYCOZMO_ROBOT_LOG_LEVEL') or logging.WARNING
 
-    # Resolve all levels on a detached logger before changing any live logger.
-    validator = logging.Logger(__name__)
-    validator.setLevel(log_level)
-    log_level = validator.level
-    validator.setLevel(protocol_log_level)
-    protocol_log_level = validator.level
-    validator.setLevel(robot_log_level)
-    robot_log_level = validator.level
-
     handler = logging.StreamHandler(stream=target)
     formatter = logging.Formatter(
         fmt="%(asctime)s.%(msecs)03d %(name)-20s %(levelname)-8s %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S")
     handler.setFormatter(formatter)
-    with _basic_logging_lock:
-        if _basic_logging_handler is not None:
-            for log in (logger, logger_protocol, logger_robot, logger_reaction, logger_behavior, logger_animation):
-                log.removeHandler(_basic_logging_handler)
-            _basic_logging_handler.close()
-        _basic_logging_handler = handler
-        logger.addHandler(handler)
-        logger.setLevel(log_level)
-        logger_protocol.addHandler(handler)
-        logger_protocol.setLevel(protocol_log_level)
-        logger_robot.addHandler(handler)
-        logger_robot.setLevel(robot_log_level)
-        logger_reaction.addHandler(handler)
-        logger_reaction.setLevel(robot_log_level)
-        logger_behavior.addHandler(handler)
-        logger_behavior.setLevel(robot_log_level)
-        logger_animation.addHandler(handler)
-        logger_animation.setLevel(robot_log_level)
+    if _basic_logging_handler is not None:
+        for log in (logger, logger_protocol, logger_robot, logger_reaction, logger_behavior, logger_animation):
+            log.removeHandler(_basic_logging_handler)
+        _basic_logging_handler.close()
+    _basic_logging_handler = handler
+    logger.addHandler(handler)
+    logger.setLevel(log_level)
+    logger_protocol.addHandler(handler)
+    logger_protocol.setLevel(protocol_log_level)
+    logger_robot.addHandler(handler)
+    logger_robot.setLevel(robot_log_level)
+    logger_reaction.addHandler(handler)
+    logger_reaction.setLevel(robot_log_level)
+    logger_behavior.addHandler(handler)
+    logger_behavior.setLevel(robot_log_level)
+    logger_animation.addHandler(handler)
+    logger_animation.setLevel(robot_log_level)
 
 
 @contextmanager
