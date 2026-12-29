@@ -22,12 +22,19 @@ __all__ = [
 ]
 
 
+_basic_logging_handler: logging.Handler | None = None
+
+
 def setup_basic_logging(
         log_level: int | str | None = None,
         protocol_log_level: int | str | None = None,
         robot_log_level: int | str | None = None,
         target: TextIO = sys.stderr) -> None:
-    """ Set up logging to a stream, with levels for the general, protocol and robot loggers. """
+    """ Set up logging to a stream, with levels for the general, protocol and robot loggers.
+
+    Replaces the handler installed by previous calls, leaving other handlers in place.
+    """
+    global _basic_logging_handler
 
     if log_level is None:
         log_level = os.environ.get('PYCOZMO_LOG_LEVEL') or logging.INFO
@@ -36,11 +43,17 @@ def setup_basic_logging(
     if robot_log_level is None:
         # Keeping the default to WARNING due to "AnimationController.IsReadyToPlay.BufferStarved" messages.
         robot_log_level = os.environ.get('PYCOZMO_ROBOT_LOG_LEVEL') or logging.WARNING
+
     handler = logging.StreamHandler(stream=target)
     formatter = logging.Formatter(
         fmt="%(asctime)s.%(msecs)03d %(name)-20s %(levelname)-8s %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S")
     handler.setFormatter(formatter)
+    if _basic_logging_handler is not None:
+        for log in (logger, logger_protocol, logger_robot, logger_reaction, logger_behavior, logger_animation):
+            log.removeHandler(_basic_logging_handler)
+        _basic_logging_handler.close()
+    _basic_logging_handler = handler
     logger.addHandler(handler)
     logger.setLevel(log_level)
     logger_protocol.addHandler(handler)
