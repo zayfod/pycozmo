@@ -48,17 +48,15 @@ def image_to_str(image: Sequence[int]) -> str:
 
 
 def str_to_image(sim: str) -> Image.Image:
-    """ Parse a 128x32 image from text, as written by image_to_str(). """
-    s = StringIO(sim)
+    """ Parse a 128x32 text image, raising ValueError if fewer than 32 non-blank rows are present. """
+    rows = [line.strip() for line in sim.splitlines() if line.strip()]
+    if len(rows) < 32:
+        raise ValueError(f"Incomplete image: expected 32 rows, got {len(rows)}.")
     im = Image.new("1", (128, 32), color=0)
     px = im.load()
     if px is None:
         raise ValueError("Failed to access image pixels.")
-    for y in range(32):
-        while True:
-            line = s.readline().strip()
-            if line:
-                break
+    for y, line in enumerate(rows[:32]):
         x = 0
         for c in line:
             px[x, y] = 1 if c and c != "." else 0

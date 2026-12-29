@@ -8,6 +8,20 @@ from pycozmo.util import hex_load
 from tests.image_encoder_fixtures import FIXTURES
 
 
+@pytest.mark.parametrize(("sim", "count"), [("", 0), ("\n   \n", 0), (("." * 128 + "\n") * 31, 31)])
+def test_truncated_image_text(sim: str, count: int) -> None:
+    with pytest.raises(ValueError, match=rf"^Incomplete image: expected 32 rows, got {count}\.$"):
+        str_to_image(sim)
+
+
+def test_image_text_with_blank_and_extra_lines() -> None:
+    row = "." * 127 + "1"
+    im = str_to_image("\r\n \r\n".join([row] * 32 + ["ignored" * 32]))
+    assert im.size == (128, 32)
+    assert im.getpixel((126, 31)) == 0
+    assert im.getpixel((127, 31)) == 1
+
+
 class TestImageDecoder:
 
     @staticmethod
