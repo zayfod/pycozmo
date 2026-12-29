@@ -299,10 +299,10 @@ class Brain:
             return
         if self.cli.robot_on_charger and self.placed_on_charger:
             return
-        behavior_id = self.freeplay.choose_sub_behavior(
+        b = self.freeplay.choose_sub_behavior(
             self.activities, self.behaviors, time.monotonic(), self.drive_off_charger_time)
-        if behavior_id is not None:
-            self.activate_behavior(behavior_id)
+        if b is not None:
+            self.activate_behavior(b.get_id())
 
     def heartbeat(self) -> None:
         """ Update emotions and post timed reactions. """

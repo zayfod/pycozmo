@@ -4,7 +4,7 @@
 Activity example. An activity chooses which behavior to run next.
 
 Three simple behaviors (LookUp, Nod and Wiggle) are chosen by an activity with a scoring behavior chooser: the
-behavior with the highest score runs. A repetition penalty lowers a behavior's score for a while after it runs, so
+behavior with the highest score runs. A cooldown keeps a behavior from being chosen for a while after it runs, so
 LookUp, which scores highest, runs at most every 20 seconds, and Nod and Wiggle fill the time in between.
 
 """
@@ -12,7 +12,6 @@ LookUp, which scores highest, runs at most every 20 seconds, and Nod and Wiggle 
 import math
 import threading
 import time
-from typing import Any
 
 import pycozmo
 
@@ -55,28 +54,6 @@ class Wiggle(Gesture):
             time.sleep(1.0)
 
 
-def penalty(seconds: float) -> dict[str, Any]:
-    """ A repetition penalty that keeps a behavior from running again for a number of seconds. """
-    return {"nodes": [{"x": 0.0, "y": 0.0}, {"x": seconds, "y": 0.0}, {"x": seconds + 0.1, "y": 1.0}]}
-
-
-# An activity in the same format as Cozmo's activity files. The scoring behavior chooser picks the behavior with the
-# highest score. LookUp scores highest, but its repetition penalty keeps it from running more often than every 20 s.
-ACTIVITY = {
-    "activityID": "Fidget",
-    "activityType": "BehaviorsOnly",
-    "activityStrategy": {"type": "Simple"},
-    "behaviorChooser": {
-        "type": "Scoring",
-        "behaviors": [
-            {"behaviorID": "LookUp", "scoring": {"flatScore": 2.0, "repetitionPenalty": penalty(20.0)}},
-            {"behaviorID": "Nod", "scoring": {"flatScore": 1.0, "repetitionPenalty": penalty(5.0)}},
-            {"behaviorID": "Wiggle", "scoring": {"flatScore": 1.0, "repetitionPenalty": penalty(5.0)}},
-        ],
-    },
-}
-
-
 with pycozmo.connect() as cli:
 
     # Wait for the robot state.
@@ -84,24 +61,24 @@ with pycozmo.connect() as cli:
     if cli.robot_on_charger:
         print("Take Cozmo off its charger first.")
     else:
-        behaviors: dict[str, pycozmo.behavior.Behavior] = {
-            "LookUp": LookUp(cli, {"behaviorID": "LookUp"}),
-            "Nod": Nod(cli, {"behaviorID": "Nod"}),
-            "Wiggle": Wiggle(cli, {"behaviorID": "Wiggle"}),
-        }
-        activity = pycozmo.activity.BehaviorsActivity.from_json(ACTIVITY)
+        # The scoring behavior chooser picks the behavior with the highest score. LookUp scores highest, but its
+        # cooldown keeps it from running more often than every 20 s.
+        chooser = pycozmo.activity.BehaviorChooser("Scoring")
+        chooser.add(LookUp(cli), score=2.0, cooldown=20.0)
+        chooser.add(Nod(cli), score=1.0, cooldown=5.0)
+        chooser.add(Wiggle(cli), score=1.0, cooldown=5.0)
+        activity = pycozmo.activity.BehaviorsActivity("Fidget", chooser)
 
         start_time = time.monotonic()
         activity.start(start_time)
         while time.monotonic() - start_time < 60.0:
             now = time.monotonic()
-            behavior_id = activity.choose_behavior(behaviors, pycozmo.behavior.BehaviorContext(now))
-            if behavior_id is None:
-                # Every behavior is held back by its repetition penalty.
+            behavior = activity.choose_behavior(pycozmo.behavior.BehaviorContext(now))
+            if behavior is None:
+                # Every behavior is cooling down.
                 time.sleep(0.5)
                 continue
-            print("{:4.0f} s: {}".format(now - start_time, behavior_id))
-            behavior = behaviors[behavior_id]
+            print("{:4.0f} s: {}".format(now - start_time, behavior.get_id()))
             cli.activate_behavior(behavior)
             cli.wait_for(pycozmo.event.EvtBehaviorDone, timeout=30.0)
             cli.deactivate_behavior(behavior)

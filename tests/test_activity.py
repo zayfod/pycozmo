@@ -71,6 +71,10 @@ def freeplay(*sub_activities: tuple[str, int]) -> activity.FreeplayActivity:
     return act
 
 
+def chosen_id(b: behavior.Behavior | None) -> str | None:
+    return b.get_id() if b is not None else None
+
+
 def current_id(fp: activity.FreeplayActivity) -> str | None:
     return fp.current.id if fp.current is not None else None
 
@@ -109,38 +113,74 @@ class TestBehaviorChooser:
     def test_scoring_chooses_highest_runnable(self) -> None:
         behaviors = make_behaviors(FakeClient(), {"High": {"class": behavior.Behavior}, "Mid": {}, "Low": {}})
         chooser = scoring(("High", 10.0), ("Mid", 5.0), ("Low", 1.0), ("Missing", 20.0))
-        assert chooser.choose(behaviors, behavior.BehaviorContext(0.0)) == "Mid"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(0.0), behaviors)) == "Mid"
 
     def test_scoring_ties(self, monkeypatch: pytest.MonkeyPatch) -> None:
         behaviors = make_behaviors(FakeClient(), {"A": {}, "B": {}, "C": {}})
         chooser = scoring(("A", 1.0), ("B", 1.0), ("C", 0.5))
         choice = Mock(side_effect=pick_last)
         monkeypatch.setattr(random, "choice", choice)
-        assert chooser.choose(behaviors, behavior.BehaviorContext(0.0)) == "B"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(0.0), behaviors)) == "B"
         choice.assert_called_once_with([0, 1])
 
     def test_repetition_penalty_depends_on_time_since_last_run(self) -> None:
         behaviors = make_behaviors(FakeClient(), {"Bored": {}, "Idle": {}})
         # Cozmo's NothingToDo_BoredAnim: half the score right after running, the full score after 9 s.
         chooser = scoring(("Bored", 1.0, [(0.0, 0.5), (9.0, 1.0)]), ("Idle", 0.8))
-        assert chooser.choose(behaviors, behavior.BehaviorContext(0.0)) == "Bored"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(0.0), behaviors)) == "Bored"
         chooser.record_run("Bored", 0.0)
         assert chooser.get_score(0, 0.0) == pytest.approx(0.5)
-        assert chooser.choose(behaviors, behavior.BehaviorContext(4.5)) == "Idle"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(4.5), behaviors)) == "Idle"
         assert chooser.get_score(0, 4.5) == pytest.approx(0.75)
-        assert chooser.choose(behaviors, behavior.BehaviorContext(9.0)) == "Bored"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(9.0), behaviors)) == "Bored"
 
     def test_zero_score_is_not_chosen(self) -> None:
         behaviors = make_behaviors(FakeClient(), {"Pounce": {}})
         chooser = scoring(("Pounce", 3.1, [(0.0, 0.0), (10.0, 0.0), (60.0, 1.0)]))
         chooser.record_run("Pounce", 0.0)
-        assert chooser.choose(behaviors, behavior.BehaviorContext(5.0)) is None
-        assert chooser.choose(behaviors, behavior.BehaviorContext(35.0)) == "Pounce"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(5.0), behaviors)) is None
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(35.0), behaviors)) == "Pounce"
 
     def test_strict_priority(self) -> None:
         behaviors = make_behaviors(FakeClient(), {"First": {"class": behavior.Behavior}, "Second": {}, "Third": {}})
         chooser = activity.BehaviorChooser("StrictPriority", ["First", "Second", "Third"])
-        assert chooser.choose(behaviors, behavior.BehaviorContext(0.0)) == "Second"
+        assert chosen_id(chooser.choose(behavior.BehaviorContext(0.0), behaviors)) == "Second"
+
+
+class TestAddedBehaviors:
+
+    def test_behavior_id_defaults_to_class_name(self) -> None:
+        assert FakeBehavior(FakeClient()).get_id() == "FakeBehavior"  # type: ignore[arg-type]
+
+    def test_scoring_with_cooldown(self) -> None:
+        cli = FakeClient()
+        high = FakeBehavior(cli, {"behaviorID": "High"})  # type: ignore[arg-type]
+        low = FakeBehavior(cli, {"behaviorID": "Low"})  # type: ignore[arg-type]
+        chooser = activity.BehaviorChooser("Scoring")
+        chooser.add(high, score=2.0, cooldown=10.0)
+        chooser.add(low)
+        act = activity.BehaviorsActivity("Test", chooser)
+        assert act.is_ready(0.0)
+        assert act.choose_behavior(behavior.BehaviorContext(0.0)) is high
+        assert act.choose_behavior(behavior.BehaviorContext(9.9)) is low
+        assert act.choose_behavior(behavior.BehaviorContext(10.1)) is high
+
+    def test_strict_priority(self) -> None:
+        cli = FakeClient()
+        first = behavior.Behavior(cli, {"behaviorID": "First"})  # type: ignore[arg-type]
+        second = FakeBehavior(cli, {"behaviorID": "Second"})  # type: ignore[arg-type]
+        chooser = activity.BehaviorChooser("StrictPriority")
+        chooser.add(first)
+        chooser.add(second)
+        assert chooser.choose(behavior.BehaviorContext(0.0)) is second
+
+    def test_added_behaviors_come_before_given_ones(self) -> None:
+        cli = FakeClient()
+        added = FakeBehavior(cli, {"behaviorID": "Same"})  # type: ignore[arg-type]
+        given = make_behaviors(cli, {"Same": {}})
+        chooser = activity.BehaviorChooser("StrictPriority")
+        chooser.add(added)
+        assert chooser.choose(behavior.BehaviorContext(0.0), given) is added
 
 
 class TestFreeplay:
@@ -163,7 +203,7 @@ class TestFreeplay:
                                  ("Missing", 1))
 
     def choose(self, now: float) -> tuple[str | None, str | None]:
-        behavior_id = self.freeplay.choose_sub_behavior(self.activities, self.behaviors, now)
+        behavior_id = chosen_id(self.freeplay.choose_sub_behavior(self.activities, self.behaviors, now))
         current = self.freeplay.current
         return (current.id if current else None), behavior_id
 
@@ -204,14 +244,15 @@ def test_freeplay_with_cozmo_resources() -> None:
     fp = activities["Freeplay"]
     assert isinstance(fp, activity.FreeplayActivity)
     cli.robot_on_charger = True
-    assert fp.choose_sub_behavior(activities, behaviors, 0.0) == "DriveOffCharger"
+    assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 0.0)) == "DriveOffCharger"
     cli.robot_on_charger = False
     # Right after driving off the charger, hiking starts with a first look animation.
-    assert fp.choose_sub_behavior(activities, behaviors, 10.0, drive_off_charger_time=9.5) in (
+    assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 10.0, drive_off_charger_time=9.5)) in (
         "Hiking_FirstLookIntro", "Hiking_FirstLookWakeUp")
     assert current_id(fp) == "Hiking"
-    assert fp.choose_sub_behavior(activities, behaviors, 15.0, drive_off_charger_time=9.5) == "Hiking_PounceOnMotion"
+    assert chosen_id(fp.choose_sub_behavior(
+        activities, behaviors, 15.0, drive_off_charger_time=9.5)) == "Hiking_PounceOnMotion"
     # Pouncing again waits at least 10 s, so hiking ends and Cozmo plays idle animations.
-    assert fp.choose_sub_behavior(activities, behaviors, 20.0, drive_off_charger_time=9.5) in (
+    assert chosen_id(fp.choose_sub_behavior(activities, behaviors, 20.0, drive_off_charger_time=9.5)) in (
         "NothingToDo_Idle", "NothingToDo_BoredAnim")
     assert current_id(fp) == "NothingToDo"

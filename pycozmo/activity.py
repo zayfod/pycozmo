@@ -28,12 +28,16 @@ class BehaviorChooser:
     """
     Chooses the behaviors of an activity by strict priority or scoring.
 
-    Scoring chooses the runnable behavior with the highest score, at random among equal scores. A behavior's score is
-    its flat score, times its repetition penalty: a graph of the time since the behavior last ran, in seconds.
+    Strict priority chooses the first runnable behavior. Scoring chooses the runnable behavior with the highest score,
+    at random among equal scores. A behavior's score is its flat score, times its repetition penalty: a graph of the
+    time since the behavior last ran, in seconds.
+
+    Behaviors are given by ID, in the format of Cozmo's activity files, or added with add().
     """
 
     __slots__ = [
         "choice_type",
+        "behaviors",
         "behavior_ids",
         "scores",
         "repetition_penalties",
@@ -42,8 +46,10 @@ class BehaviorChooser:
 
     def __init__(self,
                  choice_type: str,
-                 behaviors: Sequence[dict[str, Any] | str]) -> None:
+                 behaviors: Sequence[dict[str, Any] | str] = ()) -> None:
         self.choice_type = str(choice_type)
+        #: Behaviors added with add(), by ID.
+        self.behaviors: dict[str, behavior.Behavior] = {}
         self.behavior_ids: list[str] = []
         self.scores: list[float] = []
         self.repetition_penalties: list[DecayGraph | None] = []
@@ -66,6 +72,18 @@ class BehaviorChooser:
             behaviors=data.get('behaviors', [])
         )
 
+    def add(self, b: behavior.Behavior, score: float = 1.0, cooldown: float = 0.0) -> None:
+        """
+        Add a behavior, after the ones already added. A cooldown, in seconds, keeps the behavior from being chosen
+        again for that long after it runs.
+        """
+        behavior_id = b.get_id()
+        self.behaviors[behavior_id] = b
+        self.behavior_ids.append(behavior_id)
+        self.scores.append(float(score))
+        self.repetition_penalties.append(
+            DecayGraph([Node(0.0, 0.0), Node(cooldown, 0.0), Node(cooldown + 0.001, 1.0)]) if cooldown > 0.0 else None)
+
     def get_score(self, index: int, now: float) -> float:
         """ Return the score of a behavior, given by index, with its repetition penalty. """
         score = self.scores[index]
@@ -75,19 +93,25 @@ class BehaviorChooser:
             score *= penalty.evaluate(now - last_run_time)
         return score
 
-    def choose(self, behaviors: Mapping[str, behavior.Behavior], context: behavior.BehaviorContext) -> str | None:
-        """ Return the ID of the behavior to run, or None if none can run. """
-        runnable = [i for i, behavior_id in enumerate(self.behavior_ids)
-                    if behavior_id in behaviors and behaviors[behavior_id].wants_to_run(context)]
+    def choose(self, context: behavior.BehaviorContext,
+               behaviors: Mapping[str, behavior.Behavior] | None = None) -> behavior.Behavior | None:
+        """
+        Return the behavior to run, or None if none can run. Behaviors given by ID are looked up in behaviors.
+        """
+        candidates: dict[int, behavior.Behavior] = {}
+        for i, behavior_id in enumerate(self.behavior_ids):
+            b = self.behaviors.get(behavior_id) or (behaviors or {}).get(behavior_id)
+            if b is not None and b.wants_to_run(context):
+                candidates[i] = b
         if self.choice_type == 'StrictPriority':
-            return self.behavior_ids[runnable[0]] if runnable else None
+            return next(iter(candidates.values()), None)
         if self.choice_type == 'Scoring':
-            scores = {i: self.get_score(i, context.now) for i in runnable}
+            scores = {i: self.get_score(i, context.now) for i in candidates}
             scores = {i: score for i, score in scores.items() if score > 0.0}
             if not scores:
                 return None
             best = max(scores.values())
-            return self.behavior_ids[random.choice([i for i, score in scores.items() if score == best])]
+            return candidates[random.choice([i for i, score in scores.items() if score == best])]
         return None
 
     def record_run(self, behavior_id: str, now: float) -> None:
@@ -154,8 +178,8 @@ class Activity:
 
     def __init__(self,
                  activity_id: str,
-                 activity_type: str,
-                 strategy: str,
+                 activity_type: str = "BehaviorsOnly",
+                 strategy: str = "Simple",
                  strategy_config: dict[str, Any] | None = None) -> None:
 
         self.id = str(activity_id)
@@ -173,9 +197,9 @@ class Activity:
         """ Return whether the activity is implemented and not cooling down. """
         return False
 
-    def choose_behavior(self, behaviors: Mapping[str, behavior.Behavior],
-                        context: behavior.BehaviorContext) -> str | None:
-        """ Return the ID of the next behavior to run, or None if none can run. """
+    def choose_behavior(self, context: behavior.BehaviorContext,
+                        behaviors: Mapping[str, behavior.Behavior] | None = None) -> behavior.Behavior | None:
+        """ Return the next behavior to run, or None if none can run. Behaviors given by ID are found in behaviors. """
         return None
 
     def start(self, now: float) -> None:
@@ -204,34 +228,37 @@ class BehaviorsActivity(Activity):
         "requiredRecentOnTreadsEventSecs", "featureGate", "requiredMinStartMoodScore", "startInCooldown"})
 
     def __init__(self,
+                 activity_id: str,
                  behavior_chooser: BehaviorChooser | None,
-                 *args: Any, **kwargs: Any) -> None:
+                 activity_type: str = "BehaviorsOnly",
+                 strategy: str = "Simple",
+                 strategy_config: dict[str, Any] | None = None) -> None:
         self.behavior_chooser = behavior_chooser
-        super().__init__(*args, **kwargs)
-        strategy_config = kwargs.get("strategy_config") or {}
+        super().__init__(activity_id, activity_type, strategy, strategy_config)
+        strategy_config = strategy_config or {}
         self.implemented = self.strategy == "Simple" and not self.UNIMPLEMENTED_SETTINGS & strategy_config.keys()
 
     def is_ready(self, now: float) -> bool:
         """ Return whether the activity is implemented and not cooling down. """
         return self.implemented and self.behavior_chooser is not None and now >= self.cooldown_end_time
 
-    def choose_behavior(self, behaviors: Mapping[str, behavior.Behavior],
-                        context: behavior.BehaviorContext) -> str | None:
-        """ Return the ID of the next behavior to run, or None if none can run. """
+    def choose_behavior(self, context: behavior.BehaviorContext,
+                        behaviors: Mapping[str, behavior.Behavior] | None = None) -> behavior.Behavior | None:
+        """ Return the next behavior to run, or None if none can run. Behaviors given by ID are found in behaviors. """
         if self.behavior_chooser is None:
             return None
-        behavior_id = self.behavior_chooser.choose(behaviors, context)
-        if behavior_id is not None:
-            self.behavior_chooser.record_run(behavior_id, context.now)
-        return behavior_id
+        b = self.behavior_chooser.choose(context, behaviors)
+        if b is not None:
+            self.behavior_chooser.record_run(b.get_id(), context.now)
+        return b
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Self:
         """ Create from JSON data. """
         return cls(
-            BehaviorChooser.from_json(data['behaviorChooser'])
-            if 'behaviorChooser' in data else None,
             activity_id=data['activityID'],
+            behavior_chooser=BehaviorChooser.from_json(data['behaviorChooser'])
+            if 'behaviorChooser' in data else None,
             activity_type=data['activityType'],
             strategy=data['activityStrategy']['type'],
             strategy_config=data['activityStrategy'])
@@ -297,15 +324,15 @@ class FreeplayActivity(Activity):
         super().__init__(*args, **kwargs)
 
     def choose_sub_behavior(self, activities: Mapping[str, Activity], behaviors: Mapping[str, behavior.Behavior],
-                            now: float, drive_off_charger_time: float = -math.inf) -> str | None:
-        """ Return the ID of the next behavior to run, from the current or the next sub-activity. """
+                            now: float, drive_off_charger_time: float = -math.inf) -> behavior.Behavior | None:
+        """ Return the next behavior to run, from the current or the next sub-activity. """
         current = previous = self.current
         if current is not None:
             if not current.should_end(now):
                 context = behavior.BehaviorContext(now, current.start_time, drive_off_charger_time)
-                behavior_id = current.choose_behavior(behaviors, context)
-                if behavior_id is not None:
-                    return behavior_id
+                b = current.choose_behavior(context, behaviors)
+                if b is not None:
+                    return b
             logger.debug("Ending activity {}.".format(current.id))
             current.end(now)
             self.current = None
@@ -315,8 +342,8 @@ class FreeplayActivity(Activity):
             if activity is None or not activity.is_ready(now):
                 continue
             context = behavior.BehaviorContext(now, now, drive_off_charger_time)
-            behavior_id = activity.choose_behavior(behaviors, context)
-            if behavior_id is not None:
+            b = activity.choose_behavior(context, behaviors)
+            if b is not None:
                 if activity is previous:
                     # Activities such as NothingToDo end after a second and start again.
                     logger.debug("Restarting activity {}.".format(activity.id))
@@ -324,7 +351,7 @@ class FreeplayActivity(Activity):
                     logger.info("Starting activity {}.".format(activity.id))
                 activity.start(now)
                 self.current = activity
-                return behavior_id
+                return b
         return None
 
     @classmethod

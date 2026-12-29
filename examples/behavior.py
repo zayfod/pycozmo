@@ -12,7 +12,6 @@ import math
 import random
 import threading
 import time
-from typing import Any
 
 import pycozmo
 
@@ -20,8 +19,8 @@ import pycozmo
 class LookAround(pycozmo.behavior.Behavior):
     """ Turn to a random heading, then look up and down. Stop early when picked up. """
 
-    def __init__(self, cli: pycozmo.Client, conf: dict[str, Any]) -> None:
-        super().__init__(cli, conf)
+    def __init__(self, cli: pycozmo.Client) -> None:
+        super().__init__(cli)
         self.stopped = threading.Event()
         self.thread: threading.Thread | None = None
         # A behavior receives client events while it is active.
@@ -67,7 +66,7 @@ with pycozmo.connect() as cli:
     if cli.robot_on_charger:
         print("Take Cozmo off its charger first.")
     else:
-        look_around = LookAround(cli, {"behaviorID": "LookAround"})
+        look_around = LookAround(cli)
         for i in range(3):
             cli.activate_behavior(look_around)
             cli.wait_for(pycozmo.event.EvtBehaviorDone, timeout=30.0)
