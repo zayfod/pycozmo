@@ -71,3 +71,26 @@ def test_play_song_raises_the_head(cli: Client) -> None:
     [head] = ppclip.keyframes[0]
     assert isinstance(head, protocol_encoder.AnimHead) and head.angle_deg > 20
     assert pkts
+
+
+def test_damaged_sound_resources_do_not_stop_animations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                         cli: Client) -> None:
+    monkeypatch.setenv("PYCOZMO_DIR", str(tmp_path))
+    anim_dir = util.get_cozmo_anim_dir()
+    anim_dir.mkdir(parents=True)
+    (util.get_cozmo_asset_dir() / "resources.txt").touch()
+    maps = anim_dir.parent / "animationGroupMaps"
+    maps.mkdir()
+    (maps / "AnimationTriggerMap.json").write_text('{"Pairs": []}', encoding="utf-8")
+    clip = anim_encoder.AnimClip("clip", [anim_encoder.AnimHeadAngle(angle_deg=10)])
+    anim_encoder.AnimClips([clip]).to_fb_file(str(anim_dir / "clip.bin"))
+    sound_dir = util.get_cozmo_sound_dir()
+    sound_dir.mkdir(parents=True)
+    (sound_dir / "SoundbanksInfo.xml").write_text("<SoundBanksInfo", encoding="utf-8")
+
+    cli.load_anims()
+    assert cli.anim_audio_mixer is None
+    assert cli.singing_voice is None
+    with patch.object(cli, "play_anim_ppclip") as play:
+        cli.play_anim("clip")
+    assert play.call_count == 1

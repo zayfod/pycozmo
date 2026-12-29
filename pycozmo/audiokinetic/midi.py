@@ -83,14 +83,16 @@ def read_midi(data: bytes) -> MidiTrack:
             status = data[pos]
             pos += 1
         if status == 0xff:
-            # Meta event: type, length, data.
+            # Meta event: type, length, data. Meta and system exclusive events cancel the running status.
             length, pos = _read_varlen(data, pos + 1)
             pos += length
+            status = 0
             continue
         if status in (0xf0, 0xf7):
             # System exclusive event: length, data.
             length, pos = _read_varlen(data, pos)
             pos += length
+            status = 0
             continue
         event = status & 0xf0
         if event in (0xc0, 0xd0):
@@ -101,10 +103,11 @@ def read_midi(data: bytes) -> MidiTrack:
             raise exception.AudioKineticFormatError("Invalid MIDI event at byte {}.".format(pos))
         pitch, velocity = data[pos], data[pos + 1]
         pos += 2
-        if event == 0x90 and velocity:
-            playing[pitch] = (tick, velocity)
-        elif event in (0x80, 0x90) and pitch in playing:
+        if event in (0x80, 0x90) and pitch in playing:
+            # A note-off, or a note-on for a pitch that is playing, ends the note.
             start, start_velocity = playing.pop(pitch)
             notes.append(MidiNote(start * seconds_per_tick, tick * seconds_per_tick, pitch, start_velocity))
+        if event == 0x90 and velocity:
+            playing[pitch] = (tick, velocity)
     notes.sort(key=lambda note: note.start)
     return MidiTrack(tempo, notes)

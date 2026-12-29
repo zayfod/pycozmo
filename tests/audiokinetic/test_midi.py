@@ -45,12 +45,19 @@ def test_notes_are_ordered_by_start() -> None:
     assert [note.pitch for note in midi.read_midi(data).notes] == [48, 50]
 
 
+def test_restarted_note_ends_the_playing_one() -> None:
+    data = track(60.0, b"\x00\x90\x30\x7f" + varlen(BEAT) + b"\x90\x30\x40" + varlen(BEAT) + b"\x80\x30\x00")
+    assert midi.read_midi(data).notes == [midi.MidiNote(0.0, 1.0, 48, 127), midi.MidiNote(1.0, 2.0, 48, 64)]
+
+
 @pytest.mark.parametrize("data", [
     b"\x25\x80\x00",
     track(0.0, b""),
     track(100.0, b"\x00\x90\x30"),
     track(100.0, b"\x00\x90\x30\x7f\x80"),
     track(100.0, b"\x00\x30\x7f"),
+    # A meta event cancels the running status.
+    track(100.0, b"\x00\x90\x30\x7f" + b"\x00\xff\x01\x00" + b"\x00\x30\x00"),
 ])
 def test_invalid_data_raises(data: bytes) -> None:
     with pytest.raises(exception.AudioKineticFormatError):

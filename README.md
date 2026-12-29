@@ -98,7 +98,7 @@ Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md
 - [x] Camera calibration
 - [ ] Navigation map building
 - [ ] Text-to-speech
-- [ ] Songs
+- [x] Songs
 
 Extra off-board functions:
 - [ ] Vector animations from FlatBuffers .bin files

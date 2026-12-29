@@ -39,6 +39,7 @@ from . import audio
 from . import anim_controller
 from . import robot_debug
 from . import singing
+from .audiokinetic import exception as audiokinetic_exception
 from .audiokinetic import midi
 from .audiokinetic import resolver
 from .audiokinetic import soundbanksinfo
@@ -882,13 +883,21 @@ class Client(event.Dispatcher):
         self._ppclips = {}
         resource_dir = str(util.get_cozmo_asset_dir())
         self.animation_groups = anim.load_animation_groups(resource_dir)
+        self.anim_audio_mixer = None
+        self.singing_voice = None
+        self.songs = {}
         sound_dir = util.get_cozmo_sound_dir()
-        if sound_dir.is_dir():
-            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
-            self._load_singing(sound_dir, self.anim_audio_mixer)
-        else:
+        if not sound_dir.is_dir():
             logger_animation.warning("Sound resources not found in {}. Animations play without sound.".format(
                 sound_dir))
+            return
+        try:
+            self.anim_audio_mixer = anim_audio.AnimAudioMixer(resolver.EventResolver.load(sound_dir))
+        except (audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            logger_animation.warning("Failed to load sound resources from {}: {} Animations play without sound.".format(
+                sound_dir, e))
+            return
+        self._load_singing(sound_dir, self.anim_audio_mixer)
 
     def _load_singing(self, sound_dir: pathlib.Path, mixer: anim_audio.AnimAudioMixer) -> None:
         """ Load Cozmo's singing voice and songs. """
@@ -896,12 +905,13 @@ class Client(event.Dispatcher):
         if not info_fspec.exists():
             logger_animation.warning("{} not found. Cozmo can't sing.".format(info_fspec))
             return
-        info = soundbanksinfo.load_soundbanksinfo(str(info_fspec))
         try:
+            info = soundbanksinfo.load_soundbanksinfo(str(info_fspec))
             self.singing_voice = singing.SingingVoice.from_soundbanksinfo(info, mixer)
-        except ValueError as e:
+            self.songs = singing.load_songs(info, mixer.resolver)
+        except (ValueError, audiokinetic_exception.AudioKineticBaseError, OSError) as e:
+            # Animations work without singing.
             logger_animation.warning("Failed to load the singing voice: {}".format(e))
-        self.songs = singing.load_songs(info, mixer.resolver)
 
     def get_anim_names(self) -> set[str]:
         """ Return the names of the loaded animations. """
