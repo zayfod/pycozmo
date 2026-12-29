@@ -9,52 +9,29 @@ reaction, which raises the lift and lights the backpack red until Cozmo is put d
 """
 
 import math
-import threading
 import time
 
 import pycozmo
 
 
-class Gesture(pycozmo.behavior.Behavior):
-    """ A gesture, made in a thread, since behaviors must not block. A reaction can stop it at any time. """
-
-    def __init__(self, cli: pycozmo.Client) -> None:
-        super().__init__(cli)
-        self.stopped = threading.Event()
-
-    def activate(self) -> None:
-        self.stopped.clear()
-        threading.Thread(target=self.run, daemon=True).start()
-
-    def deactivate(self) -> None:
-        self.stopped.set()
-
+# A ThreadedBehavior runs run() in a thread, since behaviors must not block, and is done when run() returns. A
+# reaction can stop it at any time, which sets stop_event.
+class Nod(pycozmo.behavior.ThreadedBehavior):
     def run(self) -> None:
-        self.gesture()
-        self.stopped.wait(1.0)
-        # A stopped behavior must not report that it is done: another behavior runs by then.
-        if not self.stopped.is_set():
-            self.cli.conn.post_event(pycozmo.event.EvtBehaviorDone, self.cli)
-
-    def gesture(self) -> None:
-        pass
-
-
-class Nod(Gesture):
-    def gesture(self) -> None:
         for angle in (0.4, -0.2, 0.4, -0.2, 0.0):
-            if self.stopped.wait(0.4):
+            if self.stop_event.wait(0.4):
                 break
             self.cli.set_head_angle(angle)
+        self.stop_event.wait(1.0)
 
 
-class Wiggle(Gesture):
-    def gesture(self) -> None:
+class Wiggle(pycozmo.behavior.ThreadedBehavior):
+    def run(self) -> None:
         for angle in (20.0, -40.0, 20.0):
-            if self.stopped.is_set():
+            if self.stop_event.is_set():
                 break
             self.cli.turn_in_place(math.radians(angle))
-            self.stopped.wait(1.0)
+            self.stop_event.wait(1.0)
 
 
 class Surprised(pycozmo.behavior.Behavior):
@@ -77,7 +54,7 @@ class Surprised(pycozmo.behavior.Behavior):
     def on_picked_up(self, cli: pycozmo.Client, state: bool) -> None:
         if not state:
             print("Put down.")
-            self.cli.conn.post_event(pycozmo.event.EvtBehaviorDone, self.cli)
+            self.done()
 
 
 with pycozmo.connect() as cli:

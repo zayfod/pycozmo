@@ -41,7 +41,7 @@ class Bored(pycozmo.behavior.Behavior):
         self.cli.cancel_anim()
 
     def on_animation_completed(self, cli: pycozmo.Client) -> None:
-        self.cli.conn.post_event(pycozmo.event.EvtBehaviorDone, self.cli)
+        self.done()
 
 
 with pycozmo.connect() as cli:

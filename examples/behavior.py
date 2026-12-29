@@ -56,7 +56,7 @@ class LookAround(pycozmo.behavior.Behavior):
             self.cli.set_head_angle(head_angle.radians)
             self.stopped.wait(1.0)
         # Tell whoever activated the behavior that it is done.
-        self.cli.conn.post_event(pycozmo.event.EvtBehaviorDone, self.cli)
+        self.done()
 
 
 with pycozmo.connect() as cli:
