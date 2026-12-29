@@ -119,7 +119,7 @@ The tools are installed as commands with PyCozmo.
 - [pycozmo_app](pycozmo/tools/app.py) - an alternative Cozmo application, implementing off-board functions
     ([video](https://youtu.be/gMEc6RzIm-E)).
 - [pycozmo_dump](pycozmo/tools/dump.py) - a command-line application that can read and annotate Cozmo communication
-    from Ethernet [pcap files](https://en.wikipedia.org/wiki/Pcap) or capture it live using
+    from [pcap files](https://en.wikipedia.org/wiki/Pcap) or capture it live using
     [pypcap](https://github.com/pynetwork/pypcap).
 - [pycozmo_replay](pycozmo/tools/replay.py) - a basic command-line application that can replay .pcap files back to
     Cozmo.

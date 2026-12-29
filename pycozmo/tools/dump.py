@@ -18,8 +18,17 @@ except ImportError:
 import pycozmo
 
 
+# LINKTYPE_RAW in a PCAP file is fixed; dpkt.pcap.DLT_RAW is platform-specific.
+LINKTYPE_RAW = 101
+LINK_HEADERS = {
+    dpkt.pcap.DLT_EN10MB: dpkt.ethernet.Ethernet,
+    dpkt.pcap.DLT_LINUX_SLL: dpkt.sll.SLL,
+    dpkt.pcap.DLT_LINUX_SLL2: dpkt.sll2.SLL2,
+}
+
+
 class UnsupportedLinkType(ValueError):
-    """ Raised when an offline capture does not contain Ethernet frames. """
+    """ Raised when an offline capture has an unsupported link type. """
 
 
 class DumpApp:
@@ -63,15 +72,19 @@ class DumpApp:
             # if ts > 15:
             #     sys.exit(1)
 
-    def handle_frame(self, ts: float, frame: bytes) -> None:
+    def handle_frame(self, ts: float, frame: bytes, linktype: int = dpkt.pcap.DLT_EN10MB) -> None:
         if self.first_ts is None:
             self.first_ts = ts
         rel_ts = ts - self.first_ts
-        eth = dpkt.ethernet.Ethernet(frame)
-        if eth.type != dpkt.ethernet.ETH_TYPE_IP:
-            # Skip non-IP frames
-            return
-        ip = eth.data
+        if linktype == LINKTYPE_RAW:
+            # Raw IP captures can contain either IPv4 or IPv6.
+            if not frame or frame[0] >> 4 != 4:
+                return
+            ip = dpkt.ip.IP(frame)
+        else:
+            ip = LINK_HEADERS[linktype](frame).data
+            if not isinstance(ip, dpkt.ip.IP):
+                return
         if ip.p != dpkt.ip.IP_PROTO_UDP:
             # Skip non-UDP frames
             return
@@ -89,10 +102,10 @@ class DumpApp:
             reader = dpkt.pcap.Reader(f)
             # The upper 16 bits of the PCAP network field hold optional metadata (e.g. FCS length).
             linktype = reader.datalink() & 0xffff
-            if linktype != dpkt.pcap.DLT_EN10MB:
-                raise UnsupportedLinkType(f"Unsupported PCAP link type {linktype}; expected Ethernet.")
+            if linktype not in LINK_HEADERS and linktype != LINKTYPE_RAW:
+                raise UnsupportedLinkType(f"Unsupported PCAP link type {linktype}.")
             for ts, frame in reader:
-                self.handle_frame(ts, frame)
+                self.handle_frame(ts, frame, linktype)
 
         print()
         print("Frames: {}".format(self.frame_count))
