@@ -61,6 +61,12 @@ which are not modelled: callers pick at random. 357 of the 380 events used by th
 22,320 Hz and mixes them at their trigger times. Each 744-sample block of the result belongs to one animation frame.
 No external decoder is needed, but most sounds need the downloaded WWise Vorbis codebooks.
 
+## Text-to-speech
+
+With [eSpeak NG](https://github.com/espeak-ng/espeak-ng) on `PATH`, `Client.say_text("Hello", voice="en")`
+synthesizes plain text locally and queues it for playback through Cozmo's speaker. `voice` is an eSpeak NG voice
+name. The animation controller must be enabled, as with WAV playback.
+
 ## Singing
 
 Cozmo's songs are MIDI files embedded in its soundbanks, e.g. `CZM_Mid_Yellow_Rose.mid`, which WWise plays with

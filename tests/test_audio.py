@@ -1,12 +1,16 @@
 import os
+import shutil
 import struct
+import subprocess
 import tempfile
 import wave
 from typing import Any
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 
+from pycozmo import Client
 from pycozmo import audio
 from pycozmo import protocol_encoder
 
@@ -20,6 +24,27 @@ def decode_sample(code: int) -> int:
 
 
 class TestAudio:
+
+    @staticmethod
+    def synthesize(args: list[str], *, input: bytes, check: bool) -> None:
+        assert args[:-1] == ["espeak-ng", "--stdin", "-b", "1", "-v", "de", "-w"]
+        assert input == "Grüße; --help".encode("utf-8")
+        assert check
+        with wave.open(args[-1], "wb") as stream:
+            stream.setparams((1, 2, 22050, 0, "NONE", "not compressed"))
+            stream.writeframes(struct.pack("<h", 1000) * 2205)
+
+    def test_say_text_queues_synthesized_pcm(self, cli: Client) -> None:
+        with patch.object(shutil, "which", return_value="espeak-ng"), \
+                patch.object(subprocess, "run", side_effect=self.synthesize):
+            cli.say_text("Grüße; --help", voice="de")
+        packets = list(cli.anim_controller.queue.audio_queue)
+        assert len(packets) == 3
+        assert all(packet is not None and any(packet.samples) for packet in packets)
+
+    def test_speech_requires_espeak_ng(self) -> None:
+        with patch.object(shutil, "which", return_value=None), pytest.raises(FileNotFoundError, match="espeak-ng"):
+            audio.load_speech("Hello")
 
     def load_wav(self, samples: Any, rate: int, channels: int = 1) -> list[protocol_encoder.OutputAudio]:
         with tempfile.TemporaryDirectory() as directory:

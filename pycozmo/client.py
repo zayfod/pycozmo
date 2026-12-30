@@ -916,6 +916,10 @@ class Client(event.Dispatcher):
         pkt = protocol_encoder.SetRobotVolume(level=level)
         self.conn.send(pkt)
 
+    def say_text(self, text: str, *, voice: str = "en") -> None:
+        """ Synthesize and queue plain text for playback. Requires espeak-ng on PATH. """
+        self.anim_controller.play_audio(audio.load_speech(text, voice=voice))
+
     def play_audio(self, fspec: str) -> None:
         """ Play a 16-bit WAV file. """
         pkts = audio.load_wav(fspec)
