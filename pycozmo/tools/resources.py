@@ -14,6 +14,7 @@ import pathlib
 import shutil
 
 import pycozmo
+from pycozmo import markers
 
 
 OBB_URL = "https://media.githubusercontent.com/media/cristobalraya/cozmo-archive/" \
@@ -67,6 +68,19 @@ def download_codebooks(fspec: pathlib.Path) -> bool:
     return True
 
 
+def save_marker_library(apk: pathlib.Path, asset_dir: pathlib.Path) -> bool:
+    """ Save the marker library, compiled into the engine of the application, with the resources. """
+    try:
+        library = markers.extract_marker_library_from_apk(apk)
+        fspec = asset_dir / markers.LIBRARY_FILENAME
+        os.makedirs(fspec.parent, exist_ok=True)
+        library.save(str(fspec))
+        return True
+    except (OSError, ValueError) as e:
+        print(f"WARNING: Marker library extraction failed: {e}. Markers will not be recognized.")
+        return False
+
+
 def do_status() -> None:
     """ Check whether resources are available. """
     asset_dir = pycozmo.util.get_cozmo_asset_dir()
@@ -75,6 +89,11 @@ def do_status() -> None:
         print(f"WWise Vorbis codebooks found in {codebooks}")
     else:
         print(f"WWise Vorbis codebooks NOT found in {codebooks}. Most animation sounds will not play.")
+    library = asset_dir / markers.LIBRARY_FILENAME
+    if os.path.exists(library):
+        print(f"Marker library found in {library}")
+    else:
+        print(f"Marker library NOT found in {library}. Markers will not be recognized.")
     if os.path.exists(asset_dir / "resources.txt"):
         print(f"Resources found in {asset_dir}")
     else:
@@ -147,6 +166,8 @@ def download_resources(asset_dir: pathlib.Path) -> None:
     if not res:
         print("ERROR: Secondary extraction failed.")
         sys.exit(4)
+    # The marker library is not in the OBB but in the application itself.
+    save_marker_library(asset_dir / "obb" / "com.anki.cozmo.apk", asset_dir)
     shutil.rmtree(asset_dir / "obb")
 
     res = extract(

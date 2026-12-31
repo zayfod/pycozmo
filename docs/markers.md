@@ -25,8 +25,10 @@ invalid symbol.
 
 The library is not in the app resource files. It is compiled into the engine, `lib/armeabi-v7a/libcozmoEngine.so` in
 the APK. `extract_marker_library_from_apk()` reads it from the 3.4.0 APK only, checked by the SHA-256 of the engine
-library, and `MarkerLibrary.save()` writes it to `cozmo_resources/config/engine/vision/markers.npz` in the asset
-directory, where `load_marker_library()` finds it. The library is not part of PyCozmo and must not be redistributed.
+library. `pycozmo_resources.py download` does this with the APK in the archive it downloads, and saves the library to
+`cozmo_resources/config/engine/vision/markers.npz` in the asset directory, where `load_marker_library()` finds it.
+Resources downloaded before need `pycozmo_resources.py remove` and `download` again. The library is not part of
+PyCozmo and must not be redistributed.
 
 ## Recognizing a symbol
 
