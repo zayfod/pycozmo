@@ -62,3 +62,8 @@ messages listed above.
 
 Applications can subscribe to `pycozmo.EvtObjectTapped` with `Client.add_handler()`. The callback receives the client,
 object ID, robot timestamp, tap count, tap time, and the negative and positive tap readings from `ObjectTapped`.
+
+The first `ObjectMoved` report in a cube's movement fires `EvtObjectMovingStarted`. Later reports fire
+`EvtObjectMoving`. Both callbacks receive the client, object ID, robot timestamp, acceleration x, y and z, and the
+reported acceleration axis. `EvtObjectMovingStopped` fires on `ObjectStoppedMoving` and passes the client, object ID
+and robot timestamp, even when the robot sent no earlier movement report.

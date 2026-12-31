@@ -123,6 +123,7 @@ class Client(event.Dispatcher):
         # Object state
         self.available_objects: dict[int, objects.Object] = dict()
         self.connected_objects: dict[int, dict[str, Any]] = dict()
+        self._moving_objects: set[int] = set()
         # Filters
         self.packet_type_filter = filter.Filter()
         self.packet_type_filter.deny_ids({protocol_declaration.PacketType.PING.value})
@@ -152,6 +153,8 @@ class Client(event.Dispatcher):
         self.add_handler(protocol_encoder.ObjectAvailable, self._on_object_available)
         self.add_handler(protocol_encoder.ObjectConnectionState, self._on_object_connection_state)
         self.add_handler(protocol_encoder.ObjectTapped, self._on_object_tapped)
+        self.add_handler(protocol_encoder.ObjectMoved, self._on_object_moved)
+        self.add_handler(protocol_encoder.ObjectStoppedMoving, self._on_object_stopped_moving)
         self.add_handler(protocol_encoder.DebugData, self._on_debug_data)
         self.add_handler(protocol_encoder.NvStorageOpResult, self._on_nv_storage_op_result)
         self.add_handler(protocol_encoder.MotorAutoEnabled, self._on_motor_auto_enabled)
@@ -172,6 +175,7 @@ class Client(event.Dispatcher):
         """ Start connecting to the robot. Use wait_for_robot() to wait for the connection. """
         logger.debug("Connecting...")
         self._robot_ready.clear()
+        self._moving_objects.clear()
         self.conn.connect()
 
     def disconnect(self) -> None:
@@ -429,17 +433,18 @@ class Client(event.Dispatcher):
 
     def _on_object_connection_state(self, cli: Any, pkt: protocol_encoder.ObjectConnectionState) -> None:
         del cli
+        obj: dict[str, Any] | None
         if pkt.connected:
             obj = {"factory_id": pkt.factory_id, "object_type": pkt.object_type}
             if self.connected_objects.get(pkt.object_id) == obj:
                 return
             self.connected_objects[pkt.object_id] = obj
         else:
-            previous = self.connected_objects.pop(pkt.object_id, None)
-            if previous is None:
-                return
             # Preserve the identity of the disconnected object even if the packet omits it.
-            obj = previous
+            obj = self.connected_objects.pop(pkt.object_id, None)
+        self._moving_objects.discard(pkt.object_id)
+        if obj is None:
+            return
         self.dispatch(event.EvtObjectConnectedChange, self, pkt.object_id, obj["factory_id"], obj["object_type"],
                       pkt.connected)
 
@@ -447,6 +452,22 @@ class Client(event.Dispatcher):
         del cli
         self.dispatch(event.EvtObjectTapped, self, pkt.object_id, pkt.timestamp, pkt.num_taps, pkt.tap_time,
                       pkt.tap_neg, pkt.tap_pos)
+
+    def _on_object_moved(self, cli: Any, pkt: protocol_encoder.ObjectMoved) -> None:
+        del cli
+        notification: type[event.Event]
+        if pkt.object_id in self._moving_objects:
+            notification = event.EvtObjectMoving
+        else:
+            self._moving_objects.add(pkt.object_id)
+            notification = event.EvtObjectMovingStarted
+        self.dispatch(notification, self, pkt.object_id, pkt.timestamp, pkt.active_accel_x, pkt.active_accel_y,
+                      pkt.active_accel_z, pkt.axis_of_accel)
+
+    def _on_object_stopped_moving(self, cli: Any, pkt: protocol_encoder.ObjectStoppedMoving) -> None:
+        del cli
+        self._moving_objects.discard(pkt.object_id)
+        self.dispatch(event.EvtObjectMovingStopped, self, pkt.object_id, pkt.timestamp)
 
     def _on_debug_data(self, cli: Any, pkt: protocol_encoder.DebugData) -> None:
         del cli

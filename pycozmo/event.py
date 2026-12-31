@@ -46,6 +46,9 @@ __all__ = [
     "EvtRobotOrientationChange",
     "EvtObjectConnectedChange",
     "EvtObjectTapped",
+    "EvtObjectMovingStarted",
+    "EvtObjectMoving",
+    "EvtObjectMovingStopped",
     "EvtAudioCompleted",
     "EvtAnimationCompleted",
     "EvtReactionTrigger",
@@ -211,6 +214,18 @@ class EvtObjectTapped(Event):
     Passes client, object ID, robot timestamp, tap count, tap time, negative and positive tap readings.
     The numeric values are the original protocol fields, without unit conversions.
     """
+
+
+class EvtObjectMovingStarted(Event):
+    """ First movement report for a cube. Passes client, object ID, timestamp, acceleration x/y/z and axis. """
+
+
+class EvtObjectMoving(Event):
+    """ Further movement report for a moving cube. Passes the same fields as EvtObjectMovingStarted. """
+
+
+class EvtObjectMovingStopped(Event):
+    """ A cube stopped moving. Passes client, object ID and timestamp. """
 
 
 class EvtAudioCompleted(Event):
