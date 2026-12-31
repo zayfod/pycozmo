@@ -90,7 +90,7 @@ Off-board functions (see [docs/offboard_functions.md](docs/offboard_functions.md
 - [ ] Cozmo behaviors - work in progress
 - [x] Motion detection
 - [ ] Object (cube and platform) detection
-- [ ] Cube marker recognition
+- [x] Cube marker recognition (see [docs/markers.md](docs/markers.md))
 - [ ] Face detection
 - [ ] Face recognition
 - [ ] Facial expression estimation
@@ -155,6 +155,7 @@ Advanced:
     Logitech Gamepad F310
 - [video.py](examples/video.py) - demonstrates visualizing video captured from the camera back on display
 - [motion.py](examples/motion.py) - demonstrates camera motion detection: Cozmo's eyes look toward motion
+- [markers.py](examples/markers.py) - demonstrates recognizing cube and charging platform markers in camera images
 - [cube_acceleration.py](examples/cube_acceleration.py) - demonstrates streaming light cube accelerometer readings
 - [cube_lights.py](examples/cube_lights.py) - demonstrates cube connection and LED control
 - [cube_light_animation.py](examples/cube_light_animation.py) - demonstrates cube LED animation control

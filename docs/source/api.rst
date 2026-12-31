@@ -52,6 +52,7 @@ pycozmo package
     pycozmo.json_loader
     pycozmo.lights
     pycozmo.logger
+    pycozmo.markers
     pycozmo.motion_detector
     pycozmo.needs
     pycozmo.objects
